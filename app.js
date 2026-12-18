@@ -12,6 +12,7 @@
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SALE_PAGE = document.body.classList.contains('sale-page');
+  const PRODUCT_PAGE = document.body.classList.contains('product-page');
 
   const ICON = {
     heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>',
@@ -393,9 +394,9 @@
     const saved = state.wishlist.includes(p.id);
     return '<article class="product-card reveal" style="--delay:' + ((index % 3) * 60) + 'ms">' +
       '<div class="product-cover-wrap">' +
-        '<button class="product-cover-btn" type="button" data-quickview="' + p.id + '" aria-label="Quick view: ' + esc(p.title) + '">' + coverArt(p, 0) + '</button>' +
+        '<button class="product-cover-btn" type="button" data-quickview="' + p.id + '" aria-label="View product: ' + esc(p.title) + '">' + coverArt(p, 0) + '</button>' +
         '<button class="wish-btn' + (saved ? ' active' : '') + '" type="button" data-wish="' + p.id + '" aria-pressed="' + saved + '" aria-label="' + (saved ? 'Remove ' : 'Save ') + esc(p.title) + (saved ? ' from' : ' to') + ' wishlist">' + ICON.heart + '</button>' +
-        '<button class="quick-view-btn" type="button" data-quickview="' + p.id + '">Quick view</button>' +
+        '<button class="quick-view-btn" type="button" data-quickview="' + p.id + '">View product</button>' +
       '</div>' +
       '<div class="product-info">' +
         '<div class="product-meta"><span>' + esc(p.category) + '</span></div>' +
@@ -649,7 +650,8 @@
     renderShop();
     renderCart();
     renderWishlist();
-    if (productModal && productModal.open) renderProductModal();
+    if (PRODUCT_PAGE) renderProductPage();
+    else if (productModal && productModal.open) renderProductModal();
     renderAccountButton();
   }
 
@@ -1027,12 +1029,12 @@
     toast(saved ? 'Saved to wishlist' : 'Removed from wishlist', saved ? '“' + p.title + '” is saved for later.' : '“' + p.title + '” was removed from your saved items.', saved ? 'success' : 'info');
   }
 
-  /* ---------- Product modal ---------- */
+  /* ---------- Product detail ---------- */
   const productModalBody = $('#productModalBody');
+  const productPageBody = $('#productPageBody');
 
-  function renderProductModal() {
-    const p = byId(state.modal.id);
-    if (!p || !productModalBody) return;
+  function productDetailContent(p, isPage) {
+    const titleTag = isPage ? 'h1' : 'h2';
     const metaLine = '<div class="pm-rating"><span>' + esc(p.category) + '</span><span aria-hidden="true">·</span><span>' + esc(p.format) + '</span></div>';
     const licenseHtml = p.licenseIncluded
       ? '<div class="license-included"><span aria-hidden="true">✓</span><span><strong>Commercial use license included.</strong> Use it for your own brand or for client work.</span></div>'
@@ -1043,8 +1045,7 @@
           '</div></fieldset>'
         : '<div class="license-included"><span aria-hidden="true">✓</span><span><strong>Personal use license.</strong> Use it for your own projects.</span></div>');
 
-    productModalBody.innerHTML =
-      '<button class="icon-btn pm-close" type="button" data-close-dialog aria-label="Close product details">' + ICON.close + '</button>' +
+    return (isPage ? '' : '<button class="icon-btn pm-close" type="button" data-close-dialog aria-label="Close product details">' + ICON.close + '</button>') +
       '<div class="pm-gallery">' +
         '<div class="pm-main-art" id="pmMainArt">' + coverArt(p, state.modal.view) + '</div>' +
         '<div class="pm-thumbs" role="group" aria-label="Product previews">' +
@@ -1054,7 +1055,7 @@
         '</div>' +
       '</div>' +
       '<div class="pm-info">' +
-        '<h2 class="pm-title" id="pmTitle">' + esc(p.title) + '</h2>' +
+        '<' + titleTag + ' class="pm-title" id="pmTitle">' + esc(p.title) + '</' + titleTag + '>' +
         metaLine +
         '<p class="pm-tagline">' + esc(p.tagline) + '</p>' +
         '<p class="pm-desc">' + esc(p.description) + '</p>' +
@@ -1073,7 +1074,41 @@
           '<li>' + ICON.file + ' Works with ' + esc(p.tools) + '</li>' +
         '</ul>' +
       '</div>';
+  }
+
+  function renderProductModal() {
+    const p = byId(state.modal.id);
+    if (!p || !productModalBody) return;
+    productModalBody.innerHTML = productDetailContent(p, false);
     updateModalPrice();
+  }
+
+  function renderProductPage() {
+    const p = byId(state.modal.id);
+    if (!p || !productPageBody) return;
+    productPageBody.innerHTML = '<div class="product-modal-inner product-page-card">' + productDetailContent(p, true) + '</div>';
+    updateModalPrice();
+    document.title = p.title + ': Pak Digi Empire';
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', p.title + ' from Pak Digi Empire. ' + p.tagline);
+    const crumb = $('#productCrumb');
+    if (crumb) crumb.textContent = p.title;
+  }
+
+  function showProductPage(id) {
+    if (!productPageBody) return;
+    const p = byId(id);
+    if (!p) {
+      productPageBody.innerHTML = '';
+      const missing = $('#productNotFound');
+      if (missing) missing.hidden = false;
+      const crumb = $('#productCrumb');
+      if (crumb) crumb.textContent = 'Product not found';
+      document.title = 'Product not found: Pak Digi Empire';
+      return;
+    }
+    openProduct(p.id);
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   function updateModalPrice() {
@@ -1093,7 +1128,12 @@
     const p = byId(id);
     if (!p) return;
     state.modal = { id: p.id, view: 0, license: p.licenseIncluded ? 'commercial' : 'personal', qty: 1 };
+    if (PRODUCT_PAGE) {
+      renderProductPage();
+      return;
+    }
     renderProductModal();
+    if (!productModal) return;
     openDialog(productModal);
     const inner = productModal.querySelector('.product-modal-inner');
     if (inner) inner.scrollTop = 0;
@@ -1105,7 +1145,8 @@
     state.modal.view = view;
     const main = $('#pmMainArt');
     if (main) main.innerHTML = coverArt(p, view);
-    $$('[data-pm-view]', productModal).forEach((btn) => btn.setAttribute('aria-pressed', String(Number(btn.dataset.pmView) === view)));
+    const root = PRODUCT_PAGE ? productPageBody : productModal;
+    if (root) $$('[data-pm-view]', root).forEach((btn) => btn.setAttribute('aria-pressed', String(Number(btn.dataset.pmView) === view)));
   }
 
   /* ---------- Checkout ---------- */
@@ -1464,7 +1505,9 @@
 
     const shopCat = target.closest('[data-shop-category]');
     if (shopCat) {
-      state.category = shopCat.dataset.shopCategory;
+      const shopCatName = shopCat.dataset.shopCategory;
+      if (PRODUCT_PAGE) { window.location.href = 'index.html?category=' + encodeURIComponent(shopCatName) + '#shop'; return; }
+      state.category = shopCatName;
       state.search = '';
       state.showAll = false;
       const si = $('#searchInput'); const sc = $('#searchClear');
@@ -1517,7 +1560,18 @@
     if (target.closest('#checkoutClose')) { checkoutModal.close(); return; }
 
     const quick = target.closest('[data-quickview]');
-    if (quick) { openProduct(quick.getAttribute('data-quickview')); return; }
+    if (quick) {
+      const quickId = quick.getAttribute('data-quickview');
+      if (PRODUCT_PAGE) {
+        const quickDrawer = quick.closest('dialog');
+        if (quickDrawer) quickDrawer.close();
+        openProduct(quickId);
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      } else {
+        window.location.href = 'product.html?id=' + encodeURIComponent(quickId);
+      }
+      return;
+    }
 
     const wish = target.closest('[data-wish]');
     if (wish) { toggleWishlist(wish.getAttribute('data-wish'), wish); return; }
@@ -1557,7 +1611,11 @@
 
     if (target.closest('#pmAddBtn')) {
       const p = byId(state.modal.id);
-      if (p) { addToCart(p.id, state.modal.license, state.modal.qty); productModal.close(); openCart(); }
+      if (p) {
+        addToCart(p.id, state.modal.license, state.modal.qty);
+        if (productModal && productModal.open) productModal.close();
+        openCart();
+      }
       return;
     }
 
@@ -1596,7 +1654,12 @@
   if (searchForm) {
     searchForm.addEventListener('submit', (event) => {
       event.preventDefault();
-      state.search = searchInput ? searchInput.value.trim() : '';
+      const searchValue = searchInput ? searchInput.value.trim() : '';
+      if (PRODUCT_PAGE) {
+        window.location.href = 'index.html' + (searchValue ? '?q=' + encodeURIComponent(searchValue) : '#shop');
+        return;
+      }
+      state.search = searchValue;
       state.showAll = false;
       renderShop();
       closeSearchPanel();
@@ -1621,16 +1684,16 @@
     });
   }
 
-  // Product modal events
-  if (productModal) {
-    productModal.addEventListener('change', (event) => {
-      const t = event.target;
-      if (t instanceof HTMLInputElement && t.name === 'license') {
-        state.modal.license = normalizeLicense(byId(state.modal.id), t.value);
-        updateModalPrice();
-      }
-    });
-  }
+  // Product license choice
+  const onLicenseChange = (event) => {
+    const t = event.target;
+    if (t instanceof HTMLInputElement && t.name === 'license') {
+      state.modal.license = normalizeLicense(byId(state.modal.id), t.value);
+      updateModalPrice();
+    }
+  };
+  if (productModal) productModal.addEventListener('change', onLicenseChange);
+  if (productPageBody) productPageBody.addEventListener('change', onLicenseChange);
 
   // Checkout events
   if (coMain) {
@@ -1822,8 +1885,15 @@
       renderShop();
     }
     if (!state.user && (authParam === 'signin' || authParam === 'signup')) openAuth(authParam);
-    if (productParam && byId(productParam)) openProduct(productParam);
-    else if (params.get('cart') === '1') openCart();
+    if (PRODUCT_PAGE) {
+      showProductPage(params.get('id') || params.get('product') || '');
+      return;
+    }
+    if (productParam && byId(productParam)) {
+      window.location.replace('product.html?id=' + encodeURIComponent(productParam));
+      return;
+    }
+    if (params.get('cart') === '1') openCart();
     else if (params.get('wishlist') === '1') { renderWishlist(); openDialog(wishlistDrawer); }
   }
   boot();
