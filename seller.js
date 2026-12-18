@@ -171,7 +171,10 @@
   }
   function joinedLabel(iso) {
     const d = new Date(iso || '');
-    return isNaN(d.getTime()) ? 'recently' : d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+    if (isNaN(d.getTime())) return 'recently';
+    const parts = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).formatToParts(d);
+    const part = (type) => (parts.find((p) => p.type === type) || {}).value || '';
+    return part('day') + ' ' + part('month') + ', ' + part('year');
   }
   function codeFromTitle(title) {
     return String(title || '').replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'DG';
