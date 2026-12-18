@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pak Digi Empire: Digital products for builders</title>
-  <meta name="description" content="Pak Digi Empire sells ready to use templates, courses, ebooks and tools that help you launch and grow an online business. Instant access. Prices in PKR." />
+  <meta name="description" content="Pak Digi Empire sells digital templates, courses, ebooks and tools. Prices in PKR. All products are digital downloads." />
   <meta name="theme-color" content="#D3202F" />
   <link rel="icon" href="Logo.jpeg" type="image/jpeg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -23,13 +23,19 @@
         <span class="brand-text"><span>Pak Digi</span><strong>Empire</strong></span>
       </a>
 
+      <form class="header-search search-form" id="searchForm" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5 21 21" /></svg>
+        <label class="sr-only" for="searchInput">Search products</label>
+        <input id="searchInput" name="q" type="search" placeholder="Search products" autocomplete="off" />
+        <button class="search-clear" id="searchClear" type="button" hidden>Clear</button>
+        <button class="btn btn-primary btn-small" type="submit">Search</button>
+      </form>
+
       <nav class="main-nav" aria-label="Primary">
         <a href="#shop">Shop all</a>
         <a href="sale.html">Sale page</a>
-        <a href="#bundles">Bundles</a>
-        <a href="#why-us">Why us</a>
-        <a href="#reviews">Reviews</a>
-        <a href="#faq">FAQ</a>
+        <a href="seller.html">Sell</a>
+        <a href="#details">Details</a>
       </nav>
 
       <div class="header-actions">
@@ -39,9 +45,6 @@
           </span>
           <span class="account-label" id="accountLabel">Sign in</span>
         </a>
-        <button class="icon-btn" id="searchToggle" type="button" aria-label="Search products" aria-expanded="false" aria-controls="searchPanel">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5 21 21" /></svg>
-        </button>
         <button class="icon-btn" id="wishlistToggle" type="button" aria-label="Open wishlist">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></svg>
           <span class="count-badge" id="wishlistCount" hidden>0</span>
@@ -56,77 +59,21 @@
       </div>
     </div>
 
-    <div class="search-panel" id="searchPanel" hidden>
-      <div class="container">
-        <form class="search-form" id="searchForm" role="search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5 21 21" /></svg>
-          <label class="sr-only" for="searchInput">Search products</label>
-          <input id="searchInput" name="q" type="search" placeholder="Search templates, courses, tools…" autocomplete="off" />
-          <button class="search-clear" id="searchClear" type="button" hidden>Clear</button>
-          <button class="btn btn-primary btn-small" type="submit">Search</button>
-        </form>
-        <p class="search-hint">Try “Notion”, “Canva”, “finance” or “bundle”. Results update in the shop below.</p>
-      </div>
-    </div>
-
     <nav class="mobile-nav" id="mobileNav" aria-label="Mobile" hidden>
       <a href="#shop">Shop all</a>
       <a href="sale.html">Sale page</a>
-      <a href="#bundles">Bundles</a>
-      <a href="#why-us">Why us</a>
-      <a href="#reviews">Reviews</a>
-      <a href="#faq">FAQ</a>
+      <a href="seller.html">Sell</a>
+      <a href="#details">Details</a>
     </nav>
   </header>
 
   <main id="main">
-    <!-- Hero -->
-    <section class="hero" aria-labelledby="heroTitle">
-      <div class="hero-bg" aria-hidden="true"></div>
-      <div class="container hero-grid">
-        <div class="hero-copy reveal">
-          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Digital products for modern earners</p>
-          <h1 id="heroTitle">Build your <span class="hl">digital empire.</span></h1>
-          <p class="hero-lead">Templates, courses and tools that help you launch an online business without a big team, a big budget or a big wait.</p>
-          <div class="hero-cta">
-            <a class="btn btn-primary btn-lg" href="#shop">
-              Shop bestsellers
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-            </a>
-            <a class="btn btn-ghost btn-lg" href="#bundles">See the bundle</a>
-          </div>
-          <div class="hero-proof">
-            <div class="avatar-stack" aria-hidden="true">
-              <span class="avatar avatar-a">AK</span>
-              <span class="avatar avatar-b">HR</span>
-              <span class="avatar avatar-c">ZM</span>
-              <span class="avatar avatar-d">+</span>
-            </div>
-            <div class="proof-copy">
-              <strong>Loved by 12,000+ creators</strong>
-              <span><span class="stars" aria-hidden="true">★★★★★</span> 4.9/5 from 2,400+ reviews</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="hero-stage reveal" id="heroStage" aria-hidden="true" style="--delay: 120ms"></div>
-      </div>
-    </section>
-
-    <!-- Ticker -->
-    <div class="ticker" aria-hidden="true">
-      <div class="ticker-track" id="tickerTrack"></div>
-    </div>
-
     <!-- Shop -->
-    <section class="section shop" id="shop" aria-labelledby="shopTitle">
+    <section class="section shop shop-first" id="shop" aria-labelledby="shopTitle">
       <div class="container">
-        <div class="section-head reveal">
-          <div>
-            <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> The shop</p>
-            <h2 id="shopTitle">Tools that move<br />you forward.</h2>
-          </div>
-          <p class="section-lead">Pick a tool that is ready to use. Make it yours. Launch this week. Every product is digital, so there is nothing to ship and nothing to wait for.</p>
+        <div class="shop-intro">
+          <h1 id="shopTitle">Shop digital products</h1>
+          <p>Templates, courses, ebooks and tools from Pak Digi Empire and sellers. All products are digital downloads.</p>
         </div>
 
         <div class="shop-controls reveal">
@@ -135,10 +82,9 @@
             <label for="sortSelect">Sort by</label>
             <div class="select-shell">
               <select id="sortSelect">
-                <option value="featured">Featured</option>
+                <option value="featured">Default</option>
                 <option value="price-asc">Price: low to high</option>
                 <option value="price-desc">Price: high to low</option>
-                <option value="rating">Top rated</option>
                 <option value="newest">Newest</option>
               </select>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
@@ -153,189 +99,40 @@
 
         <div class="product-grid" id="productGrid"></div>
 
-        <div class="load-more-wrap" id="loadMoreWrap">
-          <button class="btn btn-outline btn-lg" id="loadMoreBtn" type="button">Show all 12 products</button>
+        <div class="load-more-wrap" id="loadMoreWrap" hidden>
+          <button class="btn btn-outline btn-lg" id="loadMoreBtn" type="button">Show all products</button>
         </div>
       </div>
     </section>
 
-    <!-- Bundle feature -->
-    <section class="section bundle-section" id="bundles" aria-labelledby="bundleTitle">
-      <div class="container">
-        <div class="bundle-panel reveal">
-          <div class="bundle-copy">
-            <p class="eyebrow eyebrow-light"><span class="eyebrow-dot" aria-hidden="true"></span> Best value</p>
-            <h2 id="bundleTitle">One bundle.<br />The whole empire.</h2>
-            <p class="bundle-lead">Every template, course, ebook and tool in the shop, together in one download. Stop buying pieces. Start with the full toolkit.</p>
-            <ul class="bundle-list">
-              <li><span class="list-check" aria-hidden="true">✓</span> All 10 tools, one price</li>
-              <li><span class="list-check" aria-hidden="true">✓</span> Save Rs 13,891 vs buying separately</li>
-              <li><span class="list-check" aria-hidden="true">✓</span> Commercial use license included</li>
-              <li><span class="list-check" aria-hidden="true">✓</span> Free updates for 12 months</li>
-            </ul>
-            <div class="bundle-buy">
-              <div class="bundle-price">
-                <strong>Rs 14,999</strong>
-                <s>Rs 28,890</s>
-              </div>
-              <div class="bundle-actions">
-                <button class="btn btn-pink btn-lg" type="button" data-add="digital-empire-bundle">
-                  Add bundle to cart
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-                </button>
-                <button class="btn btn-ghost-light btn-lg" type="button" data-quickview="digital-empire-bundle">What’s inside?</button>
-              </div>
-            </div>
-          </div>
-          <div class="bundle-stage" id="bundleStage" aria-hidden="true"></div>
+    <!-- Shop details -->
+    <section class="section shop-details" id="details" aria-labelledby="detailsTitle">
+      <div class="container details-grid">
+        <div class="details-intro">
+          <h2 id="detailsTitle">Shop details</h2>
+          <p>Plain facts about files, payments and licenses. Questions? Email <a href="mailto:hello@pakdigiempire.pk">hello@pakdigiempire.pk</a>.</p>
         </div>
-      </div>
-    </section>
-
-    <!-- Why us -->
-    <section class="section why" id="why-us" aria-labelledby="whyTitle">
-      <div class="container">
-        <div class="section-head reveal">
-          <div>
-            <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Why Pak Digi Empire</p>
-            <h2 id="whyTitle">Built for people who<br />ship things.</h2>
-          </div>
-          <p class="section-lead">You do not need a warehouse or a huge following. You need good tools, a clear next step and files that work the moment you open them.</p>
-        </div>
-
-        <div class="why-grid">
-          <article class="why-card why-card-featured reveal">
-            <span class="why-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z" /></svg>
-            </span>
-            <h3>Yours in seconds</h3>
-            <p>Checkout takes under a minute. Files and access links are ready right after.</p>
-          </article>
-          <article class="why-card reveal" style="--delay: 70ms">
-            <span class="why-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="3" /><path d="M8 21h8M12 18v3M8 10h8M8 13.5h5" /></svg>
-            </span>
-            <h3>Built for real life</h3>
-            <p>Practical, ready to use resources for creators, freelancers and small teams.</p>
-          </article>
-          <article class="why-card reveal" style="--delay: 140ms">
-            <span class="why-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3" /><path d="M2.5 10h19M6.5 15h4" /></svg>
-            </span>
-            <h3>Pay your way</h3>
-            <p>Prices in PKR. Pay by card, JazzCash or EasyPaisa at checkout.</p>
-          </article>
-          <article class="why-card reveal" style="--delay: 210ms">
-            <span class="why-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.8-.8L3 20.5l1.5-4.6A8.2 8.2 0 0 1 3.5 11 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z" /><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" /></svg>
-            </span>
-            <h3>People, not bots</h3>
-            <p>Questions? Our team replies within 24 hours, every day of the week.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Reviews -->
-    <section class="section reviews" id="reviews" aria-labelledby="reviewsTitle">
-      <div class="container">
-        <div class="section-head reveal">
-          <div>
-            <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Creator stories</p>
-            <h2 id="reviewsTitle">Small tools.<br />Big unlocks.</h2>
-          </div>
-          <p class="section-lead">Real words from people who stopped planning and started selling. Your name could be next.</p>
-        </div>
-
-        <div class="reviews-grid">
-          <article class="review-card reveal">
-            <span class="quote-mark" aria-hidden="true">“</span>
-            <div class="stars" aria-label="Rated 5 out of 5">★★★★★</div>
-            <blockquote>I used the Launch Kit to relaunch my skincare page. The posts look like an agency made them, and I booked three brand deals in the first month.</blockquote>
-            <footer>
-              <span class="review-avatar avatar-a" aria-hidden="true">AK</span>
-              <div><strong>Ayesha K.</strong><span>Freelance designer · Lahore</span></div>
-            </footer>
-          </article>
-          <article class="review-card review-card-featured reveal" style="--delay: 80ms">
-            <span class="quote-mark" aria-hidden="true">“</span>
-            <div class="stars" aria-label="Rated 5 out of 5">★★★★★</div>
-            <blockquote>The Empire OS replaced five messy notebooks. I can finally see my orders, content and income on one screen. It paid for itself in a week.</blockquote>
-            <footer>
-              <span class="review-avatar avatar-b" aria-hidden="true">HR</span>
-              <div><strong>Hamza R.</strong><span>Online seller · Karachi</span></div>
-            </footer>
-          </article>
-          <article class="review-card reveal" style="--delay: 160ms">
-            <span class="quote-mark" aria-hidden="true">“</span>
-            <div class="stars" aria-label="Rated 5 out of 5">★★★★★</div>
-            <blockquote>I bought the Playbook on a Sunday and made my first digital sale by Friday. The steps are simple, honest and made for our market.</blockquote>
-            <footer>
-              <span class="review-avatar avatar-c" aria-hidden="true">ZM</span>
-              <div><strong>Zara M.</strong><span>Content creator · Islamabad</span></div>
-            </footer>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- FAQ -->
-    <section class="section faq" id="faq" aria-labelledby="faqTitle">
-      <div class="container faq-grid">
-        <div class="faq-intro reveal">
-          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Good to know</p>
-          <h2 id="faqTitle">Questions?<br />We’ve got you.</h2>
-          <p class="section-lead">Everything about files, licenses and delivery in plain words. Still unsure? <a href="mailto:hello@pakdigiempire.pk">hello@pakdigiempire.pk</a></p>
-        </div>
-
-        <div class="faq-list reveal" style="--delay: 80ms">
+        <div class="faq-list" id="faq">
           <details open>
-            <summary>What do I get when I buy?<span class="faq-icon" aria-hidden="true"></span></summary>
-            <p>Every product page lists exactly what is inside: file types, the number of templates or lessons, and the apps you need. Digital products arrive as instant downloads or access links.</p>
+            <summary>How do I get my files?<span class="faq-icon" aria-hidden="true"></span></summary>
+            <p>Place an order and pay with card, JazzCash or EasyPaisa. The seller checks the payment. When the order is marked as paid, the download links open in your profile under Orders.</p>
           </details>
           <details>
-            <summary>How fast is delivery?<span class="faq-icon" aria-hidden="true"></span></summary>
-            <p>Right after checkout. Your download links open on the order confirmation page and stay in your profile under Orders, so you can open them again at any time.</p>
+            <summary>What is inside a product?<span class="faq-icon" aria-hidden="true"></span></summary>
+            <p>Open any product to see the format, the tools you need and the full “What you get” list. Seller uploaded products show the details the seller entered.</p>
           </details>
           <details>
-            <summary>Can I use these products for client work?<span class="faq-icon" aria-hidden="true"></span></summary>
-            <p>Yes, with the Commercial license. Pick it in the product panel before you add the item to your cart. Bundles include commercial use by default.</p>
+            <summary>Can I use a product for client work?<span class="faq-icon" aria-hidden="true"></span></summary>
+            <p>Check the license on the product. Some products include a commercial use license. Others offer it as an option before you add the product to your cart.</p>
           </details>
           <details>
-            <summary>Do I need special software?<span class="faq-icon" aria-hidden="true"></span></summary>
-            <p>Only the tools named on each product card, such as Canva, Notion or Google Sheets. Everything else opens in a standard web browser.</p>
+            <summary>What is the refund policy?<span class="faq-icon" aria-hidden="true"></span></summary>
+            <p>Digital files cannot be returned. If a file is faulty or not as described, email us and the seller will fix it or refund the order.</p>
           </details>
           <details>
-            <summary>What is your refund policy?<span class="faq-icon" aria-hidden="true"></span></summary>
-            <p>Because digital files cannot be returned, all sales are final once you download them. If a file is faulty or not as described, contact us and we will fix it or refund you.</p>
+            <summary>How do I sell my own products?<span class="faq-icon" aria-hidden="true"></span></summary>
+            <p>Create an account, open the seller studio and upload your product, cover and file. Published listings show in the shop for every account.</p>
           </details>
-        </div>
-      </div>
-    </section>
-
-    <!-- Newsletter -->
-    <section class="section newsletter-section" aria-labelledby="newsletterTitle">
-      <div class="container">
-        <div class="newsletter-panel reveal">
-          <div class="newsletter-blob newsletter-blob-a" aria-hidden="true"></div>
-          <div class="newsletter-blob newsletter-blob-b" aria-hidden="true"></div>
-          <div class="newsletter-copy">
-            <p class="eyebrow eyebrow-light"><span class="eyebrow-dot" aria-hidden="true"></span> The Friday Edit</p>
-            <h2 id="newsletterTitle">One useful tool. In your inbox. Every Friday.</h2>
-            <p>A short email with one practical template, tip or idea you can use the same day. No fluff, no spam.</p>
-          </div>
-          <div class="newsletter-form-wrap">
-            <form class="newsletter-form" id="newsletterForm" novalidate>
-              <label class="sr-only" for="newsletterEmail">Email address</label>
-              <input id="newsletterEmail" name="email" type="email" placeholder="you@example.com" autocomplete="email" required />
-              <button class="btn btn-pink btn-lg" type="submit">Join free</button>
-            </form>
-            <p class="form-note form-note-light" id="newsletterNote" role="status">Join 6,000+ readers. Unsubscribe anytime.</p>
-            <div class="newsletter-success" id="newsletterSuccess" hidden>
-              <span class="success-dot" aria-hidden="true">✓</span>
-              <p><strong>You’re in!</strong> Use code <button class="code-pill code-pill-light" type="button" data-copy="EMPIRE30">EMPIRE30</button> at checkout for 30% off.</p>
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -349,12 +146,7 @@
             <span class="brand-logo" aria-hidden="true"><img src="Logo.jpeg" alt="" /></span>
             <span class="brand-text"><span>Pak Digi</span><strong>Empire</strong></span>
           </a>
-          <p>Digital products for people who build. Made with care in Pakistan, ready for the world.</p>
-          <div class="socials" aria-label="Social links">
-            <a href="#top" aria-label="Instagram">IG</a>
-            <a href="#top" aria-label="TikTok">TT</a>
-            <a href="#top" aria-label="LinkedIn">in</a>
-          </div>
+          <p>Digital products for creators and small teams.</p>
         </div>
 
         <div class="footer-col">
@@ -370,24 +162,21 @@
           <h3>Explore</h3>
           <a href="profile.html">Your profile</a>
           <a href="seller.html">Seller studio</a>
-          <a href="#why-us">Why Pak Digi Empire</a>
-          <a href="#reviews">Creator stories</a>
-          <a href="#bundles">Complete bundle</a>
-          <a href="#faq">FAQ</a>
+          <a href="#details">Shop details</a>
         </div>
 
         <div class="footer-col">
           <h3>Help</h3>
-          <a href="#faq">Delivery &amp; files</a>
-          <a href="#faq">License guide</a>
-          <a href="#faq">Refund policy</a>
+          <a href="#details">Delivery &amp; files</a>
+          <a href="#details">License guide</a>
+          <a href="#details">Refund policy</a>
           <a href="mailto:hello@pakdigiempire.pk">hello@pakdigiempire.pk</a>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <p>© 2026 Pak Digi Empire. Built for builders.</p>
-        <p class="footer-note">Secure checkout. Digital delivery in seconds.</p>
+        <p>© 2026 Pak Digi Empire.</p>
+        <p class="footer-note">Payment is checked by the seller before download.</p>
         <div class="pay-badges" aria-label="Accepted payment methods">
           <span>Visa</span><span>Mastercard</span><span>JazzCash</span><span>EasyPaisa</span>
         </div>
@@ -417,12 +206,12 @@
         <p class="form-note" id="promoMessage" role="status"></p>
         <div id="cartTotals"></div>
         <button class="btn btn-primary btn-block btn-lg" id="checkoutBtn" type="button">
-          Checkout securely
+          Checkout
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>
         <p class="secure-line">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></svg>
-          Instant delivery · 7 day support · Secure checkout
+          Download links open after the seller checks your payment.
         </p>
       </div>
     </div>
@@ -454,13 +243,13 @@
         <div class="auth-aside-top">
           <span class="brand-logo" aria-hidden="true"><img src="Logo.jpeg" alt="" /></span>
           <p class="eyebrow eyebrow-light"><span class="eyebrow-dot" aria-hidden="true"></span> Pak Digi Empire account</p>
-          <h3>Your empire,<br />saved in one place.</h3>
-          <p class="auth-aside-lead">One simple account keeps your cart, wishlist, orders and payment methods together in one place.</p>
+          <h3>Your account.</h3>
+          <p class="auth-aside-lead">Keep your orders, downloads and payment methods in one place.</p>
         </div>
         <ul class="auth-perks">
-          <li><span class="list-check" aria-hidden="true">✓</span> Check out faster with saved details</li>
-          <li><span class="list-check" aria-hidden="true">✓</span> Keep your cart and wishlist close</li>
-          <li><span class="list-check" aria-hidden="true">✓</span> Track every order in one view</li>
+          <li><span class="list-check" aria-hidden="true">✓</span> See your orders and downloads</li>
+          <li><span class="list-check" aria-hidden="true">✓</span> Save your payment methods</li>
+          <li><span class="list-check" aria-hidden="true">✓</span> Manage two step verification</li>
         </ul>
         <p class="auth-aside-note">Your details are kept private on the site server.</p>
       </aside>
@@ -491,68 +280,73 @@
         </form>
 
         <form class="auth-form" id="signupForm" role="tabpanel" aria-labelledby="signupTab" novalidate hidden>
-          <p class="auth-group-label">Required details</p>
-          <div class="field-row">
+          <div class="auth-step" id="signupStep1">
+            <p class="auth-group-label">Step 1 of 3</p>
             <div class="field">
-              <label for="signupName">Full name</label>
-              <input id="signupName" name="name" type="text" placeholder="Your name" autocomplete="name" />
-              <span class="field-error" id="signupNameError" hidden></span>
+              <label for="signupEmail">Email address</label>
+              <input id="signupEmail" name="email" type="email" placeholder="you@example.com" autocomplete="email" />
+              <span class="field-error" id="signupEmailError" hidden></span>
             </div>
             <div class="field">
               <label for="signupUsername">Username</label>
               <input id="signupUsername" name="username" type="text" placeholder="yourname" autocomplete="username" spellcheck="false" maxlength="20" />
               <span class="field-error" id="signupUsernameError" hidden></span>
             </div>
-          </div>
-          <div class="field">
-            <label for="signupEmail">Email address</label>
-            <input id="signupEmail" name="email" type="email" placeholder="you@example.com" autocomplete="email" />
-            <span class="field-error" id="signupEmailError" hidden></span>
-          </div>
-          <div class="field">
-            <label for="signupPassword">Password</label>
-            <div class="password-wrap">
-              <input id="signupPassword" name="password" type="password" placeholder="8 or more characters" autocomplete="new-password" />
-              <button class="password-toggle" type="button" data-toggle-password="signupPassword" aria-label="Show password">Show</button>
-            </div>
-            <span class="field-error" id="signupPasswordError" hidden></span>
-          </div>
-          <div class="field">
-            <label for="signupConfirm">Confirm password</label>
-            <div class="password-wrap">
-              <input id="signupConfirm" name="confirm" type="password" placeholder="Repeat your password" autocomplete="new-password" />
-              <button class="password-toggle" type="button" data-toggle-password="signupConfirm" aria-label="Show password">Show</button>
-            </div>
-            <span class="field-error" id="signupConfirmError" hidden></span>
-          </div>
-          <p class="field-hint">Use 8 or more characters with at least one letter and one number.</p>
-
-          <p class="auth-group-label">Optional details</p>
-          <div class="field-row">
             <div class="field">
-              <label for="signupPhone">Phone <em>(optional)</em></label>
-              <input id="signupPhone" name="phone" type="tel" inputmode="tel" placeholder="03XX XXXXXXX" autocomplete="tel" />
-              <span class="field-error" id="signupPhoneError" hidden></span>
+              <label for="signupPassword">Password</label>
+              <div class="password-wrap">
+                <input id="signupPassword" name="password" type="password" placeholder="8 or more characters" autocomplete="new-password" />
+                <button class="password-toggle" type="button" data-toggle-password="signupPassword" aria-label="Show password">Show</button>
+              </div>
+              <p class="field-hint">Use 8 or more characters with at least one letter and one number.</p>
+              <span class="field-error" id="signupPasswordError" hidden></span>
+            </div>
+            <button class="btn btn-primary btn-lg btn-block auth-submit" type="submit" id="signupStartBtn">Send verification code</button>
+          </div>
+
+          <div class="auth-step" id="signupStep2" hidden>
+            <p class="auth-group-label">Step 2 of 3</p>
+            <p class="auth-step-note">Enter the 6 digit code we sent to <strong id="signupCodeEmail"></strong>.</p>
+            <div class="field">
+              <label for="signupCode">Verification code</label>
+              <input id="signupCode" name="code" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" />
+              <p class="field-hint auth-dev-code" id="signupDevCode" hidden></p>
+              <span class="field-error" id="signupCodeError" hidden></span>
+            </div>
+            <button class="btn btn-primary btn-lg btn-block auth-submit" type="submit" id="signupVerifyBtn">Verify email</button>
+            <div class="auth-step-actions">
+              <button class="text-btn" type="button" id="signupResendBtn">Resend code</button>
+              <button class="text-btn" type="button" id="signupBackBtn">Change email</button>
+            </div>
+          </div>
+
+          <div class="auth-step" id="signupStep3" hidden>
+            <p class="auth-group-label">Step 3 of 3</p>
+            <div class="field">
+              <label for="signupName">Full name</label>
+              <input id="signupName" name="name" type="text" placeholder="Your name" autocomplete="name" />
+              <span class="field-error" id="signupNameError" hidden></span>
             </div>
             <div class="field">
-              <label for="signupCity">City <em>(optional)</em></label>
-              <input id="signupCity" name="city" type="text" placeholder="Lahore" autocomplete="address-level2" />
-              <span class="field-error" id="signupCityError" hidden></span>
+              <label for="signupBio">Bio <em>(optional)</em></label>
+              <textarea id="signupBio" name="bio" rows="2" maxlength="180" placeholder="A few words about you and what you build."></textarea>
+              <span class="field-error" id="signupBioError" hidden></span>
             </div>
+            <div class="field">
+              <label for="signupCountry">Country</label>
+              <select id="signupCountry" name="country" required>
+                <option value="">Choose your country</option>
+              </select>
+              <p class="field-hint">Your prices show in <strong id="signupCurrencyLabel">PKR</strong>.</p>
+              <span class="field-error" id="signupCountryError" hidden></span>
+            </div>
+            <div class="field">
+              <label for="signupWebsite">Website <em>(optional)</em></label>
+              <input id="signupWebsite" name="website" type="url" placeholder="https://yourwebsite.com" autocomplete="url" />
+              <span class="field-error" id="signupWebsiteError" hidden></span>
+            </div>
+            <button class="btn btn-primary btn-lg btn-block auth-submit" type="submit" id="signupCompleteBtn">Create account</button>
           </div>
-          <div class="field">
-            <label for="signupBio">Short bio <em>(optional)</em></label>
-            <textarea id="signupBio" name="bio" rows="2" maxlength="180" placeholder="A few words about you and what you build."></textarea>
-            <span class="field-error" id="signupBioError" hidden></span>
-          </div>
-
-          <label class="auth-terms">
-            <input id="signupTerms" name="terms" type="checkbox" />
-            <span>I agree to the terms of use and the privacy policy.</span>
-          </label>
-          <span class="field-error auth-terms-error" id="signupTermsError" hidden></span>
-
-          <button class="btn btn-primary btn-lg btn-block auth-submit" type="submit">Create account</button>
           <p class="auth-foot">Already have an account? <button type="button" data-auth-tab="signin">Sign in</button></p>
         </form>
 
@@ -585,7 +379,7 @@
         </div>
         <span class="co-secure">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></svg>
-          Secure checkout
+          Checkout
         </span>
         <button class="icon-btn" id="checkoutClose" type="button" aria-label="Close checkout">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>

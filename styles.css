@@ -1116,3 +1116,34 @@ dialog::backdrop{background:rgba(18,7,10,.62);backdrop-filter:blur(8px);-webkit-
   .sale-head{padding:44px 0 38px}
   .sale-head h1{font-size:clamp(34px,9.6vw,46px)}
 }
+
+/* Simple shop layout and multi step sign up */
+.header-search{flex:1 1 300px;max-width:520px;min-width:0}
+.header-search .search-form{padding:5px 6px 5px 16px}
+.header-search .search-form input{font-size:14.5px;padding:7px 0}
+.shop-first{padding-top:40px}
+.shop-intro{display:flex;flex-direction:column;gap:8px;margin-bottom:26px}
+.shop-intro h1{font-family:var(--f-display);font-size:clamp(32px,4.4vw,48px);line-height:1.02;letter-spacing:-.03em;font-weight:800;color:var(--ink)}
+.shop-intro p{font-size:15.5px;line-height:1.6;color:var(--muted);max-width:640px}
+.shop-details{border-top:1px solid var(--line);background:#FFF8F8}
+.details-grid{display:grid;grid-template-columns:.7fr 1.3fr;gap:40px;align-items:start}
+.details-intro h2{font-family:var(--f-display);font-size:clamp(30px,3.6vw,42px);line-height:1.02;letter-spacing:-.03em;font-weight:800;color:var(--ink)}
+.details-intro p{margin-top:12px;font-size:15px;line-height:1.65;color:var(--muted)}
+.details-intro a{color:var(--red);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.auth-step-note{font-size:14px;line-height:1.6;color:var(--muted);margin:0 0 16px}
+.auth-step-note strong{color:var(--ink);overflow-wrap:anywhere}
+.auth-dev-code{background:#FFF4F5;border:1px solid rgba(211,32,47,.18);border-radius:12px;padding:10px 12px;color:var(--ink)}
+.auth-step-actions{display:flex;justify-content:space-between;gap:12px;margin-top:14px}
+.auth-step-actions .text-btn{font-size:13px}
+.field select{height:46px;padding:0 12px}
+.profile-edit select{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;background:#fff;font-size:14.5px;font-family:inherit;color:var(--ink)}
+@media (max-width:960px){
+  .header-search{order:5;flex:1 1 100%;max-width:none;margin:0 0 10px}
+  .header-inner{flex-wrap:wrap;height:auto;min-height:78px;padding:10px 0}
+  .details-grid{grid-template-columns:1fr;gap:22px}
+}
+@media (max-width:640px){
+  .header-search{order:5;flex:1 1 100%;margin:0 0 8px}
+  .shop-first{padding-top:26px}
+  .details-grid{gap:16px}
+}

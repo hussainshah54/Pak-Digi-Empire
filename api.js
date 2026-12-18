@@ -42,6 +42,46 @@
     ApiError: ApiError
   };
 
+  /* Country list and currency formatting. Product prices are stored in PKR. */
+  const COUNTRIES = [
+    'Pakistan', 'United States', 'United Kingdom', 'Canada', 'Australia',
+    'United Arab Emirates', 'Saudi Arabia', 'Qatar', 'Kuwait', 'Oman',
+    'India', 'Bangladesh', 'Sri Lanka', 'Nepal', 'China',
+    'Japan', 'South Korea', 'Singapore', 'Malaysia', 'Indonesia',
+    'Turkey', 'Germany', 'France', 'Spain', 'Italy',
+    'Netherlands', 'Ireland', 'Portugal', 'Sweden', 'Norway',
+    'Switzerland', 'Poland', 'South Africa', 'Nigeria', 'Kenya',
+    'Egypt', 'Brazil', 'Mexico', 'Argentina', 'New Zealand', 'Other'
+  ];
+  const COUNTRY_CURRENCY = {
+    'Pakistan': 'PKR', 'United States': 'USD', 'United Kingdom': 'GBP', 'Canada': 'CAD', 'Australia': 'AUD',
+    'United Arab Emirates': 'AED', 'Saudi Arabia': 'SAR', 'Qatar': 'QAR', 'Kuwait': 'KWD', 'Oman': 'OMR',
+    'India': 'INR', 'Bangladesh': 'BDT', 'Sri Lanka': 'LKR', 'Nepal': 'NPR', 'China': 'CNY',
+    'Japan': 'JPY', 'South Korea': 'KRW', 'Singapore': 'SGD', 'Malaysia': 'MYR', 'Indonesia': 'IDR',
+    'Turkey': 'TRY', 'Germany': 'EUR', 'France': 'EUR', 'Spain': 'EUR', 'Italy': 'EUR',
+    'Netherlands': 'EUR', 'Ireland': 'EUR', 'Portugal': 'EUR', 'Sweden': 'SEK', 'Norway': 'NOK',
+    'Switzerland': 'CHF', 'Poland': 'PLN', 'South Africa': 'ZAR', 'Nigeria': 'NGN', 'Kenya': 'KES',
+    'Egypt': 'EGP', 'Brazil': 'BRL', 'Mexico': 'MXN', 'Argentina': 'ARS', 'New Zealand': 'NZD', 'Other': 'USD'
+  };
+  const RATES_FROM_PKR = {
+    PKR: 1, USD: 0.0036, GBP: 0.0028, CAD: 0.0049, AUD: 0.0054, AED: 0.013, SAR: 0.0135,
+    QAR: 0.013, KWD: 0.0011, OMR: 0.0014, INR: 0.30, BDT: 0.43, LKR: 0.98, NPR: 0.48,
+    CNY: 0.026, JPY: 0.54, KRW: 4.9, SGD: 0.0047, MYR: 0.016, IDR: 57, TRY: 0.12,
+    EUR: 0.0033, SEK: 0.034, NOK: 0.038, CHF: 0.0032, PLN: 0.014, ZAR: 0.066,
+    NGN: 5.4, KES: 0.46, EGP: 0.17, BRL: 0.019, MXN: 0.065, ARS: 3.6, NZD: 0.0059
+  };
+  const SYMBOLS = { PKR: 'Rs ', USD: '$', GBP: 'GBP ', EUR: 'EUR ', CAD: 'CA$', AUD: 'A$', AED: 'AED ', SAR: 'SAR ', QAR: 'QAR ', KWD: 'KWD ', OMR: 'OMR ', INR: 'INR ', BDT: 'BDT ', LKR: 'LKR ', NPR: 'NPR ', CNY: 'CNY ', JPY: 'JPY ', KRW: 'KRW ', SGD: 'S$', MYR: 'RM ', IDR: 'IDR ', TRY: 'TRY ', SEK: 'SEK ', NOK: 'NOK ', CHF: 'CHF ', PLN: 'PLN ', ZAR: 'ZAR ', NGN: 'NGN ', KES: 'KES ', EGP: 'EGP ', BRL: 'R$', MXN: 'MX$', ARS: 'ARS ', NZD: 'NZ$' };
+  const ZERO_DECIMAL = ['PKR', 'JPY', 'KRW', 'IDR', 'INR', 'BDT', 'LKR', 'NPR', 'NGN', 'KES', 'EGP', 'ARS'];
+  function currencyFor(country) { return COUNTRY_CURRENCY[country] || 'PKR'; }
+  function format(amountPKR, currency) {
+    const code = RATES_FROM_PKR[currency] ? currency : 'PKR';
+    const value = (Number(amountPKR) || 0) * RATES_FROM_PKR[code];
+    const decimals = ZERO_DECIMAL.includes(code) ? 0 : 2;
+    const number = value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    return (SYMBOLS[code] || code + ' ') + number;
+  }
+  window.PDECurrency = { countries: COUNTRIES, currencyFor: currencyFor, format: format };
+
   /* Local site check: opened from a plain file, the shared server is not there. */
   window.PDEIsFilePage = window.location.protocol === 'file:';
 })();

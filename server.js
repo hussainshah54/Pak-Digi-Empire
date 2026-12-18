@@ -3,7 +3,7 @@
    account. Run with: bun server.js  Then open http://127.0.0.1:3000 */
 
 import { Database } from 'bun:sqlite';
-import { createHmac, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
 
@@ -34,6 +34,7 @@ db.exec(`
     phone TEXT DEFAULT '',
     city TEXT DEFAULT '',
     country TEXT DEFAULT '',
+    currency TEXT NOT NULL DEFAULT 'PKR',
     bio TEXT DEFAULT '',
     website TEXT DEFAULT '',
     instagram TEXT DEFAULT '',
@@ -97,7 +98,23 @@ db.exec(`
     created_at TEXT NOT NULL,
     date_label TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS signup_verifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL,
+    username TEXT NOT NULL,
+    pass_hash TEXT NOT NULL,
+    code_hash TEXT NOT NULL DEFAULT '',
+    verified_at TEXT,
+    token_hash TEXT,
+    expires_at TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    resend_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    last_sent_at TEXT NOT NULL
+  );
 `);
+const userColumns = db.query('PRAGMA table_info(users)').all().map((c) => c.name);
+if (!userColumns.includes('currency')) db.exec("ALTER TABLE users ADD COLUMN currency TEXT NOT NULL DEFAULT 'PKR'");
 
 /* ---------- Seed built-in catalog ---------- */
 (function seedCatalog() {
@@ -123,6 +140,18 @@ const PROMO_CODES = { EMPIRE30: 30 };
 const GIFT_ID = 'content-calendar-2027';
 const GIFT_THRESHOLD = 5000;
 const CATEGORIES = ['Templates', 'Courses', 'Ebooks', 'Tools', 'Bundles'];
+const COUNTRY_CURRENCY = {
+  'Pakistan': 'PKR', 'United States': 'USD', 'United Kingdom': 'GBP', 'Canada': 'CAD', 'Australia': 'AUD',
+  'United Arab Emirates': 'AED', 'Saudi Arabia': 'SAR', 'Qatar': 'QAR', 'Kuwait': 'KWD', 'Oman': 'OMR',
+  'India': 'INR', 'Bangladesh': 'BDT', 'Sri Lanka': 'LKR', 'Nepal': 'NPR', 'China': 'CNY',
+  'Japan': 'JPY', 'South Korea': 'KRW', 'Singapore': 'SGD', 'Malaysia': 'MYR', 'Indonesia': 'IDR',
+  'Turkey': 'TRY', 'Germany': 'EUR', 'France': 'EUR', 'Spain': 'EUR', 'Italy': 'EUR',
+  'Netherlands': 'EUR', 'Ireland': 'EUR', 'Portugal': 'EUR', 'Sweden': 'SEK', 'Norway': 'NOK',
+  'Switzerland': 'CHF', 'Poland': 'PLN', 'South Africa': 'ZAR', 'Nigeria': 'NGN', 'Kenya': 'KES',
+  'Egypt': 'EGP', 'Brazil': 'BRL', 'Mexico': 'MXN', 'Argentina': 'ARS', 'New Zealand': 'NZD',
+  'Other': 'USD'
+};
+const currencyForCountry = (country) => COUNTRY_CURRENCY[country] || 'PKR';
 const SELLER_THEMES = { Templates: 'violet', Courses: 'lavender', Ebooks: 'blush', Tools: 'cloud', Bundles: 'ink' };
 const ALLOWED_IMAGE = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 const ALLOWED_FILE_EXT = ['pdf', 'zip', 'rar', 'docx', 'xlsx', 'pptx', 'key', 'fig', 'psd', 'mp4', 'png', 'jpg', 'jpeg', 'webp'];
@@ -131,6 +160,40 @@ const AVATAR_MAX = 400 * 1024;
 const FILE_MAX = 50 * 1024 * 1024;
 
 const sha256 = (text) => createHash('sha256').update(String(text)).digest('hex');
+const safeEqual = (a, b) => {
+  const left = Buffer.from(String(a || ''));
+  const right = Buffer.from(String(b || ''));
+  return left.length === right.length && timingSafeEqual(left, right);
+};
+
+async function sendVerificationEmail(email, code) {
+  const key = String(process.env.RESEND_API_KEY || '').trim();
+  const from = String(process.env.MAIL_FROM || 'Pak Digi Empire <onboarding@resend.dev>').trim();
+  const text = 'Your Pak Digi Empire verification code is ' + code + '.\n\nEnter this code on the sign up page. The code expires in 10 minutes.\n\nIf you did not ask for this code, ignore this email.';
+  if (!key) {
+    try { fs.appendFileSync(path.join(DATA_DIR, 'outbox.log'), '[' + new Date().toISOString() + '] To: ' + email + ' Code: ' + code + '\n'); } catch (err) { /* ignore */ }
+    console.log('Email is not set up. Verification code for ' + email + ': ' + code);
+    return { ok: true, dev: true };
+  }
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from, to: [email], subject: 'Your Pak Digi Empire verification code', text,
+        html: '<p>Your Pak Digi Empire verification code is <strong style="font-size:22px;letter-spacing:3px">' + code + '</strong>.</p><p>Enter this code on the sign up page. The code expires in 10 minutes.</p><p>If you did not ask for this code, ignore this email.</p>'
+      })
+    });
+    if (!res.ok) {
+      console.error('Email send failed', res.status, await res.text().catch(() => ''));
+      return { ok: false };
+    }
+    return { ok: true, dev: false };
+  } catch (err) {
+    console.error('Email send failed', err && err.message ? err.message : err);
+    return { ok: false };
+  }
+}
 const digitsOf = (value) => String(value || '').replace(/\D/g, '');
 const clean = (value, max) => String(value == null ? '' : value).trim().replace(/\s+/g, ' ').slice(0, max);
 
@@ -365,12 +428,11 @@ function listingToCard(row, index) {
   const d = parseData(row);
   if (!d.title || !SELLER_THEMES[d.category]) return null;
   const price = Math.max(0, Math.round(Number(d.price) || 0));
-  const includes = Array.isArray(d.includes) && d.includes.length ? d.includes.filter((x) => typeof x === 'string') : ['Digital download', d.format || 'Instant access'];
+  const includes = Array.isArray(d.includes) && d.includes.length ? d.includes.filter((x) => typeof x === 'string') : ['Digital download', d.format || 'File download'];
   const file = d.file && typeof d.file.name === 'string' ? { name: d.file.name, size: Number(d.file.size) || 0, type: d.file.type || '' } : null;
   return {
     id: row.id, code: codeFromTitle(d.title), title: d.title, category: d.category, cover: 'custom', theme: SELLER_THEMES[d.category],
-    price, oldPrice: Number(d.oldPrice) > price ? Math.round(Number(d.oldPrice)) : 0,
-    rating: 0, reviews: 0, badge: 'New', badgeClass: 'new', featured: -1000 + (index || 0), date: 100 + (index || 0),
+    price, featured: -1000 + (index || 0), date: 100 + (index || 0),
     tagline: d.tagline || '', description: d.description || '',
     includes, highlights: includes.slice(0, 3), audience: 'creators and small teams',
     format: d.format || 'Digital download', tools: 'any device',
@@ -402,7 +464,7 @@ function listingForClient(row) {
   const d = parseData(row);
   return {
     id: row.id, status: row.status, title: d.title || '', category: d.category || 'Templates', format: d.format || '',
-    price: Number(d.price) || 0, oldPrice: Number(d.oldPrice) || 0, tagline: d.tagline || '', description: d.description || '',
+    price: Number(d.price) || 0, tagline: d.tagline || '', description: d.description || '',
     includes: Array.isArray(d.includes) ? d.includes : [], commercial: d.commercial === true,
     image: d.image || '', file: d.file || null, createdAt: row.created_at || '', updatedAt: row.updated_at || ''
   };
@@ -419,7 +481,7 @@ function userPayload(row) {
     id: row.id, name: row.name, email: row.email, username: row.username,
     role: row.role === 'seller' ? 'seller' : 'buyer', status: row.status,
     joined: row.joined || '', lastLogin: row.last_login || '', passwordChanged: row.password_changed || '',
-    phone: row.phone || '', city: row.city || '', country: row.country || '', bio: row.bio || '',
+    phone: row.phone || '', city: row.city || '', country: row.country || '', currency: row.currency || currencyForCountry(row.country || ''), bio: row.bio || '',
     website: row.website || '', instagram: row.instagram || '', x: row.x || '', avatar: row.avatar || '',
     twoStep: !!row.two_step, hasAuthenticator: !!row.totp_secret,
     paymentMethods: paymentMethodsFor(row.email)
@@ -490,30 +552,19 @@ function on(method, pattern, handler) {
 
 on('GET', '/api/health', () => json({ ok: true }));
 
-/* Account creation with full basic info: required and optional fields. */
-on('POST', '/api/auth/signup', async (req) => {
-  if (rateLimited(req, 'signup', 20, 10 * 60 * 1000)) return fail(429, 'rate', 'Too many accounts created from this address. Try again later.');
+/* Account creation in three steps: start, verify email, complete profile. */
+on('POST', '/api/auth/signup/start', async (req) => {
+  if (rateLimited(req, 'signup', 20, 10 * 60 * 1000)) return fail(429, 'rate', 'Too many sign up tries from this address. Try again later.');
   const b = await readJson(req);
   if (!b) return fail(400, 'bad_json', 'Invalid request.');
-  const name = clean(b.name, 60);
   const email = clean(b.email, 120).toLowerCase();
   const username = clean(b.username, 30).toLowerCase().replace(/^@+/, '');
   const password = String(b.password || '');
-  const confirm = String(b.confirm || b.confirmPassword || '');
-  const phone = clean(b.phone, 24);
-  const city = clean(b.city, 60);
-  const country = clean(b.country, 60);
-  const bio = String(b.bio || '').trim().slice(0, 180);
   const fields = {};
-  if (name.length < 2) fields.name = 'Enter your full name.';
   if (!EMAIL_RE.test(email)) fields.email = 'Enter a valid email, like you@example.com.';
   if (!USERNAME_RE.test(username)) fields.username = 'Use 3 to 20 letters, numbers, dots or underscores.';
   if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) fields.password = 'Use 8 or more characters with a letter and a number.';
   if (password.length > 128) fields.password = 'Keep the password to 128 characters or less.';
-  if (!confirm) fields.confirm = 'Enter your password again.';
-  else if (confirm !== password) fields.confirm = 'The passwords do not match.';
-  if (b.terms !== true) fields.terms = 'Please accept the terms to create an account.';
-  if (phone && !/^[0-9+()\s-]{7,24}$/.test(phone)) fields.phone = 'Use numbers only, like 0300 1234567.';
   if (Object.keys(fields).length) return fail(422, 'invalid', 'Please check the marked fields.', fields);
   if (db.query('SELECT id FROM users WHERE email = ?').get(email)) {
     return fail(409, 'email_taken', 'An account with this email already exists. Sign in instead.', { email: 'An account with this email already exists. Sign in instead.' });
@@ -522,19 +573,120 @@ on('POST', '/api/auth/signup', async (req) => {
     return fail(409, 'username_taken', 'That username is already taken. Try another.', { username: 'That username is already taken. Try another.' });
   }
   const hash = await Bun.password.hash(password);
+  const code = String(randomInt(100000, 1000000));
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  db.query('DELETE FROM signup_verifications WHERE expires_at < ?').run(nowIso);
+  db.query('DELETE FROM signup_verifications WHERE email = ? OR username = ?').run(email, username);
+  db.query('INSERT INTO signup_verifications (email, username, pass_hash, code_hash, expires_at, attempts, created_at, resend_count, last_sent_at) VALUES (?, ?, ?, ?, ?, 0, ?, 0, ?)').run(
+    email, username, hash, sha256(code), new Date(now + 10 * 60 * 1000).toISOString(), nowIso, nowIso
+  );
+  const sent = await sendVerificationEmail(email, code);
+  if (!sent.ok) {
+    db.query('DELETE FROM signup_verifications WHERE email = ?').run(email);
+    return fail(502, 'mail', 'Could not send the verification email. Try again later.');
+  }
+  const out = { step: 'verify', email, expiresIn: 600 };
+  if (sent.dev) out.devCode = code;
+  return json(out, 201);
+});
+
+on('POST', '/api/auth/signup/resend', async (req) => {
+  if (rateLimited(req, 'signup_resend', 10, 10 * 60 * 1000)) return fail(429, 'rate', 'Too many code requests. Wait a few minutes and try again.');
+  const b = await readJson(req);
+  if (!b) return fail(400, 'bad_json', 'Invalid request.');
+  const email = clean(b.email, 120).toLowerCase();
+  if (!EMAIL_RE.test(email)) return fail(422, 'invalid', 'Enter a valid email, like you@example.com.', { email: 'Enter a valid email, like you@example.com.' });
+  const row = db.query('SELECT * FROM signup_verifications WHERE email = ? ORDER BY id DESC LIMIT 1').get(email);
+  if (!row) return fail(404, 'missing', 'Start the sign up again from step 1.', { email: 'Start the sign up again from step 1.' });
+  if (row.verified_at) return fail(409, 'verified', 'This email is already verified. Continue to step 3.');
+  const now = Date.now();
+  if (row.last_sent_at && now - new Date(row.last_sent_at).getTime() < 25 * 1000) {
+    return fail(429, 'wait', 'Wait a few seconds before you ask for a new code.');
+  }
+  const code = String(randomInt(100000, 1000000));
+  const nowIso = new Date(now).toISOString();
+  db.query('UPDATE signup_verifications SET code_hash = ?, expires_at = ?, attempts = 0, resend_count = resend_count + 1, last_sent_at = ? WHERE id = ?').run(
+    sha256(code), new Date(now + 10 * 60 * 1000).toISOString(), nowIso, row.id
+  );
+  const sent = await sendVerificationEmail(email, code);
+  if (!sent.ok) return fail(502, 'mail', 'Could not send the verification email. Try again later.');
+  const out = { step: 'verify', email, expiresIn: 600 };
+  if (sent.dev) out.devCode = code;
+  return json(out);
+});
+
+on('POST', '/api/auth/signup/verify', async (req) => {
+  if (rateLimited(req, 'signup_verify', 30, 10 * 60 * 1000)) return fail(429, 'rate', 'Too many code checks. Wait a few minutes and try again.');
+  const b = await readJson(req);
+  if (!b) return fail(400, 'bad_json', 'Invalid request.');
+  const email = clean(b.email, 120).toLowerCase();
+  const code = String(b.code || '').replace(/\s+/g, '');
+  if (!EMAIL_RE.test(email)) return fail(422, 'invalid', 'Start the sign up again from step 1.');
+  if (!/^\d{6}$/.test(code)) return fail(422, 'invalid', 'Enter the 6 digit code from your email.', { code: 'Enter the 6 digit code from your email.' });
+  const row = db.query('SELECT * FROM signup_verifications WHERE email = ? ORDER BY id DESC LIMIT 1').get(email);
+  if (!row) return fail(404, 'missing', 'Start the sign up again from step 1.', { code: 'Start the sign up again from step 1.' });
+  if (row.verified_at) return fail(409, 'verified', 'This email is already verified. Continue to step 3.');
+  if (new Date(row.expires_at).getTime() < Date.now()) return fail(410, 'expired', 'That code has expired. Send a new code.', { code: 'That code has expired. Send a new code.' });
+  if (row.attempts >= 5) return fail(429, 'attempts', 'Too many wrong codes. Send a new code.', { code: 'Too many wrong codes. Send a new code.' });
+  if (!safeEqual(row.code_hash, sha256(code))) {
+    db.query('UPDATE signup_verifications SET attempts = attempts + 1 WHERE id = ?').run(row.id);
+    return fail(422, 'bad_code', 'That code is not correct. Check the code and try again.', { code: 'That code is not correct. Check the code and try again.' });
+  }
+  const token = randomBytes(24).toString('base64url');
+  const now = Date.now();
+  db.query('UPDATE signup_verifications SET verified_at = ?, token_hash = ?, code_hash = \'\', expires_at = ? WHERE id = ?').run(
+    new Date(now).toISOString(), sha256(token), new Date(now + 20 * 60 * 1000).toISOString(), row.id
+  );
+  return json({ step: 'profile', email, token });
+});
+
+on('POST', '/api/auth/signup/complete', async (req) => {
+  if (rateLimited(req, 'signup_complete', 20, 10 * 60 * 1000)) return fail(429, 'rate', 'Too many tries. Wait a few minutes and try again.');
+  const b = await readJson(req);
+  if (!b) return fail(400, 'bad_json', 'Invalid request.');
+  const email = clean(b.email, 120).toLowerCase();
+  const token = String(b.token || '');
+  const name = clean(b.name, 60);
+  const bio = String(b.bio || '').trim().slice(0, 180);
+  const country = clean(b.country, 60);
+  let website = String(b.website || '').trim();
+  const fields = {};
+  if (name.length < 2) fields.name = 'Enter your full name.';
+  if (!country) fields.country = 'Choose your country.';
+  else if (!COUNTRY_CURRENCY[country]) fields.country = 'Choose your country from the list.';
+  if (website) {
+    if (!/^https?:\/\//i.test(website)) website = 'https://' + website;
+    if (!/^https?:\/\/[^\s.]+\.[^\s]{2,}$/i.test(website)) fields.website = 'Enter a full website link, like https://example.com.';
+  }
+  const row = db.query('SELECT * FROM signup_verifications WHERE email = ? ORDER BY id DESC LIMIT 1').get(email);
+  if (!row || !row.verified_at || !token || !safeEqual(row.token_hash || '', sha256(token))) {
+    return fail(403, 'signup_token', 'Your email check expired. Start the sign up again.');
+  }
+  if (new Date(row.expires_at).getTime() < Date.now()) {
+    return fail(410, 'signup_expired', 'Your email check expired. Start the sign up again.');
+  }
+  if (Object.keys(fields).length) return fail(422, 'invalid', 'Please check the marked fields.', fields);
+  if (db.query('SELECT id FROM users WHERE email = ?').get(email)) {
+    return fail(409, 'email_taken', 'An account with this email already exists. Sign in instead.', { email: 'An account with this email already exists. Sign in instead.' });
+  }
+  if (db.query('SELECT id FROM users WHERE username = ?').get(row.username)) {
+    return fail(409, 'username_taken', 'That username is already taken. Try another.', { username: 'That username is already taken. Try another.' });
+  }
   const firstUser = db.query('SELECT COUNT(*) AS n FROM users').get().n === 0;
   const now = new Date().toISOString();
+  const currency = currencyForCountry(country);
   let result;
   try {
-    result = db.query('INSERT INTO users (name, email, username, pass_hash, role, status, joined, last_login, password_changed, phone, city, country, bio) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
-      name, email, username, hash, firstUser ? 'seller' : 'buyer', 'active', now, null, now, phone, city, country, bio
+    result = db.query('INSERT INTO users (name, email, username, pass_hash, role, status, joined, last_login, password_changed, country, currency, bio, website) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
+      name, email, row.username, row.pass_hash, firstUser ? 'seller' : 'buyer', 'active', now, now, now, country, currency, bio, website
     );
   } catch (err) {
     return fail(409, 'taken', 'An account with this email or username already exists.');
   }
+  db.query('DELETE FROM signup_verifications WHERE email = ?').run(email);
   const userId = Number(result.lastInsertRowid);
   const session = createSession(userId);
-  db.query('UPDATE users SET last_login = ? WHERE id = ?').run(now, userId);
   return json({ user: userPayload(getUserRow(userId)) }, 201, { 'Set-Cookie': session.cookie });
 });
 
@@ -666,7 +818,11 @@ on('PATCH', '/api/me', async (req, ctx) => {
     else updates.phone = phone;
   }
   if (b.city !== undefined) updates.city = clean(b.city, 60);
-  if (b.country !== undefined) updates.country = clean(b.country, 60);
+  if (b.country !== undefined) {
+    const country = clean(b.country, 60);
+    if (!COUNTRY_CURRENCY[country]) fields.country = 'Choose your country from the list.';
+    else { updates.country = country; updates.currency = currencyForCountry(country); }
+  }
   if (Object.keys(fields).length) return fail(422, 'invalid', 'Please check the marked fields.', fields);
   const keys = Object.keys(updates);
   if (keys.length) {

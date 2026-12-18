@@ -43,13 +43,12 @@
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const byId = (id) => PRODUCTS.find((p) => p.id === id);
   const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const formatPKR = (n) => 'Rs ' + Math.round(Number(n) || 0).toLocaleString('en-US');
+  const formatPKR = (n) => window.PDECurrency ? window.PDECurrency.format(n, state.user ? state.user.currency : 'PKR') : 'Rs ' + Math.round(Number(n) || 0).toLocaleString('en-US');
   const readStore = (key, fallback) => { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (err) { return fallback; } };
   const writeStore = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) { /* storage can be blocked */ } };
   const itemKey = (item) => item.id + '::' + item.license;
   const licenseLabel = (p, license) => p.licenseIncluded ? 'Commercial license included' : (license === 'commercial' ? 'Commercial license' : 'Personal license');
   const unitPrice = (p, license) => p.licenseIncluded ? p.price : p.price + (license === 'commercial' ? (p.commercialExtra || 0) : 0);
-  const oldPriceFor = (p, license) => { if (!p.oldPrice) return 0; return p.oldPrice + (!p.licenseIncluded && license === 'commercial' ? (p.commercialExtra || 0) : 0); };
   const normalizeLicense = (p, license) => p.licenseIncluded ? 'commercial' : (license === 'commercial' && p.commercialExtra > 0 ? 'commercial' : 'personal');
   const digitsOf = (value) => String(value == null ? '' : value).replace(/\D/g, '');
   function luhnValid(digits) {
@@ -104,7 +103,7 @@
     category: 'All',
     sort: 'featured',
     search: '',
-    showAll: SALE_PAGE,
+    showAll: true,
     modal: { id: null, view: 0, license: 'personal', qty: 1 },
     checkout: null
   };
@@ -135,8 +134,8 @@
           '<div class="notion-win">' + winBar('Digital Empire OS', 'Notion') +
           '<div class="notion-pane"><div class="notion-side"><b>My Empire</b><span class="on">Dashboard</span><span>Products</span><span>Content</span><span>Finance</span></div>' +
           '<div class="notion-main"><small>Good morning, CEO</small><strong>Your empire at a glance</strong>' +
-          '<div class="notion-stats"><div><b>Rs 84k</b><span>Revenue</span></div><div><b>12</b><span>Orders</span></div></div>' +
-          '<div class="notion-row"><span>Weekly goal</span><em>72%</em></div><div class="notion-bar"><i></i></div>' +
+          '<div class="notion-stats"><div><b>Overview</b><span>Shop</span></div><div><b>Orders</b><span>List</span></div></div>' +
+          '<div class="notion-row"><span>Weekly plan</span><em>Setup</em></div><div class="notion-bar"><i></i></div>' +
           '<div class="notion-task"><i></i><span>Publish launch reel</span></div><div class="notion-task"><i></i><span>Send weekly email</span></div></div></div></div>' +
           '<span class="art-tag">Notion template</span>');
       case 'social':
@@ -154,7 +153,7 @@
         return wrap('art-course',
           '<div class="course-win"><div class="course-screen"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg></span><div class="course-cap"><b>08</b><span>Brand foundations</span></div></div>' +
           '<div class="course-list"><div class="c-row on"><i></i><span>Welcome to bootcamp</span><em>02:14</em></div><div class="c-row"><i></i><span>Find your brand voice</span><em>14:30</em></div><div class="c-row"><i></i><span>Colour that converts</span><em>18:05</em></div></div></div>' +
-          '<span class="art-tag">8 modules · 4.5 hrs</span>');
+          '<span class="art-tag">Course modules</span>');
       case 'pitch':
         return wrap('art-pitch',
           '<div class="p-slide ps3"></div><div class="p-slide ps2"></div>' +
@@ -164,8 +163,8 @@
       case 'sheet':
         return wrap('art-sheet',
           '<div class="sheet-win"><div class="sheet-head"><b>Finance Tracker</b><span>2027</span></div>' +
-          '<div class="sheet-cards"><div><small>Income</small><b>Rs 184k</b></div><div><small>Saved</small><b>Rs 62k</b></div></div>' +
-          '<div class="sheet-rows"><div class="sheet-row"><span>Template sales</span><b class="plus">+ Rs 48,500</b></div><div class="sheet-row"><span>Course sales</span><b class="plus">+ Rs 92,000</b></div><div class="sheet-row"><span>Design tools</span><b>- Rs 9,200</b></div></div></div>' +
+          '<div class="sheet-cards"><div><small>Income</small><b>Sheet</b></div><div><small>Saved</small><b>Sheet</b></div></div>' +
+          '<div class="sheet-rows"><div class="sheet-row"><span>Template sales</span><b class="plus">Money in</b></div><div class="sheet-row"><span>Course sales</span><b class="plus">Money in</b></div><div class="sheet-row"><span>Design tools</span><b>Money out</b></div></div></div>' +
           '<span class="art-tag">Google Sheets + Excel</span>');
       case 'inbox':
         return wrap('art-inbox',
@@ -184,7 +183,7 @@
       }
       case 'phone':
         return wrap('art-phone',
-          '<div class="phone-panel"><div class="phone-head"><span>@yourbrand</span><b>+248%</b></div>' +
+          '<div class="phone-panel"><div class="phone-head"><span>@yourbrand</span><b>Growth</b></div>' +
           '<div class="phone-bars"><i style="height:30%"></i><i style="height:42%"></i><i style="height:37%"></i><i style="height:58%"></i><i style="height:68%"></i><i style="height:94%"></i></div>' +
           '<div class="phone-foot"><span>Reach</span><span>Last 30 days</span></div></div>' +
           '<span class="art-tag">Growth blueprint</span>');
@@ -192,7 +191,7 @@
         return wrap('art-bundle',
           '<div class="b-card bc1"><small>Ebook</small><b>Playbook</b></div><div class="b-card bc2"><small>Course</small><b>Bootcamp</b></div>' +
           '<div class="b-card bc3"><small>Bundle</small><strong>' + p.art.count + '</strong><span>digital products</span></div>' +
-          '<span class="art-tag">Pay once. Keep forever.</span>');
+          '<span class="art-tag">One download</span>');
       case 'custom':
         if (p.image) return wrap('art-custom', '<img class="custom-cover-img" src="' + esc(p.image) + '" alt="" loading="lazy" /><span class="art-tag">' + esc(p.format) + '</span>');
         return wrap('art-custom art-custom-plain', '<div class="custom-art"><small>' + esc(p.category) + '</small><b>' + esc(p.code) + '</b><strong>' + esc(p.title) + '</strong></div><span class="art-tag">' + esc(p.format) + '</span>');
@@ -210,7 +209,7 @@
   function vibePreview(p) {
     return '<div class="cover-art theme-' + p.theme + ' art-vibe" aria-hidden="true"><div class="vibe-mark">' + ICON.spark + '</div>' +
       '<div class="vibe-copy"><small>Made for</small><strong>' + esc(p.audience) + '</strong><div class="vibe-chips">' + p.highlights.map((h) => '<span>' + esc(h) + '</span>').join('') + '</div></div>' +
-      '<div class="vibe-foot"><span>' + esc(p.format) + '</span><span>Instant access</span></div></div>';
+      '<div class="vibe-foot"><span>' + esc(p.format) + '</span><span>Digital download</span></div></div>';
   }
 
   function miniCover(p) {
@@ -351,32 +350,9 @@
   const bundleStage = $('#bundleStage');
   const tickerTrack = $('#tickerTrack');
 
-  function renderHero() {
-    const os = byId('digital-empire-os');
-    const kit = byId('social-media-launch-kit');
-    const book = byId('digital-playbook');
-    if (!heroStage || !os || !kit || !book) return;
-    heroStage.innerHTML =
-      '<div class="stage-pill stage-pill-1"><span class="stars" aria-hidden="true">★★★★★</span> 4.9 from 2,400+ reviews</div>' +
-      '<div class="stage-main">' + coverArt(os, 0) + '</div>' +
-      '<div class="stage-mini stage-mini-a">' + coverArt(kit, 0) + '</div>' +
-      '<div class="stage-mini stage-mini-b">' + coverArt(book, 0) + '</div>' +
-      '<div class="stage-pill stage-pill-2"><span class="pulse-dot"></span> Instant download</div>' +
-      '<div class="stage-badge"><b>12k+</b> creators</div>';
-  }
-
-  function renderBundleStage() {
-    const bundle = byId('digital-empire-bundle');
-    if (!bundleStage || !bundle) return;
-    bundleStage.innerHTML = '<div class="bundle-sticker"><b>-48%</b> bundle</div>' + coverArt(bundle, 0);
-  }
-
-  function renderTicker() {
-    if (!tickerTrack) return;
-    const phrases = ['Templates', 'Courses', 'Ebooks', 'Tools', 'Bundles', 'Instant download', 'Commercial licenses', 'Made in Pakistan'];
-    const group = '<div class="ticker-group">' + phrases.map((text) => '<span class="ticker-item">' + text + ICON.spark + '</span>').join('') + '</div>';
-    tickerTrack.innerHTML = group + group;
-  }
+  function renderHero() {}
+  function renderBundleStage() {}
+  function renderTicker() {}
 
   /* ---------- Shop ---------- */
   const productGrid = $('#productGrid');
@@ -399,7 +375,6 @@
     switch (state.sort) {
       case 'price-asc': sorted.sort((a, b) => a.price - b.price); break;
       case 'price-desc': sorted.sort((a, b) => b.price - a.price); break;
-      case 'rating': sorted.sort((a, b) => b.rating - a.rating || b.reviews - a.reviews); break;
       case 'newest': sorted.sort((a, b) => b.date - a.date); break;
       default: sorted.sort((a, b) => a.featured - b.featured);
     }
@@ -416,24 +391,18 @@
 
   function productCard(p, index) {
     const saved = state.wishlist.includes(p.id);
-    const old = p.oldPrice && p.oldPrice > p.price;
-    const badge = p.badge ? '<span class="badge badge-' + p.badgeClass + '">' + esc(p.badge) + '</span>' : '';
-    const ratingHtml = p.reviews > 0
-      ? '<span class="rating"><i aria-hidden="true">★</i> ' + p.rating.toFixed(1) + ' <span>(' + p.reviews + ')</span></span>'
-      : '<span class="rating rating-new">New listing</span>';
     return '<article class="product-card reveal" style="--delay:' + ((index % 3) * 60) + 'ms">' +
       '<div class="product-cover-wrap">' +
         '<button class="product-cover-btn" type="button" data-quickview="' + p.id + '" aria-label="Quick view: ' + esc(p.title) + '">' + coverArt(p, 0) + '</button>' +
-        badge +
         '<button class="wish-btn' + (saved ? ' active' : '') + '" type="button" data-wish="' + p.id + '" aria-pressed="' + saved + '" aria-label="' + (saved ? 'Remove ' : 'Save ') + esc(p.title) + (saved ? ' from' : ' to') + ' wishlist">' + ICON.heart + '</button>' +
         '<button class="quick-view-btn" type="button" data-quickview="' + p.id + '">Quick view</button>' +
       '</div>' +
       '<div class="product-info">' +
-        '<div class="product-meta"><span>' + esc(p.category) + '</span>' + ratingHtml + '</div>' +
+        '<div class="product-meta"><span>' + esc(p.category) + '</span></div>' +
         '<h3 class="product-title"><button class="product-title-btn" type="button" data-quickview="' + p.id + '">' + esc(p.title) + '</button></h3>' +
         '<p class="product-tagline">' + esc(p.tagline) + '</p>' +
         '<div class="product-bottom">' +
-          '<div class="price"><strong>' + formatPKR(p.price) + '</strong>' + (old ? '<s>' + formatPKR(p.oldPrice) + '</s>' : '') + '</div>' +
+          '<div class="price"><strong>' + formatPKR(p.price) + '</strong></div>' +
           '<button class="card-add" type="button" data-add="' + p.id + '" aria-label="Add ' + esc(p.title) + ' to cart">' + ICON.plus + ' Add</button>' +
         '</div>' +
       '</div>' +
@@ -443,11 +412,9 @@
   function renderShop() {
     if (!productGrid) return;
     const filtered = getFilteredProducts();
-    const showAllMatches = state.showAll || state.search.trim() !== '' || state.category !== 'All';
-    const visible = showAllMatches ? filtered : filtered.slice(0, INITIAL_VISIBLE);
 
     renderChips();
-    if (state.sort !== 'featured') sortSelect.value = state.sort;
+    if (sortSelect) sortSelect.value = state.sort;
 
     const hasFilters = state.category !== 'All' || state.search.trim() !== '' || state.sort !== 'featured';
     if (clearFiltersBtn) clearFiltersBtn.hidden = !hasFilters;
@@ -455,14 +422,13 @@
     if (!filtered.length) {
       resultCount.textContent = 'No products match your search.';
       productGrid.innerHTML = '<div class="shop-empty"><span class="empty-icon" aria-hidden="true">' + ICON.search + '</span><h3>No products found</h3><p>Try a different word, or clear the filters to see the full shop again.</p><button class="btn btn-primary" type="button" data-clear-filters>Clear filters</button></div>';
-      loadMoreWrap.hidden = true;
+      if (loadMoreWrap) loadMoreWrap.hidden = true;
       return;
     }
 
-    resultCount.textContent = 'Showing ' + visible.length + ' of ' + filtered.length + ' product' + (filtered.length === 1 ? '' : 's');
-    productGrid.innerHTML = visible.map((p, i) => productCard(p, i)).join('');
-    loadMoreWrap.hidden = state.showAll || filtered.length <= INITIAL_VISIBLE || state.category !== 'All' || state.search.trim() !== '';
-    if (loadMoreBtn) loadMoreBtn.textContent = 'Show all ' + PRODUCTS.length + ' products';
+    resultCount.textContent = 'Showing ' + filtered.length + ' product' + (filtered.length === 1 ? '' : 's');
+    productGrid.innerHTML = filtered.map((p, i) => productCard(p, i)).join('');
+    if (loadMoreWrap) loadMoreWrap.hidden = true;
     observeReveals(productGrid);
   }
 
@@ -470,7 +436,7 @@
     state.category = 'All';
     state.search = '';
     state.sort = 'featured';
-    state.showAll = false;
+    state.showAll = true;
     const searchInput = $('#searchInput');
     const searchClear = $('#searchClear');
     if (searchInput) searchInput.value = '';
@@ -534,6 +500,7 @@
   const authTwoFactorForm = $('#authTwoFactorForm');
   const authTabs = authModal ? $('.auth-tabs', authModal) : null;
   let pendingChallenge = null;
+  const signupFlow = { step: 1, email: '', token: '', devCode: '' };
 
   const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || 'friend';
   const initialsOf = (name) => {
@@ -563,6 +530,50 @@
     });
   }
 
+  function fillCountryOptions() {
+    const select = $('#signupCountry');
+    if (!select || !window.PDECurrency) return;
+    if (select.options.length <= 1) {
+      window.PDECurrency.countries.forEach((country) => {
+        const opt = document.createElement('option');
+        opt.value = country; opt.textContent = country; select.appendChild(opt);
+      });
+    }
+    const label = $('#signupCurrencyLabel');
+    if (label) {
+      const update = () => { label.textContent = window.PDECurrency.currencyFor(select.value); };
+      if (!select.dataset.currencyBound) { select.dataset.currencyBound = '1'; select.addEventListener('change', update); }
+      update();
+    }
+  }
+
+  function showSignupStep(step) {
+    signupFlow.step = step;
+    [1, 2, 3].forEach((n) => { const el = $('#signupStep' + n); if (el) el.hidden = n !== step; });
+    if (step === 2) {
+      const emailEl = $('#signupCodeEmail');
+      if (emailEl) emailEl.textContent = signupFlow.email;
+      const dev = $('#signupDevCode');
+      if (dev) {
+        if (signupFlow.devCode) { dev.textContent = 'Email sending is not set up on this server yet. Your code is ' + signupFlow.devCode + '.'; dev.hidden = false; }
+        else { dev.textContent = ''; dev.hidden = true; }
+      }
+      const code = $('#signupCode');
+      if (code) { code.value = ''; window.setTimeout(() => code.focus({ preventScroll: true }), 60); }
+    } else if (step === 3) {
+      window.setTimeout(() => { const name = $('#signupName'); if (name) name.focus({ preventScroll: true }); }, 60);
+    } else if (authModal && authModal.open) {
+      window.setTimeout(() => { const email = $('#signupEmail'); if (email) email.focus({ preventScroll: true }); }, 60);
+    }
+  }
+
+  function resetSignupWizard() {
+    signupFlow.step = 1; signupFlow.email = ''; signupFlow.token = ''; signupFlow.devCode = '';
+    const dev = $('#signupDevCode'); if (dev) { dev.textContent = ''; dev.hidden = true; }
+    showSignupStep(1);
+    fillCountryOptions();
+  }
+
   function setAuthTab(tab) {
     const isSignup = tab === 'signup';
     pendingChallenge = null;
@@ -571,8 +582,9 @@
     if (authTwoFactorForm) { authTwoFactorForm.hidden = true; clearErrors(authTwoFactorForm); }
     if (signinForm) { signinForm.hidden = isSignup; clearErrors(signinForm); }
     if (signupForm) { signupForm.hidden = !isSignup; clearErrors(signupForm); }
+    if (isSignup) resetSignupWizard();
     if (authTitle) authTitle.textContent = isSignup ? 'Create your account' : 'Welcome back';
-    if (authSub) authSub.textContent = isSignup ? 'Tell us the basics. Only the required fields are needed to open your account.' : 'Sign in to see your saved items, orders and payment methods.';
+    if (authSub) authSub.textContent = isSignup ? 'Step 1: enter your email, username and password. We send a code to check your email.' : 'Sign in to see your saved items, orders and payment methods.';
     resetPasswordToggles();
   }
 
@@ -620,7 +632,7 @@
 
   function focusAuthField(tab) {
     window.setTimeout(() => {
-      const field = $(tab === 'signup' ? '#signupName' : '#signinEmail');
+      const field = $(tab === 'signup' ? '#signupEmail' : '#signinEmail');
       if (field) field.focus({ preventScroll: true });
     }, 60);
   }
@@ -633,8 +645,17 @@
     focusAuthField(which);
   }
 
+  function refreshMoneyViews() {
+    renderShop();
+    renderCart();
+    renderWishlist();
+    if (productModal && productModal.open) renderProductModal();
+    renderAccountButton();
+  }
+
   function finishAuth(kind) {
     renderAccountButton();
+    refreshMoneyViews();
     syncCheckoutIdentity();
     if (authModal && authModal.open) authModal.close();
     if (new URLSearchParams(window.location.search).get('next') === 'seller') {
@@ -665,21 +686,22 @@
   }
 
   function showSignupErrors(fields) {
-    const map = { name: 'signupName', username: 'signupUsername', email: 'signupEmail', password: 'signupPassword', confirm: 'signupConfirm', phone: 'signupPhone', city: 'signupCity', bio: 'signupBio', terms: 'signupTerms' };
+    const map = { email: 'signupEmail', username: 'signupUsername', password: 'signupPassword', code: 'signupCode', name: 'signupName', bio: 'signupBio', country: 'signupCountry', website: 'signupWebsite' };
     let first = null;
     Object.keys(fields || {}).forEach((key) => {
       const inputId = map[key];
       if (!inputId) return;
-      if (key === 'terms') {
-        const err = $('#signupTermsError');
-        if (err) { err.textContent = fields[key]; err.hidden = false; }
-      } else {
-        setError(inputId, inputId + 'Error', fields[key]);
-      }
+      setError(inputId, inputId + 'Error', fields[key]);
       const input = $('#' + inputId);
       if (!first && input) first = input;
     });
     if (first) first.focus();
+  }
+
+  function setSignupBusy(btn, busy, label) {
+    if (!btn) return;
+    btn.disabled = busy;
+    btn.textContent = busy ? (label || 'Please wait...') : btn.dataset.label;
   }
 
   async function handleSignin(event) {
@@ -716,45 +738,119 @@
     }
   }
 
-  async function handleSignup(event) {
-    event.preventDefault();
-    if (!signupForm) return;
-    clearErrors(signupForm);
-    const termsError = $('#signupTermsError');
-    if (termsError) { termsError.textContent = ''; termsError.hidden = true; }
-    const payload = {
-      name: ($('#signupName').value || '').trim().replace(/\s+/g, ' '),
-      username: ($('#signupUsername').value || '').trim().toLowerCase().replace(/^@+/, ''),
-      email: ($('#signupEmail').value || '').trim().toLowerCase(),
-      password: $('#signupPassword').value || '',
-      confirm: $('#signupConfirm').value || '',
-      phone: ($('#signupPhone').value || '').trim(),
-      city: ($('#signupCity').value || '').trim(),
-      bio: ($('#signupBio').value || '').trim(),
-      terms: !!($('#signupTerms') && $('#signupTerms').checked)
-    };
+  async function handleSignupStep1() {
+    const step = $('#signupStep1');
+    if (!step) return;
+    clearErrors(step);
+    const email = ($('#signupEmail').value || '').trim().toLowerCase();
+    const username = ($('#signupUsername').value || '').trim().toLowerCase().replace(/^@+/, '');
+    const password = $('#signupPassword').value || '';
     let firstInvalid = null;
-    if (payload.name.length < 2) { setError('signupName', 'signupNameError', 'Enter your full name.'); firstInvalid = firstInvalid || $('#signupName'); }
-    if (!/^[a-z0-9._]{3,20}$/.test(payload.username)) { setError('signupUsername', 'signupUsernameError', 'Use 3 to 20 letters, numbers, dots or underscores.'); firstInvalid = firstInvalid || $('#signupUsername'); }
-    if (!EMAIL_RE.test(payload.email)) { setError('signupEmail', 'signupEmailError', 'Enter a valid email, like you@example.com.'); firstInvalid = firstInvalid || $('#signupEmail'); }
-    if (payload.password.length < 8 || !/[A-Za-z]/.test(payload.password) || !/\d/.test(payload.password)) { setError('signupPassword', 'signupPasswordError', 'Use 8 or more characters with a letter and a number.'); firstInvalid = firstInvalid || $('#signupPassword'); }
-    if (!payload.confirm) { setError('signupConfirm', 'signupConfirmError', 'Enter your password again.'); firstInvalid = firstInvalid || $('#signupConfirm'); }
-    else if (payload.confirm !== payload.password) { setError('signupConfirm', 'signupConfirmError', 'The passwords do not match.'); firstInvalid = firstInvalid || $('#signupConfirm'); }
-    if (!payload.terms) { if (termsError) { termsError.textContent = 'Please accept the terms to create an account.'; termsError.hidden = false; } firstInvalid = firstInvalid || $('#signupTerms'); }
-    if (payload.phone && !/^[0-9+()\s-]{7,24}$/.test(payload.phone)) { setError('signupPhone', 'signupPhoneError', 'Use numbers only, like 0300 1234567.'); firstInvalid = firstInvalid || $('#signupPhone'); }
+    if (!EMAIL_RE.test(email)) { setError('signupEmail', 'signupEmailError', 'Enter a valid email, like you@example.com.'); firstInvalid = firstInvalid || $('#signupEmail'); }
+    if (!/^[a-z0-9._]{3,20}$/.test(username)) { setError('signupUsername', 'signupUsernameError', 'Use 3 to 20 letters, numbers, dots or underscores.'); firstInvalid = firstInvalid || $('#signupUsername'); }
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) { setError('signupPassword', 'signupPasswordError', 'Use 8 or more characters with a letter and a number.'); firstInvalid = firstInvalid || $('#signupPassword'); }
     if (firstInvalid) { firstInvalid.focus(); return; }
-    const submitBtn = signupForm.querySelector('button[type="submit"]');
-    const label = submitBtn ? submitBtn.innerHTML : '';
-    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Creating account...'; }
+    const btn = $('#signupStartBtn');
+    if (btn && !btn.dataset.label) btn.dataset.label = btn.textContent;
+    setSignupBusy(btn, true, 'Sending code...');
     try {
-      const data = await api.post('/api/auth/signup', payload);
-      if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = label; }
+      const data = await api.post('/api/auth/signup/start', { email, username, password });
+      setSignupBusy(btn, false);
+      signupFlow.email = email;
+      signupFlow.token = '';
+      signupFlow.devCode = data.devCode || '';
+      showSignupStep(2);
+    } catch (err) {
+      setSignupBusy(btn, false);
+      if (err.fields && Object.keys(err.fields).length) showSignupErrors(err.fields);
+      else { setError('signupEmail', 'signupEmailError', err.message || 'Could not send the code. Try again.'); const em = $('#signupEmail'); if (em) em.focus(); }
+    }
+  }
+
+  async function handleSignupStep2() {
+    const step = $('#signupStep2');
+    if (!step) return;
+    clearErrors(step);
+    const code = ($('#signupCode').value || '').replace(/\D/g, '');
+    if (!/^\d{6}$/.test(code)) {
+      setError('signupCode', 'signupCodeError', 'Enter the 6 digit code from your email.');
+      const input = $('#signupCode'); if (input) input.focus();
+      return;
+    }
+    const btn = $('#signupVerifyBtn');
+    if (btn && !btn.dataset.label) btn.dataset.label = btn.textContent;
+    setSignupBusy(btn, true, 'Checking code...');
+    try {
+      const data = await api.post('/api/auth/signup/verify', { email: signupFlow.email, code });
+      setSignupBusy(btn, false);
+      signupFlow.token = data.token || '';
+      showSignupStep(3);
+    } catch (err) {
+      setSignupBusy(btn, false);
+      if (err.fields && err.fields.code) setError('signupCode', 'signupCodeError', err.fields.code);
+      else setError('signupCode', 'signupCodeError', err.message || 'That code is not correct. Try again.');
+      const input = $('#signupCode'); if (input) { input.focus(); input.select(); }
+    }
+  }
+
+  async function handleSignupStep3() {
+    const step = $('#signupStep3');
+    if (!step) return;
+    clearErrors(step);
+    const name = ($('#signupName').value || '').trim().replace(/\s+/g, ' ');
+    const bio = ($('#signupBio').value || '').trim();
+    const country = $('#signupCountry') ? $('#signupCountry').value : '';
+    let website = ($('#signupWebsite').value || '').trim();
+    let firstInvalid = null;
+    if (name.length < 2) { setError('signupName', 'signupNameError', 'Enter your full name.'); firstInvalid = firstInvalid || $('#signupName'); }
+    if (!country) { setError('signupCountry', 'signupCountryError', 'Choose your country.'); firstInvalid = firstInvalid || $('#signupCountry'); }
+    if (website) {
+      if (!/^https?:\/\//i.test(website)) website = 'https://' + website;
+      if (!/^https?:\/\/[^\s.]+\.[^\s]{2,}$/i.test(website)) { setError('signupWebsite', 'signupWebsiteError', 'Enter a full website link, like https://example.com.'); firstInvalid = firstInvalid || $('#signupWebsite'); }
+    }
+    if (firstInvalid) { firstInvalid.focus(); return; }
+    const btn = $('#signupCompleteBtn');
+    if (btn && !btn.dataset.label) btn.dataset.label = btn.textContent;
+    setSignupBusy(btn, true, 'Creating account...');
+    try {
+      const data = await api.post('/api/auth/signup/complete', { email: signupFlow.email, token: signupFlow.token, name, bio, country, website });
+      setSignupBusy(btn, false);
       applyUser(data.user);
+      if (signupForm) { signupForm.reset(); }
+      resetSignupWizard();
       finishAuth('signup');
     } catch (err) {
-      if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = label; }
-      if (err.fields && Object.keys(err.fields).length) showSignupErrors(err.fields);
-      else { setError('signupEmail', 'signupEmailError', err.message || 'Could not create the account. Try again.'); const em = $('#signupEmail'); if (em) em.focus(); }
+      setSignupBusy(btn, false);
+      if (err.code === 'signup_token' || err.code === 'signup_expired') {
+        toast('Sign up expired', err.message || 'Start the sign up again.', 'info');
+        signupFlow.token = '';
+        showSignupStep(1);
+      } else if (err.fields && Object.keys(err.fields).length) showSignupErrors(err.fields);
+      else { setError('signupName', 'signupNameError', err.message || 'Could not create the account. Try again.'); const el = $('#signupName'); if (el) el.focus(); }
+    }
+  }
+
+  function handleSignup(event) {
+    event.preventDefault();
+    if (!signupForm) return;
+    if (signupFlow.step === 1) handleSignupStep1();
+    else if (signupFlow.step === 2) handleSignupStep2();
+    else handleSignupStep3();
+  }
+
+  async function handleSignupResend() {
+    if (!signupFlow.email) return;
+    const btn = $('#signupResendBtn');
+    if (btn) btn.disabled = true;
+    try {
+      const data = await api.post('/api/auth/signup/resend', { email: signupFlow.email });
+      signupFlow.devCode = data.devCode || '';
+      showSignupStep(2);
+      toast('Code sent', 'Check your inbox for the new code.', 'success');
+    } catch (err) {
+      toast('Could not resend', err.message || 'Try again in a moment.', 'info');
+    } finally {
+      if (btn) btn.disabled = false;
     }
   }
 
@@ -844,11 +940,11 @@
     cartTotals.innerHTML =
       '<div class="summary-row"><span>Subtotal</span><strong>' + formatPKR(pricing.subtotal) + '</strong></div>' +
       discountRow +
-      '<div class="summary-row"><span>Delivery</span><strong>Instant · Free</strong></div>' +
+      '<div class="summary-row"><span>Delivery</span><strong>Digital</strong></div>' +
       (pricing.freeGift ? '<div class="summary-row"><span>Free gift</span><span class="discount">Included</span></div>' : '') +
       '<div class="summary-row total"><span>Total</span><strong>' + formatPKR(pricing.total) + '</strong></div>' +
-      '<p class="summary-note">Taxes included. Instant digital delivery.</p>';
-    if (checkoutBtn) checkoutBtn.innerHTML = 'Checkout securely · ' + formatPKR(pricing.total) + ' ' + ICON.arrow;
+      '<p class="summary-note">Your download links open after the seller checks your payment.</p>';
+    if (checkoutBtn) checkoutBtn.innerHTML = 'Checkout · ' + formatPKR(pricing.total) + ' ' + ICON.arrow;
   }
 
   function addToCart(id, license, qty) {
@@ -937,10 +1033,7 @@
   function renderProductModal() {
     const p = byId(state.modal.id);
     if (!p || !productModalBody) return;
-    const badge = p.badge ? '<span class="pm-badge">' + esc(p.badge) + '</span>' : '';
-    const ratingLine = p.reviews > 0
-      ? '<div class="pm-rating"><span class="stars" aria-hidden="true">★★★★★</span><span><strong>' + p.rating.toFixed(1) + '</strong> (' + p.reviews + ' reviews)</span><span aria-hidden="true">·</span><span>' + esc(p.format) + '</span></div>'
-      : '<div class="pm-rating"><span><strong>New listing</strong></span><span aria-hidden="true">·</span><span>' + esc(p.format) + '</span></div>';
+    const metaLine = '<div class="pm-rating"><span>' + esc(p.category) + '</span><span aria-hidden="true">·</span><span>' + esc(p.format) + '</span></div>';
     const licenseHtml = p.licenseIncluded
       ? '<div class="license-included"><span aria-hidden="true">✓</span><span><strong>Commercial use license included.</strong> Use it for your own brand or for client work.</span></div>'
       : (p.commercialExtra > 0
@@ -961,12 +1054,11 @@
         '</div>' +
       '</div>' +
       '<div class="pm-info">' +
-        '<div class="pm-meta"><span class="pm-cat">' + esc(p.category) + '</span>' + badge + '</div>' +
         '<h2 class="pm-title" id="pmTitle">' + esc(p.title) + '</h2>' +
-        ratingLine +
+        metaLine +
         '<p class="pm-tagline">' + esc(p.tagline) + '</p>' +
         '<p class="pm-desc">' + esc(p.description) + '</p>' +
-        '<div class="pm-price-row"><span class="pm-price" id="pmPrice"></span><s class="pm-old" id="pmOld"></s></div>' +
+        '<div class="pm-price-row"><span class="pm-price" id="pmPrice"></span></div>' +
         '<div class="pm-includes"><h4>What you get</h4><ul>' + p.includes.map((item) => '<li>' + esc(item) + '</li>').join('') + '</ul></div>' +
         licenseHtml +
         '<div class="pm-buy">' +
@@ -976,8 +1068,8 @@
           '<button class="btn btn-primary pm-add" id="pmAddBtn" type="button"></button>' +
         '</div>' +
         '<ul class="pm-trust">' +
-          '<li>' + ICON.bolt + ' Instant download after checkout</li>' +
-          '<li>' + ICON.shield + ' Secure checkout with card, JazzCash or EasyPaisa</li>' +
+          '<li>' + ICON.bolt + ' Download from your orders after the seller checks your payment</li>' +
+          '<li>' + ICON.shield + ' Pay by card, JazzCash or EasyPaisa. The seller checks each payment.</li>' +
           '<li>' + ICON.file + ' Works with ' + esc(p.tools) + '</li>' +
         '</ul>' +
       '</div>';
@@ -989,13 +1081,10 @@
     if (!p) return;
     const unit = unitPrice(p, state.modal.license);
     const total = unit * state.modal.qty;
-    const old = oldPriceFor(p, state.modal.license);
     const priceEl = $('#pmPrice');
-    const oldEl = $('#pmOld');
     const qtyEl = $('#pmQty');
     const addBtn = $('#pmAddBtn');
     if (priceEl) priceEl.textContent = formatPKR(total);
-    if (oldEl) { if (old) { oldEl.textContent = formatPKR(old); oldEl.hidden = false; } else { oldEl.hidden = true; } }
     if (qtyEl) qtyEl.textContent = String(state.modal.qty);
     if (addBtn) addBtn.innerHTML = ICON.bag + ' Add to cart · ' + formatPKR(total);
   }
@@ -1077,7 +1166,7 @@
     html += '</div><div class="co-sum-totals">' +
       '<div class="summary-row"><span>Subtotal</span><strong>' + formatPKR(pricing.subtotal) + '</strong></div>' +
       (pricing.discount ? '<div class="summary-row"><span>Discount (' + esc(state.promo) + ')</span><span class="discount">-' + formatPKR(pricing.discount) + '</span></div>' : '') +
-      '<div class="summary-row"><span>Delivery</span><strong>Instant · Free</strong></div>' +
+      '<div class="summary-row"><span>Delivery</span><strong>Digital</strong></div>' +
       '<div class="summary-row total"><span>Total</span><strong>' + formatPKR(pricing.total) + '</strong></div></div>' +
       '<p class="co-sum-note">' + ICON.shield + '<span>Secure checkout. Your download links stay in your account.</span></p>';
     coSummary.innerHTML = html;
@@ -1584,6 +1673,10 @@
   // Accounts
   if (signinForm) signinForm.addEventListener('submit', handleSignin);
   if (signupForm) signupForm.addEventListener('submit', handleSignup);
+  const signupResendBtn = $('#signupResendBtn');
+  if (signupResendBtn) signupResendBtn.addEventListener('click', handleSignupResend);
+  const signupBackBtn = $('#signupBackBtn');
+  if (signupBackBtn) signupBackBtn.addEventListener('click', () => { clearErrors(signupForm); showSignupStep(1); });
   [signinForm, signupForm].forEach((form) => {
     if (!form) return;
     const clearField = (event) => {
@@ -1613,6 +1706,7 @@
       if (signupForm) { signupForm.reset(); clearErrors(signupForm); }
       if (authTwoFactorForm) { authTwoFactorForm.reset(); clearErrors(authTwoFactorForm); authTwoFactorForm.hidden = true; }
       if (authTabs) authTabs.hidden = false;
+      resetSignupWizard();
       resetPasswordToggles();
     });
   }
@@ -1652,7 +1746,7 @@
       newsletterEmail.addEventListener('input', () => {
         newsletterEmail.removeAttribute('aria-invalid');
         newsletterNote.classList.remove('error');
-        newsletterNote.textContent = 'Join 6,000+ readers. Unsubscribe anytime.';
+        newsletterNote.textContent = 'Enter your email to subscribe.';
       });
     }
   }
@@ -1697,6 +1791,7 @@
     state.cart = loadCart();
     state.wishlist = loadWishlist();
 
+    fillCountryOptions();
     renderHero();
     renderBundleStage();
     renderTicker();

@@ -23,13 +23,19 @@
         <span class="brand-text"><span>Pak Digi</span><strong>Empire</strong></span>
       </a>
 
+      <form class="header-search search-form" id="searchForm" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5 21 21" /></svg>
+        <label class="sr-only" for="searchInput">Search products</label>
+        <input id="searchInput" name="q" type="search" placeholder="Search products" autocomplete="off" />
+        <button class="search-clear" id="searchClear" type="button" hidden>Clear</button>
+        <button class="btn btn-primary btn-small" type="submit">Search</button>
+      </form>
+
       <nav class="main-nav" aria-label="Primary">
         <a href="index.html#shop">Shop all</a>
         <a href="sale.html" aria-current="page">Sale page</a>
-        <a href="index.html#bundles">Bundles</a>
-        <a href="index.html#why-us">Why us</a>
-        <a href="index.html#reviews">Reviews</a>
-        <a href="index.html#faq">FAQ</a>
+        <a href="seller.html">Sell</a>
+        <a href="index.html#details">Details</a>
       </nav>
 
       <div class="header-actions">
@@ -39,9 +45,6 @@
           </span>
           <span class="account-label" id="accountLabel">Sign in</span>
         </a>
-        <button class="icon-btn" id="searchToggle" type="button" aria-label="Search products" aria-expanded="false" aria-controls="searchPanel">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5 21 21" /></svg>
-        </button>
         <button class="icon-btn" id="wishlistToggle" type="button" aria-label="Open wishlist">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></svg>
           <span class="count-badge" id="wishlistCount" hidden>0</span>
@@ -56,61 +59,20 @@
       </div>
     </div>
 
-    <div class="search-panel" id="searchPanel" hidden>
-      <div class="container">
-        <form class="search-form" id="searchForm" role="search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5 21 21" /></svg>
-          <label class="sr-only" for="searchInput">Search products</label>
-          <input id="searchInput" name="q" type="search" placeholder="Search templates, courses, tools…" autocomplete="off" />
-          <button class="search-clear" id="searchClear" type="button" hidden>Clear</button>
-          <button class="btn btn-primary btn-small" type="submit">Search</button>
-        </form>
-        <p class="search-hint">Try “Notion”, “Canva”, “finance” or “bundle”. Results update in the shop below.</p>
-      </div>
-    </div>
-
     <nav class="mobile-nav" id="mobileNav" aria-label="Mobile" hidden>
       <a href="index.html#shop">Shop all</a>
-      <a href="sale.html" aria-current="page">Sale page</a>
-      <a href="index.html#bundles">Bundles</a>
-      <a href="index.html#why-us">Why us</a>
-      <a href="index.html#reviews">Reviews</a>
-      <a href="index.html#faq">FAQ</a>
+      <a href="sale.html">Sale page</a>
+      <a href="seller.html">Sell</a>
+      <a href="index.html#details">Details</a>
     </nav>
   </header>
 
   <main id="main">
-    <!-- Sale page intro -->
-    <section class="sale-head" aria-labelledby="saleTitle">
-      <div class="hero-bg" aria-hidden="true"></div>
-      <div class="container sale-head-inner">
-        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> The full sale page</p>
-        <h1 id="saleTitle">Every product. <span class="hl">One clear page.</span></h1>
-        <p class="hero-lead">Browse the whole shop in one place. Filter by category, search by name and add products to your bag. Products uploaded by sellers show here for every account.</p>
-        <div class="sale-head-actions">
-          <a class="btn btn-primary btn-lg" href="#shop">
-            Browse products
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-          </a>
-          <a class="btn btn-ghost btn-lg" href="seller.html">Start selling</a>
-        </div>
-        <ul class="sale-head-points">
-          <li><span class="list-check" aria-hidden="true">✓</span> All shop and seller products</li>
-          <li><span class="list-check" aria-hidden="true">✓</span> Filter, search and sort</li>
-          <li><span class="list-check" aria-hidden="true">✓</span> Secure checkout in PKR</li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- Full catalog -->
-    <section class="section shop sale-shop" id="shop" aria-labelledby="shopTitle">
+    <section class="section shop sale-shop shop-first" id="shop" aria-labelledby="saleTitle">
       <div class="container">
-        <div class="section-head reveal">
-          <div>
-            <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> All products</p>
-            <h2 id="shopTitle">Items on sale.</h2>
-          </div>
-          <p class="section-lead">Every item is digital. Sellers upload their own products, covers and files. All accounts see the same live catalog.</p>
+        <div class="shop-intro">
+          <h1 id="saleTitle">Sale page</h1>
+          <p>Every product from Pak Digi Empire and sellers in one place. All products are digital downloads.</p>
         </div>
 
         <div class="shop-controls reveal">
@@ -119,10 +81,9 @@
             <label for="sortSelect">Sort by</label>
             <div class="select-shell">
               <select id="sortSelect">
-                <option value="featured">Featured</option>
+                <option value="featured">Default</option>
                 <option value="price-asc">Price: low to high</option>
                 <option value="price-desc">Price: high to low</option>
-                <option value="rating">Top rated</option>
                 <option value="newest">Newest</option>
               </select>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
@@ -152,12 +113,7 @@
             <span class="brand-logo" aria-hidden="true"><img src="Logo.jpeg" alt="" /></span>
             <span class="brand-text"><span>Pak Digi</span><strong>Empire</strong></span>
           </a>
-          <p>Digital products for people who build. Made with care in Pakistan, ready for the world.</p>
-          <div class="socials" aria-label="Social links">
-            <a href="index.html" aria-label="Instagram">IG</a>
-            <a href="index.html" aria-label="TikTok">TT</a>
-            <a href="index.html" aria-label="LinkedIn">in</a>
-          </div>
+          <p>Digital products for creators and small teams.</p>
         </div>
 
         <div class="footer-col">
@@ -174,24 +130,21 @@
           <a href="sale.html">Sale page</a>
           <a href="profile.html">Your profile</a>
           <a href="seller.html">Seller studio</a>
-          <a href="index.html#why-us">Why Pak Digi Empire</a>
-          <a href="index.html#reviews">Creator stories</a>
-          <a href="index.html#bundles">Complete bundle</a>
-          <a href="index.html#faq">FAQ</a>
+          <a href="index.html#details">Shop details</a>
         </div>
 
         <div class="footer-col">
           <h3>Help</h3>
-          <a href="index.html#faq">Delivery &amp; files</a>
-          <a href="index.html#faq">License guide</a>
-          <a href="index.html#faq">Refund policy</a>
+          <a href="index.html#details">Delivery &amp; files</a>
+          <a href="index.html#details">License guide</a>
+          <a href="index.html#details">Refund policy</a>
           <a href="mailto:hello@pakdigiempire.pk">hello@pakdigiempire.pk</a>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <p>© 2026 Pak Digi Empire. Built for builders.</p>
-        <p class="footer-note">Secure checkout. Digital delivery in seconds.</p>
+        <p>© 2026 Pak Digi Empire.</p>
+        <p class="footer-note">Payment is checked by the seller before download.</p>
         <div class="pay-badges" aria-label="Accepted payment methods">
           <span>Visa</span><span>Mastercard</span><span>JazzCash</span><span>EasyPaisa</span>
         </div>
@@ -221,12 +174,12 @@
         <p class="form-note" id="promoMessage" role="status"></p>
         <div id="cartTotals"></div>
         <button class="btn btn-primary btn-block btn-lg" id="checkoutBtn" type="button">
-          Checkout securely
+          Checkout
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>
         <p class="secure-line">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></svg>
-          Instant delivery · 7 day support · Secure checkout
+          Download links open after the seller checks your payment.
         </p>
       </div>
     </div>
@@ -258,13 +211,13 @@
         <div class="auth-aside-top">
           <span class="brand-logo" aria-hidden="true"><img src="Logo.jpeg" alt="" /></span>
           <p class="eyebrow eyebrow-light"><span class="eyebrow-dot" aria-hidden="true"></span> Pak Digi Empire account</p>
-          <h3>Your empire,<br />saved in one place.</h3>
-          <p class="auth-aside-lead">One simple account keeps your cart, wishlist, orders and payment methods together in one place.</p>
+          <h3>Your account.</h3>
+          <p class="auth-aside-lead">Keep your orders, downloads and payment methods in one place.</p>
         </div>
         <ul class="auth-perks">
-          <li><span class="list-check" aria-hidden="true">✓</span> Check out faster with saved details</li>
-          <li><span class="list-check" aria-hidden="true">✓</span> Keep your cart and wishlist close</li>
-          <li><span class="list-check" aria-hidden="true">✓</span> Track every order in one view</li>
+          <li><span class="list-check" aria-hidden="true">✓</span> See your orders and downloads</li>
+          <li><span class="list-check" aria-hidden="true">✓</span> Save your payment methods</li>
+          <li><span class="list-check" aria-hidden="true">✓</span> Manage two step verification</li>
         </ul>
         <p class="auth-aside-note">Your details are kept private on the site server.</p>
       </aside>
@@ -295,68 +248,73 @@
         </form>
 
         <form class="auth-form" id="signupForm" role="tabpanel" aria-labelledby="signupTab" novalidate hidden>
-          <p class="auth-group-label">Required details</p>
-          <div class="field-row">
+          <div class="auth-step" id="signupStep1">
+            <p class="auth-group-label">Step 1 of 3</p>
             <div class="field">
-              <label for="signupName">Full name</label>
-              <input id="signupName" name="name" type="text" placeholder="Your name" autocomplete="name" />
-              <span class="field-error" id="signupNameError" hidden></span>
+              <label for="signupEmail">Email address</label>
+              <input id="signupEmail" name="email" type="email" placeholder="you@example.com" autocomplete="email" />
+              <span class="field-error" id="signupEmailError" hidden></span>
             </div>
             <div class="field">
               <label for="signupUsername">Username</label>
               <input id="signupUsername" name="username" type="text" placeholder="yourname" autocomplete="username" spellcheck="false" maxlength="20" />
               <span class="field-error" id="signupUsernameError" hidden></span>
             </div>
-          </div>
-          <div class="field">
-            <label for="signupEmail">Email address</label>
-            <input id="signupEmail" name="email" type="email" placeholder="you@example.com" autocomplete="email" />
-            <span class="field-error" id="signupEmailError" hidden></span>
-          </div>
-          <div class="field">
-            <label for="signupPassword">Password</label>
-            <div class="password-wrap">
-              <input id="signupPassword" name="password" type="password" placeholder="8 or more characters" autocomplete="new-password" />
-              <button class="password-toggle" type="button" data-toggle-password="signupPassword" aria-label="Show password">Show</button>
-            </div>
-            <span class="field-error" id="signupPasswordError" hidden></span>
-          </div>
-          <div class="field">
-            <label for="signupConfirm">Confirm password</label>
-            <div class="password-wrap">
-              <input id="signupConfirm" name="confirm" type="password" placeholder="Repeat your password" autocomplete="new-password" />
-              <button class="password-toggle" type="button" data-toggle-password="signupConfirm" aria-label="Show password">Show</button>
-            </div>
-            <span class="field-error" id="signupConfirmError" hidden></span>
-          </div>
-          <p class="field-hint">Use 8 or more characters with at least one letter and one number.</p>
-
-          <p class="auth-group-label">Optional details</p>
-          <div class="field-row">
             <div class="field">
-              <label for="signupPhone">Phone <em>(optional)</em></label>
-              <input id="signupPhone" name="phone" type="tel" inputmode="tel" placeholder="03XX XXXXXXX" autocomplete="tel" />
-              <span class="field-error" id="signupPhoneError" hidden></span>
+              <label for="signupPassword">Password</label>
+              <div class="password-wrap">
+                <input id="signupPassword" name="password" type="password" placeholder="8 or more characters" autocomplete="new-password" />
+                <button class="password-toggle" type="button" data-toggle-password="signupPassword" aria-label="Show password">Show</button>
+              </div>
+              <p class="field-hint">Use 8 or more characters with at least one letter and one number.</p>
+              <span class="field-error" id="signupPasswordError" hidden></span>
+            </div>
+            <button class="btn btn-primary btn-lg btn-block auth-submit" type="submit" id="signupStartBtn">Send verification code</button>
+          </div>
+
+          <div class="auth-step" id="signupStep2" hidden>
+            <p class="auth-group-label">Step 2 of 3</p>
+            <p class="auth-step-note">Enter the 6 digit code we sent to <strong id="signupCodeEmail"></strong>.</p>
+            <div class="field">
+              <label for="signupCode">Verification code</label>
+              <input id="signupCode" name="code" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" />
+              <p class="field-hint auth-dev-code" id="signupDevCode" hidden></p>
+              <span class="field-error" id="signupCodeError" hidden></span>
+            </div>
+            <button class="btn btn-primary btn-lg btn-block auth-submit" type="submit" id="signupVerifyBtn">Verify email</button>
+            <div class="auth-step-actions">
+              <button class="text-btn" type="button" id="signupResendBtn">Resend code</button>
+              <button class="text-btn" type="button" id="signupBackBtn">Change email</button>
+            </div>
+          </div>
+
+          <div class="auth-step" id="signupStep3" hidden>
+            <p class="auth-group-label">Step 3 of 3</p>
+            <div class="field">
+              <label for="signupName">Full name</label>
+              <input id="signupName" name="name" type="text" placeholder="Your name" autocomplete="name" />
+              <span class="field-error" id="signupNameError" hidden></span>
             </div>
             <div class="field">
-              <label for="signupCity">City <em>(optional)</em></label>
-              <input id="signupCity" name="city" type="text" placeholder="Lahore" autocomplete="address-level2" />
-              <span class="field-error" id="signupCityError" hidden></span>
+              <label for="signupBio">Bio <em>(optional)</em></label>
+              <textarea id="signupBio" name="bio" rows="2" maxlength="180" placeholder="A few words about you and what you build."></textarea>
+              <span class="field-error" id="signupBioError" hidden></span>
             </div>
+            <div class="field">
+              <label for="signupCountry">Country</label>
+              <select id="signupCountry" name="country" required>
+                <option value="">Choose your country</option>
+              </select>
+              <p class="field-hint">Your prices show in <strong id="signupCurrencyLabel">PKR</strong>.</p>
+              <span class="field-error" id="signupCountryError" hidden></span>
+            </div>
+            <div class="field">
+              <label for="signupWebsite">Website <em>(optional)</em></label>
+              <input id="signupWebsite" name="website" type="url" placeholder="https://yourwebsite.com" autocomplete="url" />
+              <span class="field-error" id="signupWebsiteError" hidden></span>
+            </div>
+            <button class="btn btn-primary btn-lg btn-block auth-submit" type="submit" id="signupCompleteBtn">Create account</button>
           </div>
-          <div class="field">
-            <label for="signupBio">Short bio <em>(optional)</em></label>
-            <textarea id="signupBio" name="bio" rows="2" maxlength="180" placeholder="A few words about you and what you build."></textarea>
-            <span class="field-error" id="signupBioError" hidden></span>
-          </div>
-
-          <label class="auth-terms">
-            <input id="signupTerms" name="terms" type="checkbox" />
-            <span>I agree to the terms of use and the privacy policy.</span>
-          </label>
-          <span class="field-error auth-terms-error" id="signupTermsError" hidden></span>
-
-          <button class="btn btn-primary btn-lg btn-block auth-submit" type="submit">Create account</button>
           <p class="auth-foot">Already have an account? <button type="button" data-auth-tab="signin">Sign in</button></p>
         </form>
 
@@ -389,7 +347,7 @@
         </div>
         <span class="co-secure">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></svg>
-          Secure checkout
+          Checkout
         </span>
         <button class="icon-btn" id="checkoutClose" type="button" aria-label="Close checkout">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>

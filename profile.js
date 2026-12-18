@@ -29,7 +29,7 @@
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const formatPKR = (n) => 'Rs ' + Math.round(Number(n) || 0).toLocaleString('en-US');
+  const formatPKR = (n) => window.PDECurrency ? window.PDECurrency.format(n, state.user ? state.user.currency : 'PKR') : 'Rs ' + Math.round(Number(n) || 0).toLocaleString('en-US');
   const readStore = (key, fallback) => { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (err) { return fallback; } };
   const writeStore = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) { /* storage can be blocked */ } };
   const setText = (sel, value) => { const el = $(sel); if (el) el.textContent = value; };
@@ -309,14 +309,27 @@
     if (error) { error.textContent = message; error.hidden = false; }
   }
 
+  function fillCountryOptions() {
+    const select = $('#editCountry');
+    if (!select || !window.PDECurrency) return;
+    if (select.options.length <= 1) {
+      window.PDECurrency.countries.forEach((country) => {
+        const opt = document.createElement('option');
+        opt.value = country; opt.textContent = country; select.appendChild(opt);
+      });
+    }
+  }
+
   function enterEditMode() {
     if (!state.user || !editForm || !detailsView) return;
     const u = state.user;
     clearEditErrors();
+    fillCountryOptions();
     $('#editName').value = u.name || '';
     $('#editUsername').value = u.username || usernameFromEmail(u.email);
     $('#editBio').value = u.bio || '';
     $('#editBioCount').textContent = String((u.bio || '').length);
+    if ($('#editCountry')) $('#editCountry').value = u.country || '';
     $('#editWebsite').value = u.website || '';
     $('#editInstagram').value = u.instagram || '';
     $('#editX').value = u.x || '';
@@ -347,6 +360,7 @@
     const name = ($('#editName').value || '').trim().replace(/\s+/g, ' ');
     const username = ($('#editUsername').value || '').trim().toLowerCase().replace(/^@+/, '');
     const bio = ($('#editBio').value || '').trim();
+    const country = $('#editCountry') ? $('#editCountry').value : '';
     let website = ($('#editWebsite').value || '').trim();
     const instagram = ($('#editInstagram').value || '').trim().replace(/^@+/, '');
     const x = ($('#editX').value || '').trim().replace(/^@+/, '');
@@ -356,6 +370,7 @@
     if (name.length < 2) { setEditError('editName', 'editNameError', 'Enter your full name.'); firstInvalid = firstInvalid || $('#editName'); }
     if (!USERNAME_RE.test(username)) { setEditError('editUsername', 'editUsernameError', 'Use 3 to 20 letters, numbers, dots or underscores.'); firstInvalid = firstInvalid || $('#editUsername'); }
     if (bio.length > 180) { setEditError('editBio', 'editBioError', 'Keep your bio to 180 characters or less.'); firstInvalid = firstInvalid || $('#editBio'); }
+    if (!country) { setEditError('editCountry', 'editCountryError', 'Choose your country.'); firstInvalid = firstInvalid || $('#editCountry'); }
     if (website && !/^https?:\/\//i.test(website)) website = 'https://' + website;
     if (website && !/^https?:\/\/[^\s.]+\.[^\s]{2,}$/i.test(website)) { setEditError('editWebsite', 'editWebsiteError', 'Enter a full website link, like https://example.com.'); firstInvalid = firstInvalid || $('#editWebsite'); }
     if (instagram && !HANDLE_RE.test(instagram)) { setEditError('editInstagram', 'editInstagramError', 'Use letters, numbers, dots or underscores only.'); firstInvalid = firstInvalid || $('#editInstagram'); }
@@ -365,14 +380,14 @@
     const submitBtn = editForm.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
     try {
-      const data = await api.patch('/api/me', { name, username, bio, website, instagram, x, phone, city });
+      const data = await api.patch('/api/me', { name, username, bio, country, website, instagram, x, phone, city });
       applyMe(data.user);
       exitEditMode();
       renderProfileAccount();
       renderProfile();
       toast('Profile updated', 'Your changes are saved to your account.', 'success');
     } catch (err) {
-      const map = { name: ['editName', 'editNameError'], username: ['editUsername', 'editUsernameError'], bio: ['editBio', 'editBioError'], website: ['editWebsite', 'editWebsiteError'], instagram: ['editInstagram', 'editInstagramError'], x: ['editX', 'editXError'], phone: ['editPhone', 'editPhoneError'], city: ['editCity', 'editCityError'] };
+      const map = { name: ['editName', 'editNameError'], username: ['editUsername', 'editUsernameError'], bio: ['editBio', 'editBioError'], country: ['editCountry', 'editCountryError'], website: ['editWebsite', 'editWebsiteError'], instagram: ['editInstagram', 'editInstagramError'], x: ['editX', 'editXError'], phone: ['editPhone', 'editPhoneError'], city: ['editCity', 'editCityError'] };
       let first = null;
       Object.keys(err.fields || {}).forEach((key) => {
         const pair = map[key];
@@ -987,6 +1002,7 @@
     setText('#detailName', user.name);
     setText('#detailEmail', user.email);
     setText('#detailUsername', '@' + username);
+    setText('#detailCountry', user.country ? user.country + ' (' + (user.currency || 'PKR') + ')' : 'Not set');
     setText('#detailSince', since);
     const detailBio = $('#detailBio');
     if (detailBio) {

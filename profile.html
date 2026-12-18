@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My profile: Pak Digi Empire</title>
-  <meta name="description" content="Manage your Pak Digi Empire profile, orders, payment methods, security and saved items. Prices in PKR." />
+  <meta name="description" content="Manage your Pak Digi Empire profile, orders, payment methods, security and saved items." />
   <meta name="theme-color" content="#D3202F" />
   <link rel="icon" href="Logo.jpeg" type="image/jpeg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -27,10 +27,8 @@
       <nav class="main-nav" aria-label="Primary">
         <a href="index.html#shop">Shop all</a>
         <a href="sale.html">Sale page</a>
-        <a href="index.html#bundles">Bundles</a>
-        <a href="index.html#why-us">Why us</a>
-        <a href="index.html#reviews">Reviews</a>
-        <a href="index.html#faq">FAQ</a>
+        <a href="seller.html">Sell</a>
+        <a href="index.html#details">Details</a>
       </nav>
 
       <div class="header-actions">
@@ -72,10 +70,8 @@
     <nav class="mobile-nav" id="mobileNav" aria-label="Mobile" hidden>
       <a href="index.html#shop">Shop all</a>
       <a href="sale.html">Sale page</a>
-      <a href="index.html#bundles">Bundles</a>
-      <a href="index.html#why-us">Why us</a>
-      <a href="index.html#reviews">Reviews</a>
-      <a href="index.html#faq">FAQ</a>
+      <a href="seller.html">Sell</a>
+      <a href="index.html#details">Details</a>
     </nav>
   </header>
 
@@ -203,6 +199,7 @@
                   <div><dt>Full name</dt><dd id="detailName"></dd></div>
                   <div><dt>Email address</dt><dd id="detailEmail"></dd></div>
                   <div><dt>Username</dt><dd id="detailUsername"></dd></div>
+                  <div><dt>Country</dt><dd id="detailCountry"></dd></div>
                   <div><dt>Member since</dt><dd id="detailSince"></dd></div>
                 </dl>
                 <div class="detail-row">
@@ -234,6 +231,14 @@
                   <span class="field-error" id="editBioError" hidden></span>
                 </div>
                 <div class="field">
+                  <label for="editCountry">Country</label>
+                  <select id="editCountry" name="country" required>
+                    <option value="">Choose your country</option>
+                  </select>
+                  <span class="field-hint">Your prices and orders show in the currency for this country.</span>
+                  <span class="field-error" id="editCountryError" hidden></span>
+                </div>
+                <div class="field">
                   <label for="editWebsite">Website <em>(optional)</em></label>
                   <input id="editWebsite" name="website" type="url" placeholder="https://yourwebsite.com" autocomplete="url" />
                   <span class="field-error" id="editWebsiteError" hidden></span>
@@ -258,7 +263,7 @@
                   </div>
                   <div class="field">
                     <label for="editCity">City <em>(optional)</em></label>
-                    <input id="editCity" name="city" type="text" placeholder="Lahore" autocomplete="address-level2" />
+                    <input id="editCity" name="city" type="text" placeholder="Your city" autocomplete="address-level2" />
                     <span class="field-error" id="editCityError" hidden></span>
                   </div>
                 </div>
@@ -488,12 +493,7 @@
             <span class="brand-logo" aria-hidden="true"><img src="Logo.jpeg" alt="" /></span>
             <span class="brand-text"><span>Pak Digi</span><strong>Empire</strong></span>
           </a>
-          <p>Digital products for people who build. Made with care in Pakistan, ready for the world.</p>
-          <div class="socials" aria-label="Social links">
-            <a href="https://www.instagram.com/" target="_blank" rel="noopener" aria-label="Instagram">IG</a>
-            <a href="https://www.tiktok.com/" target="_blank" rel="noopener" aria-label="TikTok">TT</a>
-            <a href="https://www.linkedin.com/" target="_blank" rel="noopener" aria-label="LinkedIn">in</a>
-          </div>
+          <p>Digital products for creators and small teams.</p>
         </div>
 
         <div class="footer-col">
@@ -510,24 +510,21 @@
           <a href="sale.html">Sale page</a>
           <a href="profile.html">Your profile</a>
           <a href="seller.html">Seller studio</a>
-          <a href="index.html#why-us">Why Pak Digi Empire</a>
-          <a href="index.html#reviews">Creator stories</a>
-          <a href="index.html#bundles">Complete bundle</a>
-          <a href="index.html#faq">FAQ</a>
+          <a href="index.html#details">Shop details</a>
         </div>
 
         <div class="footer-col">
           <h3>Help</h3>
-          <a href="index.html#faq">Delivery &amp; files</a>
-          <a href="index.html#faq">License guide</a>
-          <a href="index.html#faq">Refund policy</a>
+          <a href="index.html#details">Delivery &amp; files</a>
+          <a href="index.html#details">License guide</a>
+          <a href="index.html#details">Refund policy</a>
           <a href="mailto:hello@pakdigiempire.pk">hello@pakdigiempire.pk</a>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <p>© 2026 Pak Digi Empire. Built for builders.</p>
-        <p class="footer-note">Secure checkout. Digital delivery in seconds.</p>
+        <p>© 2026 Pak Digi Empire.</p>
+        <p class="footer-note">Payment is checked by the seller before download.</p>
         <div class="pay-badges" aria-label="Accepted payment methods">
           <span>Visa</span><span>Mastercard</span><span>JazzCash</span><span>EasyPaisa</span>
         </div>
