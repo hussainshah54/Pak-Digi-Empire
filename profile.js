@@ -62,7 +62,10 @@
   }
   function joinedLabel(iso) {
     const d = new Date(iso || '');
-    return isNaN(d.getTime()) ? 'Recently' : d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    if (isNaN(d.getTime())) return 'Recently';
+    const parts = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).formatToParts(d);
+    const part = (type) => (parts.find((p) => p.type === type) || {}).value || '';
+    return part('day') + ' ' + part('month') + ', ' + part('year');
   }
   function profileLinks(user) {
     const links = [];
