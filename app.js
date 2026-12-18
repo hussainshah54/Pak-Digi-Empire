@@ -36,8 +36,14 @@
   /* ---------- Catalog (loaded from the site server) ---------- */
   let PRODUCTS = [];
 
-  const CATEGORIES = ['All', 'Templates', 'Courses', 'Ebooks', 'Tools', 'Apps', 'Websites', 'Physical Products', 'Bundles'];
-  const MINI_TAG = { Templates: 'Template', Courses: 'Course', 'Ebooks': 'Ebook', Tools: 'Tool', Apps: 'App', Websites: 'Website', 'Physical Products': 'Physical', Bundles: 'Bundle' };
+  const DIGITAL_CATEGORIES = ['Templates', 'Courses', 'Ebooks', 'Tools', 'Apps', 'Websites', 'Graphics & Design', 'Photos & Videos', 'Music & Audio', 'Fonts', 'Digital Art', 'Bundles'];
+  const PHYSICAL_CATEGORIES = ['Clothes', 'Makeup', 'Fashion', 'Shoes', 'Bags', 'Jewellery', 'Beauty & Care', 'Electronics', 'Home & Decor', 'Toys & Games', 'Sports & Fitness', 'Art & Crafts'];
+  const CATEGORY_GROUPS = [
+    { label: 'Digital', categories: DIGITAL_CATEGORIES },
+    { label: 'Physical', categories: PHYSICAL_CATEGORIES }
+  ];
+  const CATEGORIES = ['All'].concat(DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES);
+  const MINI_TAG = { Templates: 'Template', Courses: 'Course', 'Ebooks': 'Ebook', Tools: 'Tool', Apps: 'App', Websites: 'Website', 'Graphics & Design': 'Design', 'Photos & Videos': 'Media', 'Music & Audio': 'Audio', Fonts: 'Font', 'Digital Art': 'Art', Bundles: 'Bundle', Clothes: 'Clothes', Makeup: 'Makeup', Fashion: 'Fashion', Shoes: 'Shoes', Bags: 'Bag', Jewellery: 'Jewellery', 'Beauty & Care': 'Beauty', Electronics: 'Tech', 'Home & Decor': 'Home', 'Toys & Games': 'Toys', 'Sports & Fitness': 'Sports', 'Art & Crafts': 'Craft' };
 
   /* ---------- Helpers ---------- */
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -384,10 +390,11 @@
 
   function renderChips() {
     if (!filterChips) return;
-    filterChips.innerHTML = CATEGORIES.map((cat) => {
-      const count = cat === 'All' ? PRODUCTS.length : PRODUCTS.filter((p) => p.category === cat).length;
-      return '<button class="chip" type="button" data-category="' + esc(cat) + '" aria-pressed="' + (state.category === cat) + '">' + esc(cat) + ' <span>' + count + '</span></button>';
-    }).join('');
+    const countFor = (cat) => cat === 'All' ? PRODUCTS.length : PRODUCTS.filter((p) => p.category === cat).length;
+    const chip = (cat) => '<button class="chip" type="button" data-category="' + esc(cat) + '" aria-pressed="' + (state.category === cat) + '">' + esc(cat) + ' <span>' + countFor(cat) + '</span></button>';
+    filterChips.innerHTML = chip('All') + CATEGORY_GROUPS.map((group) =>
+      '<p class="chip-group-label">' + esc(group.label) + '</p>' + group.categories.map(chip).join('')
+    ).join('');
   }
 
   function productCard(p, index) {
@@ -1045,7 +1052,7 @@
           '</div></fieldset>'
         : '<div class="license-included"><span aria-hidden="true">✓</span><span><strong>Personal use license.</strong> Use it for your own projects.</span></div>');
 
-    const isPhysical = p.category === 'Physical Products';
+    const isPhysical = PHYSICAL_CATEGORIES.indexOf(p.category) >= 0;
     const deliveryTrust = isPhysical
       ? '<li>' + ICON.bolt + ' The seller arranges delivery after checking your payment</li>'
       : '<li>' + ICON.bolt + ' Download from your orders after the seller checks your payment</li>';

@@ -2,8 +2,10 @@
 (function () {
   'use strict';
 
-  const CATEGORIES = ['Templates', 'Courses', 'Ebooks', 'Tools', 'Apps', 'Websites', 'Physical Products', 'Bundles'];
-  const THEMES = { Templates: 'violet', Courses: 'lavender', Ebooks: 'blush', Tools: 'cloud', Apps: 'ink', Websites: 'lavender', 'Physical Products': 'blush', Bundles: 'ink' };
+  const DIGITAL_CATEGORIES = ['Templates', 'Courses', 'Ebooks', 'Tools', 'Apps', 'Websites', 'Graphics & Design', 'Photos & Videos', 'Music & Audio', 'Fonts', 'Digital Art', 'Bundles'];
+  const PHYSICAL_CATEGORIES = ['Clothes', 'Makeup', 'Fashion', 'Shoes', 'Bags', 'Jewellery', 'Beauty & Care', 'Electronics', 'Home & Decor', 'Toys & Games', 'Sports & Fitness', 'Art & Crafts'];
+  const CATEGORIES = DIGITAL_CATEGORIES.concat(PHYSICAL_CATEGORIES);
+  const THEMES = { Templates: 'violet', Courses: 'lavender', Ebooks: 'blush', Tools: 'cloud', Apps: 'ink', Websites: 'lavender', 'Graphics & Design': 'blush', 'Photos & Videos': 'ink', 'Music & Audio': 'cloud', Fonts: 'lavender', 'Digital Art': 'blush', Bundles: 'ink', Clothes: 'violet', Makeup: 'blush', Fashion: 'lavender', Shoes: 'ink', Bags: 'cloud', Jewellery: 'blush', 'Beauty & Care': 'lavender', Electronics: 'ink', 'Home & Decor': 'cloud', 'Toys & Games': 'violet', 'Sports & Fitness': 'cloud', 'Art & Crafts': 'blush' };
   const ALLOWED_IMAGE = ['image/png', 'image/jpeg', 'image/webp'];
   const IMAGE_MAX = 2 * 1024 * 1024;
   const ALLOWED_FILE_EXT = ['pdf', 'zip', 'rar', 'docx', 'xlsx', 'pptx', 'key', 'fig', 'psd', 'mp4', 'png', 'jpg', 'jpeg', 'webp'];
@@ -389,7 +391,7 @@
       if (priceRaw === '' || !Number.isFinite(price) || price < 0 || price > 1000000 || Math.round(price) !== price) fail('listingPrice', 'listingPriceError', 'Enter a whole number price in PKR, from 0 to 1,000,000.');
       if (tagline.length < 8) fail('listingTagline', 'listingTaglineError', 'Add a short tagline with at least 8 characters.');
       if (description.length < 20) fail('listingDescription', 'listingDescriptionError', 'Add a description with at least 20 characters.');
-      if (category !== 'Physical Products' && !state.editor.file) fail('listingFile', 'listingFileError', 'Add a digital file before you publish. You can save a draft without a file.');
+      if (PHYSICAL_CATEGORIES.indexOf(category) < 0 && !state.editor.file) fail('listingFile', 'listingFileError', 'Add a digital file before you publish. You can save a draft without a file.');
     } else {
       if (priceRaw !== '' && (!Number.isFinite(Number(priceRaw)) || Number(priceRaw) < 0 || Math.round(Number(priceRaw)) !== Number(priceRaw))) fail('listingPrice', 'listingPriceError', 'Enter a whole number price in PKR.');
     }
@@ -397,7 +399,7 @@
     if (firstInvalid) { firstInvalid.focus(); return null; }
     const price = priceRaw === '' ? 0 : Math.round(Number(priceRaw));
     return {
-      title, category, format: format || (category === 'Physical Products' ? 'Physical item' : 'Digital download'), price, tagline, description,
+      title, category, format: format || (PHYSICAL_CATEGORIES.indexOf(category) >= 0 ? 'Physical item' : 'Digital download'), price, tagline, description,
       includes, commercial, image: state.editor.image || '',
       file: state.editor.file ? { name: state.editor.file.name, size: state.editor.file.size, type: state.editor.file.type || '' } : null
     };
@@ -528,7 +530,7 @@
           '<button class="btn btn-ghost" type="button" data-edit-listing="' + esc(item.id) + '">Edit</button>' +
           (published
             ? '<button class="btn btn-ghost" type="button" data-unpublish-listing="' + esc(item.id) + '">Move to draft</button>'
-            : '<button class="btn btn-primary" type="button" data-publish-listing="' + esc(item.id) + '"' + (item.file || item.category === 'Physical Products' ? '' : ' disabled title="Add a file in Edit before publishing"') + '>Publish</button>') +
+            : '<button class="btn btn-primary" type="button" data-publish-listing="' + esc(item.id) + '"' + (item.file || PHYSICAL_CATEGORIES.indexOf(item.category) >= 0 ? '' : ' disabled title="Add a file in Edit before publishing"') + '>Publish</button>') +
           '<button class="btn btn-ghost" type="button" data-delete-listing="' + esc(item.id) + '">Delete</button>' +
         '</div>' +
       '</div>' +

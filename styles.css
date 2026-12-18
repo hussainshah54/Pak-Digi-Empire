@@ -1191,7 +1191,10 @@ dialog::backdrop{background:rgba(18,7,10,.62);backdrop-filter:blur(8px);-webkit-
 .shop-side-label{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 9px}
 .shop-cats{padding:16px 9px 9px}
 .shop-cats .shop-side-label{padding:0 7px;margin-bottom:7px}
-.shop-cats .filter-chips{display:grid;gap:2px}
+.shop-cats .filter-chips{display:grid;gap:2px;max-height:390px;overflow-y:auto;padding-right:2px;scrollbar-width:thin;scrollbar-color:rgba(211,32,47,.28) transparent}
+.shop-cats .filter-chips::-webkit-scrollbar{width:6px}
+.shop-cats .filter-chips::-webkit-scrollbar-thumb{background:rgba(211,32,47,.24);border-radius:99px}
+.chip-group-label{font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:8px 0 2px;padding:0 8px}
 .shop-cats .chip{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:1px solid transparent;border-radius:14px;padding:10px 11px;font-size:13.5px;font-weight:700;color:#3A2B2E;background:transparent;text-align:left;transition:background .2s,color .2s,border-color .2s}
 .shop-cats .chip span{min-width:24px;padding:2px 7px;border-radius:999px;background:rgba(30,19,21,.06);font-size:11px;font-weight:700;color:var(--muted);text-align:center;opacity:1}
 .shop-cats .chip:hover{background:var(--red-wash);color:var(--red);border-color:transparent}
@@ -1222,8 +1225,9 @@ dialog::backdrop{background:rgba(18,7,10,.62);backdrop-filter:blur(8px);-webkit-
   .shop-about p:last-child{font-size:12px;margin-top:5px}
   .shop-cats{padding:9px;overflow:hidden}
   .shop-cats .shop-side-label{display:none}
-  .shop-cats .filter-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:1px}
+  .shop-cats .filter-chips{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;max-height:none;scrollbar-width:none;padding:1px}
   .shop-cats .filter-chips::-webkit-scrollbar{display:none}
+  .shop-cats .chip-group-label{display:none}
   .shop-cats .chip{flex:0 0 auto;width:auto;justify-content:center;padding:9px 12px;white-space:nowrap;gap:7px}
   .shop-sort{display:flex;align-items:center;gap:12px;padding:12px 14px}
   .shop-sort .shop-side-label{margin:0;flex:none}

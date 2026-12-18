@@ -139,7 +139,8 @@ const X_HANDLE_RE = /^[A-Za-z0-9._]{1,15}$/;
 const PROMO_CODES = { EMPIRE30: 30 };
 const GIFT_ID = 'content-calendar-2027';
 const GIFT_THRESHOLD = 5000;
-const CATEGORIES = ['Templates', 'Courses', 'Ebooks', 'Tools', 'Apps', 'Websites', 'Physical Products', 'Bundles'];
+const PHYSICAL_CATEGORIES = ['Clothes', 'Makeup', 'Fashion', 'Shoes', 'Bags', 'Jewellery', 'Beauty & Care', 'Electronics', 'Home & Decor', 'Toys & Games', 'Sports & Fitness', 'Art & Crafts'];
+const CATEGORIES = ['Templates', 'Courses', 'Ebooks', 'Tools', 'Apps', 'Websites', 'Graphics & Design', 'Photos & Videos', 'Music & Audio', 'Fonts', 'Digital Art', 'Bundles'].concat(PHYSICAL_CATEGORIES);
 const COUNTRY_CURRENCY = {
   'Pakistan': 'PKR', 'United States': 'USD', 'United Kingdom': 'GBP', 'Canada': 'CAD', 'Australia': 'AUD',
   'United Arab Emirates': 'AED', 'Saudi Arabia': 'SAR', 'Qatar': 'QAR', 'Kuwait': 'KWD', 'Oman': 'OMR',
@@ -152,7 +153,7 @@ const COUNTRY_CURRENCY = {
   'Other': 'USD'
 };
 const currencyForCountry = (country) => COUNTRY_CURRENCY[country] || 'PKR';
-const SELLER_THEMES = { Templates: 'violet', Courses: 'lavender', Ebooks: 'blush', Tools: 'cloud', Apps: 'ink', Websites: 'lavender', 'Physical Products': 'blush', Bundles: 'ink' };
+const SELLER_THEMES = { Templates: 'violet', Courses: 'lavender', Ebooks: 'blush', Tools: 'cloud', Apps: 'ink', Websites: 'lavender', 'Graphics & Design': 'blush', 'Photos & Videos': 'ink', 'Music & Audio': 'cloud', Fonts: 'lavender', 'Digital Art': 'blush', Bundles: 'ink', Clothes: 'violet', Makeup: 'blush', Fashion: 'lavender', Shoes: 'ink', Bags: 'cloud', Jewellery: 'blush', 'Beauty & Care': 'lavender', Electronics: 'ink', 'Home & Decor': 'cloud', 'Toys & Games': 'violet', 'Sports & Fitness': 'cloud', 'Art & Crafts': 'blush' };
 const ALLOWED_IMAGE = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 const ALLOWED_FILE_EXT = ['pdf', 'zip', 'rar', 'docx', 'xlsx', 'pptx', 'key', 'fig', 'psd', 'mp4', 'png', 'jpg', 'jpeg', 'webp'];
 const IMAGE_MAX = 2 * 1024 * 1024;
@@ -1136,7 +1137,7 @@ async function parseListingForm(form, existing) {
     data.file = null;
   }
   if (fields.file) return { fields, data: null };
-  if (status === 'published' && category !== 'Physical Products' && !(data.file && data.file.name)) {
+  if (status === 'published' && PHYSICAL_CATEGORIES.indexOf(category) < 0 && !(data.file && data.file.name)) {
     fields.file = 'Add a digital file before you publish. You can save a draft without a file.';
   }
   if (Object.keys(fields).length) return { fields, data: null };
@@ -1199,7 +1200,7 @@ on('PATCH', '/api/seller/products/:id/status', async (req, ctx, params) => {
   const b = await readJson(req);
   const status = b && b.status === 'published' ? 'published' : 'draft';
   const d = parseData(row);
-  if (status === 'published' && d.category !== 'Physical Products' && !(d.file && d.file.name)) return fail(422, 'invalid', 'Add a digital file before publishing.', { file: 'Add a digital file before publishing.' });
+  if (status === 'published' && PHYSICAL_CATEGORIES.indexOf(d.category) < 0 && !(d.file && d.file.name)) return fail(422, 'invalid', 'Add a digital file before publishing.', { file: 'Add a digital file before publishing.' });
   const now = new Date().toISOString();
   d.status = status;
   d.updatedAt = now;

@@ -158,14 +158,34 @@
                 <div class="field">
                   <label for="listingCategory">Category</label>
                   <select id="listingCategory" name="category">
-                    <option value="Templates">Templates</option>
-                    <option value="Courses">Courses</option>
-                    <option value="Ebooks">Ebooks</option>
-                    <option value="Tools">Tools</option>
-                    <option value="Apps">Apps</option>
-                    <option value="Websites">Websites</option>
-                    <option value="Physical Products">Physical Products</option>
-                    <option value="Bundles">Bundles</option>
+                    <optgroup label="Digital products">
+                      <option value="Templates">Templates</option>
+                      <option value="Courses">Courses</option>
+                      <option value="Ebooks">Ebooks</option>
+                      <option value="Tools">Tools</option>
+                      <option value="Apps">Apps</option>
+                      <option value="Websites">Websites</option>
+                      <option value="Graphics &amp; Design">Graphics &amp; Design</option>
+                      <option value="Photos &amp; Videos">Photos &amp; Videos</option>
+                      <option value="Music &amp; Audio">Music &amp; Audio</option>
+                      <option value="Fonts">Fonts</option>
+                      <option value="Digital Art">Digital Art</option>
+                      <option value="Bundles">Bundles</option>
+                    </optgroup>
+                    <optgroup label="Physical products">
+                      <option value="Clothes">Clothes</option>
+                      <option value="Makeup">Makeup</option>
+                      <option value="Fashion">Fashion</option>
+                      <option value="Shoes">Shoes</option>
+                      <option value="Bags">Bags</option>
+                      <option value="Jewellery">Jewellery</option>
+                      <option value="Beauty &amp; Care">Beauty &amp; Care</option>
+                      <option value="Electronics">Electronics</option>
+                      <option value="Home &amp; Decor">Home &amp; Decor</option>
+                      <option value="Toys &amp; Games">Toys &amp; Games</option>
+                      <option value="Sports &amp; Fitness">Sports &amp; Fitness</option>
+                      <option value="Art &amp; Crafts">Art &amp; Crafts</option>
+                    </optgroup>
                   </select>
                   <span class="field-error" id="listingCategoryError" hidden></span>
                 </div>
@@ -214,7 +234,7 @@
                 <div class="upload-box">
                   <label for="listingFile">Digital file</label>
                   <input id="listingFile" name="file" type="file" accept=".pdf,.zip,.rar,.docx,.xlsx,.pptx,.key,.fig,.psd,.mp4,.png,.jpg,.jpeg,.webp" />
-                  <span class="field-hint">PDF, ZIP, Office, design or media files, up to 50 MB. Needed before you publish, except for Physical Products.</span>
+                  <span class="field-hint">PDF, ZIP, Office, design or media files, up to 50 MB. Needed before you publish, except for physical product categories.</span>
                   <span class="field-error" id="listingFileError" hidden></span>
                   <div class="upload-preview upload-file" id="listingFilePreview" hidden>
                     <strong id="listingFilePreviewName"></strong>
@@ -292,7 +312,9 @@
           <a href="index.html?category=Tools#shop">Tools</a>
           <a href="index.html?category=Apps#shop">Apps</a>
           <a href="index.html?category=Websites#shop">Websites</a>
-          <a href="index.html?category=Physical%20Products#shop">Physical Products</a>
+          <a href="index.html?category=Clothes#shop">Clothes</a>
+          <a href="index.html?category=Makeup#shop">Makeup</a>
+          <a href="index.html?category=Fashion#shop">Fashion</a>
           <a href="index.html?category=Bundles#shop">Bundles</a>
         </div>
 
