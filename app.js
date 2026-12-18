@@ -58,6 +58,7 @@
   const unitPrice = (p, license) => p.licenseIncluded ? p.price : p.price + (license === 'commercial' ? (p.commercialExtra || 0) : 0);
   const normalizeLicense = (p, license) => p.licenseIncluded ? 'commercial' : (license === 'commercial' && p.commercialExtra > 0 ? 'commercial' : 'personal');
   const digitsOf = (value) => String(value == null ? '' : value).replace(/\D/g, '');
+  const normalizeSearch = (value) => String(value == null ? '' : value).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2018\u2019`\u00b4]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
   function luhnValid(digits) {
     if (!digits || digits.length < 12) return false;
     let sum = 0;
@@ -371,13 +372,23 @@
   const sortSelect = $('#sortSelect');
 
   function getFilteredProducts() {
-    const query = state.search.trim().toLowerCase();
-    let list = PRODUCTS.filter((p) => {
-      if (state.category !== 'All' && p.category !== state.category) return false;
-      if (!query) return true;
-      const haystack = [p.title, p.tagline, p.category, p.description, p.format, p.tools].concat(p.includes).join(' ').toLowerCase();
-      return haystack.includes(query);
-    });
+    const tokens = normalizeSearch(state.search).split(' ').filter(Boolean);
+    let list = PRODUCTS.filter((p) => state.category === 'All' || p.category === state.category);
+    if (tokens.length) {
+      const titleText = (p) => normalizeSearch([p.title, p.category, p.format].join(' '));
+      const titleMatches = list.filter((p) => {
+        const haystack = titleText(p);
+        return tokens.every((token) => haystack.includes(token));
+      });
+      if (titleMatches.length) {
+        list = titleMatches;
+      } else {
+        list = list.filter((p) => {
+          const haystack = normalizeSearch([p.title, p.tagline, p.category, p.description, p.format, p.tools].join(' '));
+          return tokens.every((token) => haystack.includes(token));
+        });
+      }
+    }
     const sorted = list.slice();
     switch (state.sort) {
       case 'price-asc': sorted.sort((a, b) => a.price - b.price); break;
