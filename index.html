@@ -71,36 +71,53 @@
     <!-- Shop -->
     <section class="section shop shop-first" id="shop" aria-labelledby="shopTitle">
       <div class="container">
-        <div class="shop-intro">
-          <h1 id="shopTitle">Shop digital products</h1>
-          <p>Templates, courses, ebooks and tools from Pak Digi Empire and sellers. All products are digital downloads.</p>
-        </div>
+        <div class="shop-layout">
+          <aside class="shop-side">
+            <div class="pcard shop-side-card shop-about">
+              <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Store</p>
+              <h1 id="shopTitle">Digital products</h1>
+              <p>Templates, courses, ebooks and tools from Pak Digi Empire and sellers. All products are digital downloads.</p>
+            </div>
 
-        <div class="shop-controls reveal">
-          <div class="filter-chips" id="filterChips" role="group" aria-label="Filter products by category"></div>
-          <div class="sort-wrap">
-            <label for="sortSelect">Sort by</label>
-            <div class="select-shell">
-              <select id="sortSelect">
-                <option value="featured">Default</option>
-                <option value="price-asc">Price: low to high</option>
-                <option value="price-desc">Price: high to low</option>
-                <option value="newest">Newest</option>
-              </select>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            <nav class="pcard shop-side-card shop-cats" aria-label="Product categories">
+              <p class="shop-side-label">Categories</p>
+              <div class="filter-chips" id="filterChips" role="group" aria-label="Filter products by category"></div>
+            </nav>
+
+            <div class="pcard shop-side-card shop-sort">
+              <p class="shop-side-label">Sort by</p>
+              <div class="sort-wrap">
+                <label class="sr-only" for="sortSelect">Sort products</label>
+                <div class="select-shell">
+                  <select id="sortSelect">
+                    <option value="featured">Default</option>
+                    <option value="price-asc">Price: low to high</option>
+                    <option value="price-desc">Price: high to low</option>
+                    <option value="newest">Newest</option>
+                  </select>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="pcard shop-side-card shop-help">
+              <p>Payment is checked by the seller before download.</p>
+              <a class="text-link" href="#details">Read shop details</a>
+            </div>
+          </aside>
+
+          <div class="shop-main">
+            <div class="pcard shop-status reveal">
+              <p id="resultCount" role="status" aria-live="polite"></p>
+              <button class="text-link" id="clearFilters" type="button" hidden>Clear filters</button>
+            </div>
+
+            <div class="product-grid" id="productGrid"></div>
+
+            <div class="load-more-wrap" id="loadMoreWrap" hidden>
+              <button class="btn btn-outline btn-lg" id="loadMoreBtn" type="button">Show all products</button>
             </div>
           </div>
-        </div>
-
-        <div class="shop-status reveal">
-          <p id="resultCount" role="status" aria-live="polite"></p>
-          <button class="text-link" id="clearFilters" type="button" hidden>Clear filters</button>
-        </div>
-
-        <div class="product-grid" id="productGrid"></div>
-
-        <div class="load-more-wrap" id="loadMoreWrap" hidden>
-          <button class="btn btn-outline btn-lg" id="loadMoreBtn" type="button">Show all products</button>
         </div>
       </div>
     </section>

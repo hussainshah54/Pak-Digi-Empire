@@ -79,12 +79,11 @@
     <!-- Profile body -->
     <section class="section profile-section" aria-label="Account profile">
       <div class="container">
-        <div class="profile-topline">
-          <a class="btn btn-ghost btn-small profile-back" href="index.html#shop">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
-            Back to store
-          </a>
-        </div>
+        <nav class="profile-topline profile-crumbs" aria-label="Breadcrumb">
+          <a href="index.html#shop">Store</a>
+          <span aria-hidden="true">/</span>
+          <span>My profile</span>
+        </nav>
 
         <!-- Signed out view -->
         <div class="pcard profile-guest reveal" id="profileGuest" hidden>
