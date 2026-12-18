@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seller studio: Pak Digi Empire</title>
+  <meta name="description" content="Seller studio for Pak Digi Empire. Upload products, publish listings and manage buyers and orders." />
+  <meta name="theme-color" content="#D3202F" />
+  <link rel="icon" href="Logo.jpeg" type="image/jpeg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="seller.css" />
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body class="seller-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="Pak Digi Empire home">
+        <span class="brand-logo" aria-hidden="true"><img src="Logo.jpeg" alt="" /></span>
+        <span class="brand-text"><span>Pak Digi</span><strong>Empire</strong></span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary">
+        <a href="index.html#shop">Shop all</a>
+        <a href="index.html#bundles">Bundles</a>
+        <a href="index.html#why-us">Why us</a>
+        <a href="index.html#reviews">Reviews</a>
+        <a href="index.html#faq">FAQ</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="account-btn" id="sellerAccountBtn" href="index.html?auth=signin&amp;next=seller" aria-label="Sign in to open the seller studio">
+          <span class="account-avatar" id="sellerAccountAvatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.8" /><path d="M4.6 20c1.2-3.5 3.9-5.4 7.4-5.4s6.2 1.9 7.4 5.4" /></svg>
+          </span>
+          <span class="account-label" id="sellerAccountLabel">Sign in</span>
+        </a>
+        <a class="btn btn-ghost btn-small seller-store-link" href="index.html#shop">View store</a>
+        <button class="icon-btn menu-btn" id="menuToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+      </div>
+    </div>
+
+    <nav class="mobile-nav" id="mobileNav" aria-label="Mobile" hidden>
+      <a href="index.html#shop">Shop all</a>
+      <a href="index.html#bundles">Bundles</a>
+      <a href="index.html#why-us">Why us</a>
+      <a href="index.html#reviews">Reviews</a>
+      <a href="index.html#faq">FAQ</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- Page intro -->
+    <section class="hero seller-hero" aria-labelledby="sellerTitle">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="container seller-hero-inner">
+        <div class="seller-hero-copy reveal">
+          <a class="btn btn-ghost btn-small seller-back" href="profile.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+            Back to profile
+          </a>
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Seller studio</p>
+          <h1 id="sellerTitle">Your <span class="hl">shop.</span></h1>
+          <p class="hero-lead">Upload products, publish listings and look after buyers and orders. Your studio data stays in this browser.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section seller-section" aria-label="Seller studio">
+      <div class="container">
+        <!-- Signed out gate -->
+        <div class="pcard seller-gate reveal" id="sellerGateSignedOut" hidden>
+          <span class="seller-gate-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 5.5 4h13L20 9.5" /><path d="M4 9.5a2.6 2.6 0 0 0 5.3 0 2.6 2.6 0 0 0 5.4 0 2.6 2.6 0 0 0 5.3 0" /><path d="M5.5 11.5V20h13v-8.5" /><path d="M10 20v-5h4v5" /></svg>
+          </span>
+          <h2>Sign in to open the seller studio</h2>
+          <p>Use your Pak Digi Empire account to manage listings, buyers and orders. New accounts start as buyer accounts and can become sellers in one click.</p>
+          <div class="seller-gate-actions">
+            <a class="btn btn-primary btn-lg" href="index.html?auth=signin&amp;next=seller">Sign in</a>
+            <a class="btn btn-ghost btn-lg" href="index.html?auth=signup&amp;next=seller">Create account</a>
+          </div>
+        </div>
+
+        <!-- Buyer gate -->
+        <div class="pcard seller-gate reveal" id="sellerGateBuyer" hidden>
+          <span class="seller-gate-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18" /></svg>
+          </span>
+          <h2>Start selling on Pak Digi Empire</h2>
+          <p>Your account is a buyer account. Turn it into a seller account to upload products, publish listings and manage buyers and orders.</p>
+          <div class="seller-gate-actions">
+            <button class="btn btn-primary btn-lg" id="becomeSellerBtn" type="button">Become a seller</button>
+            <a class="btn btn-ghost btn-lg" href="profile.html">Back to profile</a>
+          </div>
+          <p class="seller-gate-note">This updates your account in this browser.</p>
+        </div>
+
+        <!-- Dashboard -->
+        <div class="seller-dash" id="sellerDash" hidden>
+          <div class="seller-stats" aria-label="Shop overview">
+            <div class="pcard stat-card reveal"><span>Published</span><strong id="statPublished">0</strong><small>Live in the shop</small></div>
+            <div class="pcard stat-card reveal"><span>Drafts</span><strong id="statDrafts">0</strong><small>Hidden from buyers</small></div>
+            <div class="pcard stat-card reveal"><span>Buyers</span><strong id="statBuyers">0</strong><small>Buyer accounts</small></div>
+            <div class="pcard stat-card reveal"><span>Orders</span><strong id="statOrders">0</strong><small>All orders</small></div>
+            <div class="pcard stat-card reveal"><span>Sales</span><strong id="statSales">Rs 0</strong><small>After refunds</small></div>
+          </div>
+
+          <!-- Listings -->
+          <section class="pcard seller-panel" id="listings" aria-labelledby="listingsTitle">
+            <div class="seller-panel-head">
+              <div>
+                <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Products</p>
+                <h2 id="listingsTitle">Your listings</h2>
+              </div>
+              <div class="seller-panel-tools">
+                <span class="seller-count" id="listingCount" aria-label="Number of listings">0</span>
+                <button class="btn btn-primary btn-small" type="button" id="newListingBtn">Upload product</button>
+              </div>
+            </div>
+
+            <form class="listing-form" id="listingForm" novalidate hidden>
+              <div class="listing-form-head">
+                <div>
+                  <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Listing editor</p>
+                  <h3 id="listingFormTitle">Upload a product</h3>
+                </div>
+                <button class="icon-btn" type="button" id="listingCloseBtn" aria-label="Close editor">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                </button>
+              </div>
+              <div class="co-note">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5h.01" /></svg>
+                <span>Uploads record the file name and size in this browser only. Files are not stored or sent. Uploaded covers are saved as a small image in this browser.</span>
+              </div>
+
+              <div class="field">
+                <label for="listingTitle">Product title</label>
+                <input id="listingTitle" name="title" type="text" maxlength="80" placeholder="e.g. Notion Client Portal" />
+                <span class="field-error" id="listingTitleError" hidden></span>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="listingCategory">Category</label>
+                  <select id="listingCategory" name="category">
+                    <option value="Templates">Templates</option>
+                    <option value="Courses">Courses</option>
+                    <option value="Ebooks">Ebooks</option>
+                    <option value="Tools">Tools</option>
+                    <option value="Bundles">Bundles</option>
+                  </select>
+                  <span class="field-error" id="listingCategoryError" hidden></span>
+                </div>
+                <div class="field">
+                  <label for="listingFormat">Format</label>
+                  <input id="listingFormat" name="format" type="text" maxlength="60" placeholder="e.g. Notion template" />
+                  <span class="field-error" id="listingFormatError" hidden></span>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="listingPrice">Price (PKR)</label>
+                  <input id="listingPrice" name="price" type="number" inputmode="numeric" min="0" step="1" placeholder="2499" />
+                  <span class="field-error" id="listingPriceError" hidden></span>
+                </div>
+                <div class="field">
+                  <label for="listingOldPrice">Compare at price <em>(optional)</em></label>
+                  <input id="listingOldPrice" name="oldPrice" type="number" inputmode="numeric" min="0" step="1" placeholder="3999" />
+                  <span class="field-error" id="listingOldPriceError" hidden></span>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="listingTagline">Short tagline</label>
+                <input id="listingTagline" name="tagline" type="text" maxlength="120" placeholder="One line that says what it helps buyers do." />
+                <span class="field-error" id="listingTaglineError" hidden></span>
+              </div>
+
+              <div class="field">
+                <label for="listingDescription">Description</label>
+                <textarea id="listingDescription" name="description" rows="3" maxlength="600" placeholder="What is inside, who it is for and what buyers can do with it."></textarea>
+                <span class="field-error" id="listingDescriptionError" hidden></span>
+              </div>
+
+              <div class="field">
+                <label for="listingIncludes">What you get <em>(optional)</em></label>
+                <textarea id="listingIncludes" name="includes" rows="3" placeholder="Put one item on each line, e.g.&#10;12 page PDF guide&#10;Editable Canva file"></textarea>
+                <span class="field-hint">One item on each line, up to 6 items.</span>
+              </div>
+
+              <div class="upload-grid">
+                <div class="upload-box">
+                  <label for="listingImage">Cover image <em>(optional)</em></label>
+                  <input id="listingImage" name="image" type="file" accept="image/png,image/jpeg,image/webp" />
+                  <span class="field-hint">PNG, JPG or WebP, up to 2 MB. Shown in the shop.</span>
+                  <span class="field-error" id="listingImageError" hidden></span>
+                  <div class="upload-preview" id="listingImagePreview" hidden>
+                    <img id="listingImageImg" alt="Cover preview" />
+                    <button class="text-btn" type="button" id="listingImageRemove">Remove image</button>
+                  </div>
+                </div>
+                <div class="upload-box">
+                  <label for="listingFile">Digital file</label>
+                  <input id="listingFile" name="file" type="file" accept=".pdf,.zip,.rar,.docx,.xlsx,.pptx,.key,.fig,.psd,.mp4,.png,.jpg,.jpeg,.webp" />
+                  <span class="field-hint">PDF, ZIP, Office, design or media files, up to 50 MB. Needed before you publish.</span>
+                  <span class="field-error" id="listingFileError" hidden></span>
+                  <div class="upload-preview upload-file" id="listingFilePreview" hidden>
+                    <strong id="listingFilePreviewName"></strong>
+                    <button class="text-btn" type="button" id="listingFileRemove">Remove file</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field listing-check">
+                <label class="check-line" for="listingCommercial">
+                  <input id="listingCommercial" type="checkbox" />
+                  <span>Include a commercial use license with this product</span>
+                </label>
+              </div>
+
+              <div class="listing-form-actions">
+                <button class="btn btn-primary" type="submit" id="listingSavePublish">Publish listing</button>
+                <button class="btn btn-ghost" type="button" id="listingSaveDraft">Save draft</button>
+                <button class="btn btn-ghost" type="button" id="listingCancelBtn">Cancel</button>
+              </div>
+            </form>
+
+            <div class="listing-list" id="sellerListings"></div>
+          </section>
+
+          <!-- Orders -->
+          <section class="pcard seller-panel" id="orders" aria-labelledby="sellerOrdersTitle">
+            <div class="seller-panel-head">
+              <div>
+                <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Sales</p>
+                <h2 id="sellerOrdersTitle">Orders</h2>
+              </div>
+              <div class="seller-panel-tools">
+                <span class="seller-count" id="orderCount" aria-label="Number of orders">0</span>
+              </div>
+            </div>
+            <div class="seller-orders" id="sellerOrders"></div>
+          </section>
+
+          <!-- Buyers -->
+          <section class="pcard seller-panel" id="buyers" aria-labelledby="sellerBuyersTitle">
+            <div class="seller-panel-head">
+              <div>
+                <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Accounts</p>
+                <h2 id="sellerBuyersTitle">Buyers</h2>
+              </div>
+              <div class="seller-panel-tools">
+                <span class="seller-count" id="buyerCount" aria-label="Number of buyer accounts">0</span>
+              </div>
+            </div>
+            <div class="seller-buyers" id="sellerBuyers"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand brand-footer" href="index.html" aria-label="Pak Digi Empire home">
+            <span class="brand-logo" aria-hidden="true"><img src="Logo.jpeg" alt="" /></span>
+            <span class="brand-text"><span>Pak Digi</span><strong>Empire</strong></span>
+          </a>
+          <p>Digital products for people who build. Made with care in Pakistan, ready for the world.</p>
+          <div class="socials" aria-label="Social links">
+            <a href="https://www.instagram.com/" target="_blank" rel="noopener" aria-label="Instagram">IG</a>
+            <a href="https://www.tiktok.com/" target="_blank" rel="noopener" aria-label="TikTok">TT</a>
+            <a href="https://www.linkedin.com/" target="_blank" rel="noopener" aria-label="LinkedIn">in</a>
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h3>Shop</h3>
+          <a href="index.html?category=Templates#shop">Templates</a>
+          <a href="index.html?category=Courses#shop">Courses</a>
+          <a href="index.html?category=Ebooks#shop">Ebooks</a>
+          <a href="index.html?category=Tools#shop">Tools</a>
+          <a href="index.html?category=Bundles#shop">Bundles</a>
+        </div>
+
+        <div class="footer-col">
+          <h3>Explore</h3>
+          <a href="profile.html">Your profile</a>
+          <a href="seller.html">Seller studio</a>
+          <a href="index.html#why-us">Why Pak Digi Empire</a>
+          <a href="index.html#reviews">Creator stories</a>
+          <a href="index.html#faq">FAQ</a>
+        </div>
+
+        <div class="footer-col">
+          <h3>Help</h3>
+          <a href="index.html#faq">Delivery &amp; files</a>
+          <a href="index.html#faq">License guide</a>
+          <a href="index.html#faq">Refund policy</a>
+          <a href="mailto:hello@pakdigiempire.pk">hello@pakdigiempire.pk</a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>© 2026 Pak Digi Empire. Built for builders.</p>
+        <p class="footer-note">Secure checkout. Digital delivery in seconds.</p>
+        <div class="pay-badges" aria-label="Accepted payment methods">
+          <span>Visa</span><span>Mastercard</span><span>JazzCash</span><span>EasyPaisa</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="seller.js"></script>
+</body>
+</html>
