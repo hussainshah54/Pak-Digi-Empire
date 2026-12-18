@@ -36,8 +36,8 @@
   /* ---------- Catalog (loaded from the site server) ---------- */
   let PRODUCTS = [];
 
-  const CATEGORIES = ['All', 'Templates', 'Courses', 'Ebooks', 'Tools', 'Bundles'];
-  const MINI_TAG = { Templates: 'Template', Courses: 'Course', 'Ebooks': 'Ebook', Tools: 'Tool', Bundles: 'Bundle' };
+  const CATEGORIES = ['All', 'Templates', 'Courses', 'Ebooks', 'Tools', 'Apps', 'Websites', 'Physical Products', 'Bundles'];
+  const MINI_TAG = { Templates: 'Template', Courses: 'Course', 'Ebooks': 'Ebook', Tools: 'Tool', Apps: 'App', Websites: 'Website', 'Physical Products': 'Physical', Bundles: 'Bundle' };
 
   /* ---------- Helpers ---------- */
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -1045,6 +1045,13 @@
           '</div></fieldset>'
         : '<div class="license-included"><span aria-hidden="true">✓</span><span><strong>Personal use license.</strong> Use it for your own projects.</span></div>');
 
+    const isPhysical = p.category === 'Physical Products';
+    const deliveryTrust = isPhysical
+      ? '<li>' + ICON.bolt + ' The seller arranges delivery after checking your payment</li>'
+      : '<li>' + ICON.bolt + ' Download from your orders after the seller checks your payment</li>';
+    const extraTrust = isPhysical
+      ? '<li>' + ICON.file + ' The seller confirms delivery details with you</li>'
+      : '<li>' + ICON.file + ' Works with ' + esc(p.tools) + '</li>';
     return (isPage ? '' : '<button class="icon-btn pm-close" type="button" data-close-dialog aria-label="Close product details">' + ICON.close + '</button>') +
       '<div class="pm-gallery">' +
         '<div class="pm-main-art" id="pmMainArt">' + coverArt(p, state.modal.view) + '</div>' +
@@ -1069,9 +1076,9 @@
           '<button class="btn btn-primary pm-add" id="pmAddBtn" type="button"></button>' +
         '</div>' +
         '<ul class="pm-trust">' +
-          '<li>' + ICON.bolt + ' Download from your orders after the seller checks your payment</li>' +
+          deliveryTrust +
           '<li>' + ICON.shield + ' Pay by card, JazzCash or EasyPaisa. The seller checks each payment.</li>' +
-          '<li>' + ICON.file + ' Works with ' + esc(p.tools) + '</li>' +
+          extraTrust +
         '</ul>' +
       '</div>';
   }

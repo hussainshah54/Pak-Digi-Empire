@@ -1181,7 +1181,7 @@ dialog::backdrop{background:rgba(18,7,10,.62);backdrop-filter:blur(8px);-webkit-
 .shop-first{padding:24px 0 84px;background:linear-gradient(180deg,#fff 0%,#FFF9F9 100%)}
 .shop-details{padding:56px 0}
 .shop-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start}
-.shop-side{display:grid;gap:16px;position:sticky;top:102px}
+.shop-side{display:grid;gap:16px;position:static}
 .shop-main{display:grid;gap:16px;min-width:0}
 .shop-side-card{padding:18px}
 .shop-about{padding:20px 18px 18px;background:linear-gradient(160deg,#fff 0%,#FFF6F7 100%)}
