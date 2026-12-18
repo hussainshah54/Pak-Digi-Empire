@@ -36,14 +36,130 @@
   /* ---------- Catalog (loaded from the site server) ---------- */
   let PRODUCTS = [];
 
-  const DIGITAL_CATEGORIES = ['Templates', 'Courses', 'Ebooks', 'Tools', 'Apps', 'Websites', 'Graphics & Design', 'Photos & Videos', 'Music & Audio', 'Fonts', 'Digital Art', 'Bundles'];
-  const PHYSICAL_CATEGORIES = ['Clothes', 'Makeup', 'Fashion', 'Shoes', 'Bags', 'Jewellery', 'Beauty & Care', 'Electronics', 'Home & Decor', 'Toys & Games', 'Sports & Fitness', 'Art & Crafts'];
-  const CATEGORY_GROUPS = [
-    { label: 'Digital', categories: DIGITAL_CATEGORIES },
-    { label: 'Physical', categories: PHYSICAL_CATEGORIES }
+  const CATEGORY_TREE = [
+    { name: 'Accessories', digital: false, subcategories: [
+      { name: 'Hats & Caps', digital: false }, { name: 'Belts & Suspenders', digital: false }, { name: 'Hair Accessories', digital: false },
+      { name: 'Scarves & Wraps', digital: false }, { name: 'Sunglasses & Eyewear', digital: false }, { name: 'Gloves & Mittens', digital: false },
+      { name: 'Keychains & Lanyards', digital: false }, { name: 'Umbrellas', digital: false }
+    ] },
+    { name: 'Art & Collectibles', digital: false, subcategories: [
+      { name: 'Digital Art', digital: true }, { name: 'Graphics & Design', digital: true }, { name: 'Photos & Videos', digital: true },
+      { name: 'Art & Crafts', digital: false }, { name: 'Prints', digital: false }, { name: 'Painting', digital: false },
+      { name: 'Sculpture', digital: false }, { name: 'Collectibles', digital: false }, { name: 'Artist Trading Cards', digital: false }
+    ] },
+    { name: 'Bags & Purses', digital: false, subcategories: [
+      { name: 'Bags', digital: false }, { name: 'Handbags', digital: false }, { name: 'Tote Bags', digital: false },
+      { name: 'Backpacks', digital: false }, { name: 'Purses & Wallets', digital: false }, { name: 'Travel Bags', digital: false }
+    ] },
+    { name: 'Bath & Beauty', digital: false, subcategories: [
+      { name: 'Makeup', digital: false }, { name: 'Beauty & Care', digital: false }, { name: 'Skincare', digital: false },
+      { name: 'Hair Care', digital: false }, { name: 'Bath Products', digital: false }, { name: 'Fragrance', digital: false },
+      { name: 'Nail Care', digital: false }, { name: 'Beauty Tools', digital: false }
+    ] },
+    { name: 'Books, Films & Music', digital: false, subcategories: [
+      { name: 'Ebooks', digital: true }, { name: 'Courses', digital: true }, { name: 'Music & Audio', digital: true },
+      { name: 'Books', digital: false }, { name: 'Movies', digital: false }, { name: 'Sheet Music', digital: false }, { name: 'Vinyl & CDs', digital: false }
+    ] },
+    { name: 'Clothing', digital: false, subcategories: [
+      { name: 'Tops & Tees', digital: false }, { name: 'Dresses', digital: false }, { name: 'Pants & Shorts', digital: false },
+      { name: 'Outerwear', digital: false }, { name: 'Activewear', digital: false }, { name: 'Underwear & Sleepwear', digital: false },
+      { name: 'Swimwear', digital: false }, { name: 'Formal Wear', digital: false }, { name: 'Costumes', digital: false }
+    ] },
+    { name: 'Craft Supplies & Tools', digital: false, subcategories: [
+      { name: 'Fonts', digital: true }, { name: 'Craft Supplies', digital: false }, { name: 'Craft Tools', digital: false },
+      { name: 'Fabric & Sewing', digital: false }, { name: 'Paper Crafts', digital: false }, { name: 'Beads & Jewellery Making', digital: false },
+      { name: 'Yarn & Fibre', digital: false }
+    ] },
+    { name: 'Electronics & Accessories', digital: false, subcategories: [
+      { name: 'Digital Tools', digital: true }, { name: 'Apps', digital: true }, { name: 'Websites', digital: true },
+      { name: 'Electronics', digital: false }, { name: 'Phone Accessories', digital: false }, { name: 'Computer Accessories', digital: false },
+      { name: 'Audio & Video Equipment', digital: false }
+    ] },
+    { name: 'Gifts', digital: false, subcategories: [
+      { name: 'Bundles', digital: true }, { name: 'Gift Cards', digital: true }, { name: 'Gift Sets', digital: false },
+      { name: 'Gift Boxes', digital: false }, { name: 'Occasion Gifts', digital: false }
+    ] },
+    { name: 'Home & Living', digital: false, subcategories: [
+      { name: 'Home & Decor', digital: false }, { name: 'Furniture', digital: false }, { name: 'Kitchen & Dining', digital: false },
+      { name: 'Bedding & Bath', digital: false }, { name: 'Lighting', digital: false }, { name: 'Wall Decor', digital: false },
+      { name: 'Storage & Organisation', digital: false }
+    ] },
+    { name: 'Jewellery', digital: false, subcategories: [
+      { name: 'Necklaces', digital: false }, { name: 'Rings', digital: false }, { name: 'Earrings', digital: false },
+      { name: 'Bracelets & Anklets', digital: false }, { name: 'Brooches & Pins', digital: false }, { name: 'Jewellery Sets', digital: false },
+      { name: 'Hair Jewellery', digital: false }
+    ] },
+    { name: 'Kids & Baby', digital: false, subcategories: [
+      { name: 'Baby Clothing', digital: false }, { name: 'Kids Clothing', digital: false }, { name: 'Baby Accessories', digital: false },
+      { name: 'Nursery Decor', digital: false }, { name: 'Toys for Kids', digital: false }, { name: 'Educational Toys', digital: false }
+    ] },
+    { name: 'Paper & Party Supplies', digital: false, subcategories: [
+      { name: 'Templates', digital: true }, { name: 'Invitations & Cards', digital: true }, { name: 'Party Decor', digital: false },
+      { name: 'Wrapping & Packaging', digital: false }, { name: 'Stationery', digital: false }, { name: 'Calendars & Planners', digital: false }
+    ] },
+    { name: 'Pet Supplies', digital: false, subcategories: [
+      { name: 'Pet Clothing', digital: false }, { name: 'Pet Toys', digital: false }, { name: 'Pet Beds & Furniture', digital: false },
+      { name: 'Pet Feeding', digital: false }, { name: 'Pet Accessories', digital: false }, { name: 'Pet Care', digital: false }
+    ] },
+    { name: 'Shoes', digital: false, subcategories: [
+      { name: 'Sneakers', digital: false }, { name: 'Boots', digital: false }, { name: 'Sandals', digital: false },
+      { name: 'Heels', digital: false }, { name: 'Flats', digital: false }, { name: "Men's Shoes", digital: false },
+      { name: "Women's Shoes", digital: false }, { name: 'Shoe Care', digital: false }
+    ] },
+    { name: 'Toys & Games', digital: false, subcategories: [
+      { name: 'Toys', digital: false }, { name: 'Board Games & Puzzles', digital: false }, { name: 'Dolls & Miniatures', digital: false },
+      { name: 'Learning Toys', digital: false }, { name: 'Outdoor Play', digital: false }, { name: 'Sports & Fitness', digital: false }
+    ] },
+    { name: 'Weddings', digital: false, subcategories: [
+      { name: 'Wedding Clothing', digital: false }, { name: 'Wedding Jewellery', digital: false }, { name: 'Wedding Decor', digital: false },
+      { name: 'Wedding Invitations', digital: true }, { name: 'Bridal Accessories', digital: false }, { name: 'Wedding Favours', digital: false }
+    ] }
   ];
-  const CATEGORIES = ['All'].concat(DIGITAL_CATEGORIES, PHYSICAL_CATEGORIES);
-  const MINI_TAG = { Templates: 'Template', Courses: 'Course', 'Ebooks': 'Ebook', Tools: 'Tool', Apps: 'App', Websites: 'Website', 'Graphics & Design': 'Design', 'Photos & Videos': 'Media', 'Music & Audio': 'Audio', Fonts: 'Font', 'Digital Art': 'Art', Bundles: 'Bundle', Clothes: 'Clothes', Makeup: 'Makeup', Fashion: 'Fashion', Shoes: 'Shoes', Bags: 'Bag', Jewellery: 'Jewellery', 'Beauty & Care': 'Beauty', Electronics: 'Tech', 'Home & Decor': 'Home', 'Toys & Games': 'Toys', 'Sports & Fitness': 'Sports', 'Art & Crafts': 'Craft' };
+  const CATEGORY_ALIASES = { Clothes: 'Clothing', Fashion: 'Clothing', Tools: 'Digital Tools' };
+  const CATEGORIES = ['All'];
+  CATEGORY_TREE.forEach((group) => {
+    if (CATEGORIES.indexOf(group.name) < 0) CATEGORIES.push(group.name);
+    group.subcategories.forEach((sub) => { if (CATEGORIES.indexOf(sub.name) < 0) CATEGORIES.push(sub.name); });
+  });
+  const MINI_TAG = { Templates: 'Template', Courses: 'Course', 'Ebooks': 'Ebook', 'Digital Tools': 'Tools', Tools: 'Tool', Apps: 'App', Websites: 'Website', 'Graphics & Design': 'Design', 'Photos & Videos': 'Media', 'Music & Audio': 'Audio', Fonts: 'Font', 'Digital Art': 'Art', Bundles: 'Bundle', Clothing: 'Clothes', Makeup: 'Makeup', Shoes: 'Shoes', Bags: 'Bag', Jewellery: 'Jewellery', 'Beauty & Care': 'Beauty', Electronics: 'Tech', 'Home & Decor': 'Home', 'Toys & Games': 'Toys', 'Sports & Fitness': 'Sports', 'Art & Crafts': 'Craft' };
+  function normalizeCategory(value) {
+    const raw = String(value == null ? '' : value).trim();
+    return CATEGORY_ALIASES[raw] || raw;
+  }
+  function categoryInfo(value) {
+    const name = normalizeCategory(value);
+    for (let i = 0; i < CATEGORY_TREE.length; i += 1) {
+      const group = CATEGORY_TREE[i];
+      if (group.name === name) return { name: group.name, group: group.name, digital: !!group.digital };
+      for (let j = 0; j < group.subcategories.length; j += 1) {
+        const sub = group.subcategories[j];
+        if (sub.name === name) return { name: sub.name, group: group.name, digital: !!sub.digital };
+      }
+    }
+    return null;
+  }
+  function groupForCategory(value) {
+    const info = categoryInfo(value);
+    return info ? info.group : '';
+  }
+  function isDigitalCategory(value) {
+    const info = categoryInfo(value);
+    return !!(info && info.digital);
+  }
+  function categorySearchText(value) {
+    const info = categoryInfo(value);
+    return info ? info.group + ' ' + info.name : String(value || '');
+  }
+  function matchesCategory(productCategory, selected) {
+    if (selected === 'All') return true;
+    const productInfo = categoryInfo(productCategory);
+    const selectedName = normalizeCategory(selected);
+    const selectedInfo = categoryInfo(selectedName);
+    if (!productInfo || !selectedInfo) return productInfo ? productInfo.name === selectedName : false;
+    if (selectedName === selectedInfo.group) return productInfo.group === selectedInfo.group;
+    return productInfo.name === selectedInfo.name;
+  }
+  const miniTag = (cat) => MINI_TAG[cat] || String(cat || 'Item').split(/\s+/)[0].replace(/[^A-Za-z0-9]/g, '').slice(0, 9) || 'Item';
 
   /* ---------- Helpers ---------- */
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -109,6 +225,7 @@
     wishlist: [],
     promo: typeof initialPromo === 'string' && PROMO_CODES[initialPromo] ? initialPromo : null,
     category: 'All',
+    openGroup: '',
     sort: 'featured',
     search: '',
     showAll: true,
@@ -221,7 +338,7 @@
   }
 
   function miniCover(p) {
-    return '<span class="mini-cover theme-' + p.theme + '" aria-hidden="true"><span>' + MINI_TAG[p.category] + '</span><b>' + esc(p.code) + '</b></span>';
+    return '<span class="mini-cover theme-' + p.theme + '" aria-hidden="true"><span>' + esc(miniTag(p.category)) + '</span><b>' + esc(p.code) + '</b></span>';
   }
 
   /* ---------- Pricing ---------- */
@@ -373,9 +490,9 @@
 
   function getFilteredProducts() {
     const tokens = normalizeSearch(state.search).split(' ').filter(Boolean);
-    let list = PRODUCTS.filter((p) => state.category === 'All' || p.category === state.category);
+    let list = PRODUCTS.filter((p) => matchesCategory(p.category, state.category));
     if (tokens.length) {
-      const titleText = (p) => normalizeSearch([p.title, p.category, p.format].join(' '));
+      const titleText = (p) => normalizeSearch([p.title, categorySearchText(p.category), p.format].join(' '));
       const titleMatches = list.filter((p) => {
         const haystack = titleText(p);
         return tokens.every((token) => haystack.includes(token));
@@ -384,7 +501,7 @@
         list = titleMatches;
       } else {
         list = list.filter((p) => {
-          const haystack = normalizeSearch([p.title, p.tagline, p.category, p.description, p.format, p.tools].join(' '));
+          const haystack = normalizeSearch([p.title, p.tagline, categorySearchText(p.category), p.description, p.format, p.tools].join(' '));
           return tokens.every((token) => haystack.includes(token));
         });
       }
@@ -401,11 +518,22 @@
 
   function renderChips() {
     if (!filterChips) return;
-    const countFor = (cat) => cat === 'All' ? PRODUCTS.length : PRODUCTS.filter((p) => p.category === cat).length;
-    const chip = (cat) => '<button class="chip" type="button" data-category="' + esc(cat) + '" aria-pressed="' + (state.category === cat) + '">' + esc(cat) + ' <span>' + countFor(cat) + '</span></button>';
-    filterChips.innerHTML = chip('All') + CATEGORY_GROUPS.map((group) =>
-      '<p class="chip-group-label">' + esc(group.label) + '</p>' + group.categories.map(chip).join('')
-    ).join('');
+    const active = normalizeCategory(state.category);
+    const countFor = (cat) => cat === 'All' ? PRODUCTS.length : PRODUCTS.filter((p) => matchesCategory(p.category, cat)).length;
+    const chip = (cat, extraClass) => '<button class="chip' + (extraClass ? ' ' + extraClass : '') + '" type="button" data-category="' + esc(cat) + '" aria-pressed="' + (active === cat) + '">' + esc(cat) + ' <span>' + countFor(cat) + '</span></button>';
+    const groups = CATEGORY_TREE.map((group) => {
+      const isOpen = state.openGroup === group.name;
+      const subs = group.subcategories.map((sub) => chip(sub.name, 'chip-sub')).join('');
+      return '<div class="cat-group' + (isOpen ? ' is-open' : '') + '">' +
+        '<div class="cat-parent-row">' + chip(group.name, 'chip-parent') +
+          '<button class="cat-toggle" type="button" data-toggle-group="' + esc(group.name) + '" aria-expanded="' + isOpen + '" aria-label="' + (isOpen ? 'Hide ' : 'Show ') + esc(group.name) + ' subcategories">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+          '</button>' +
+        '</div>' +
+        '<div class="cat-sub">' + subs + '</div>' +
+      '</div>';
+    }).join('');
+    filterChips.innerHTML = chip('All') + groups;
   }
 
   function productCard(p, index) {
@@ -453,6 +581,7 @@
 
   function clearAllFilters() {
     state.category = 'All';
+    state.openGroup = '';
     state.search = '';
     state.sort = 'featured';
     state.showAll = true;
@@ -1063,7 +1192,7 @@
           '</div></fieldset>'
         : '<div class="license-included"><span aria-hidden="true">✓</span><span><strong>Personal use license.</strong> Use it for your own projects.</span></div>');
 
-    const isPhysical = PHYSICAL_CATEGORIES.indexOf(p.category) >= 0;
+    const isPhysical = !isDigitalCategory(p.category);
     const deliveryTrust = isPhysical
       ? '<li>' + ICON.bolt + ' The seller arranges delivery after checking your payment</li>'
       : '<li>' + ICON.bolt + ' Download from your orders after the seller checks your payment</li>';
@@ -1520,9 +1649,19 @@
       if (el) el.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
     }
 
+    const groupToggle = target.closest('[data-toggle-group]');
+    if (groupToggle) {
+      const groupName = groupToggle.dataset.toggleGroup;
+      state.openGroup = state.openGroup === groupName ? '' : groupName;
+      renderShop();
+      return;
+    }
+
     const catChip = target.closest('[data-category]');
     if (catChip) {
-      state.category = catChip.dataset.category;
+      const picked = catChip.dataset.category === 'All' ? 'All' : normalizeCategory(catChip.dataset.category);
+      state.category = picked;
+      state.openGroup = picked === 'All' ? '' : groupForCategory(picked);
       state.showAll = false;
       renderShop();
       return;
@@ -1530,9 +1669,10 @@
 
     const shopCat = target.closest('[data-shop-category]');
     if (shopCat) {
-      const shopCatName = shopCat.dataset.shopCategory;
+      const shopCatName = normalizeCategory(shopCat.dataset.shopCategory);
       if (PRODUCT_PAGE) { window.location.href = 'index.html?category=' + encodeURIComponent(shopCatName) + '#shop'; return; }
       state.category = shopCatName;
+      state.openGroup = groupForCategory(shopCatName);
       state.search = '';
       state.showAll = false;
       const si = $('#searchInput'); const sc = $('#searchClear');
@@ -1866,7 +2006,7 @@
   async function boot() {
     try {
       const data = await api.get('/api/products');
-      PRODUCTS = Array.isArray(data.products) ? data.products : [];
+      PRODUCTS = (Array.isArray(data.products) ? data.products : []).map((p) => Object.assign({}, p, { category: normalizeCategory(p.category) }));
     } catch (err) {
       PRODUCTS = [];
     }
@@ -1895,8 +2035,10 @@
     const productParam = params.get('product');
     const categoryParam = params.get('category');
     const queryParam = (params.get('q') || '').trim();
-    if (categoryParam && CATEGORIES.indexOf(categoryParam) >= 0) {
-      state.category = categoryParam;
+    const wantedCategory = normalizeCategory(categoryParam);
+    if (wantedCategory && CATEGORIES.indexOf(wantedCategory) >= 0) {
+      state.category = wantedCategory;
+      state.openGroup = groupForCategory(wantedCategory);
       state.showAll = false;
       renderShop();
     }
