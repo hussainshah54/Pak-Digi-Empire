@@ -2,11 +2,6 @@
 (function () {
   'use strict';
 
-  const USERS_KEY = 'pde_users_v1';
-  const SESSION_KEY = 'pde_session_v1';
-  const LAST_USER_KEY = 'pde_last_user_v1';
-  const ORDERS_KEY = 'pde_orders_v1';
-  const PRODUCTS_KEY = 'pde_products_v1';
   const CATEGORIES = ['Templates', 'Courses', 'Ebooks', 'Tools', 'Bundles'];
   const THEMES = { Templates: 'violet', Courses: 'lavender', Ebooks: 'blush', Tools: 'cloud', Bundles: 'ink' };
   const ALLOWED_IMAGE = ['image/png', 'image/jpeg', 'image/webp'];
@@ -31,95 +26,8 @@
   const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const formatPKR = (n) => 'Rs ' + Math.round(Number(n) || 0).toLocaleString('en-US');
   const setText = (sel, value) => { const el = $(sel); if (el) el.textContent = value; };
-  const readStore = (key, fallback) => { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (err) { return fallback; } };
-  const writeStore = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) { /* storage can be blocked */ } };
 
-  const loadUsers = () => {
-    const raw = readStore(USERS_KEY, []);
-    return Array.isArray(raw) ? raw.filter((u) => u && typeof u.email === 'string' && typeof u.pass === 'string' && typeof u.name === 'string') : [];
-  };
-  const saveUsers = (users) => writeStore(USERS_KEY, users);
-  const findUser = (email) => loadUsers().find((u) => u.email === String(email || '').trim().toLowerCase()) || null;
-  const loadListings = () => {
-    const raw = readStore(PRODUCTS_KEY, []);
-    return Array.isArray(raw) ? raw.filter((it) => it && typeof it.id === 'string' && typeof it.title === 'string') : [];
-  };
-  const saveListings = (list) => writeStore(PRODUCTS_KEY, list);
-  const readOrders = () => {
-    const raw = readStore(ORDERS_KEY, {});
-    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
-  };
-  const saveOrders = (all) => writeStore(ORDERS_KEY, all);
-
-  /* Carry the signed in account between pages. Firefox keeps localStorage
-     separate for each file:// page, so this page reads the account from the
-     link that opened it and passes it back on the way out. */
-  const encodeBridge = (data) => {
-    try {
-      const bytes = new TextEncoder().encode(JSON.stringify(data));
-      let bin = '';
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    } catch (err) { return ''; }
-  };
-  const decodeBridge = (text) => {
-    try {
-      const b64 = String(text || '').replace(/-/g, '+').replace(/_/g, '/');
-      const bin = atob(b64 + '==='.slice((b64.length + 3) % 4));
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return JSON.parse(new TextDecoder().decode(bytes));
-    } catch (err) { return null; }
-  };
-  const bridgeHref = (href, data) => {
-    const payload = encodeBridge(data);
-    if (!payload) return href;
-    const m = String(href).match(/^([^?#]*)(\?[^#]*)?(#.*)?$/);
-    if (!m) return href;
-    const params = new URLSearchParams(m[2] ? m[2].slice(1) : '');
-    params.set('pde', payload);
-    return m[1] + '?' + params.toString() + (m[3] || '');
-  };
-  const bridgeRead = () => {
-    let raw = '';
-    try { raw = new URLSearchParams(window.location.search).get('pde') || ''; } catch (err) { return null; }
-    if (!raw) return null;
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('pde');
-      window.history.replaceState(null, '', url.pathname + (url.search || '') + (url.hash || ''));
-    } catch (err) { /* keep the address if history is locked */ }
-    const data = decodeBridge(raw);
-    return data && typeof data === 'object' ? data : null;
-  };
-  const importBridge = (data) => {
-    if (!data) return;
-    if (data.out) { writeStore(SESSION_KEY, null); writeStore(LAST_USER_KEY, null); return; }
-    if (data.u && typeof data.u.email === 'string' && typeof data.u.name === 'string' && typeof data.u.pass === 'string') {
-      const users = loadUsers();
-      const idx = users.findIndex((u) => u.email === data.u.email);
-      if (idx >= 0) users[idx] = Object.assign({}, users[idx], data.u);
-      else users.push(data.u);
-      saveUsers(users);
-    }
-    if (typeof data.s === 'string' && findUser(data.s)) { writeStore(SESSION_KEY, data.s); writeStore(LAST_USER_KEY, data.s); }
-    if (data.o && typeof data.o === 'object' && !Array.isArray(data.o)) { const cur = readStore(ORDERS_KEY, {}); if (!cur || typeof cur !== 'object' || !Object.keys(cur).length) writeStore(ORDERS_KEY, data.o); }
-    if (Array.isArray(data.p)) { const cur = readStore(PRODUCTS_KEY, []); if (!Array.isArray(cur) || !cur.length) writeStore(PRODUCTS_KEY, data.p); }
-  };
-  importBridge(bridgeRead());
-  function outgoingBridge() {
-    if (!state.user) return null;
-    const u = findUser(state.user.email);
-    if (!u) return null;
-    const data = { s: state.user.email, u: u };
-    const orders = readStore(ORDERS_KEY, {});
-    if (orders && typeof orders === 'object' && !Array.isArray(orders) && Object.keys(orders).length) data.o = orders;
-    const products = readStore(PRODUCTS_KEY, []);
-    if (Array.isArray(products) && products.length) data.p = products;
-    if (data.p && encodeBridge(data).length > 60000) delete data.p;
-    if (data.o && encodeBridge(data).length > 60000) delete data.o;
-    return encodeBridge(data).length <= 120000 ? data : null;
-  }
+  const api = window.PDEApi;
 
   function firstName(name) { return String(name || '').trim().split(/\s+/)[0] || 'friend'; }
   function initialsOf(name) {
@@ -140,34 +48,34 @@
     return v + ' B';
   }
 
+  const state = { user: null, listings: [], orders: [], buyers: [], editingId: null, editor: { image: '', file: null } };
+
   function flattenOrders() {
-    const all = readOrders();
-    const out = [];
-    Object.keys(all).forEach((email) => {
-      (Array.isArray(all[email]) ? all[email] : []).forEach((o) => {
-        if (o && typeof o.id === 'string') {
-          const u = findUser(email);
-          out.push({ email, order: o, name: o.name || (u && u.name) || 'Guest buyer' });
-        }
-      });
-    });
-    return out;
+    return Array.isArray(state.orders) ? state.orders : [];
   }
 
-  const state = { user: null, listings: [], editingId: null, editor: { image: '', file: null } };
-
-  function refreshSession() {
-    const sessionEmail = readStore(SESSION_KEY, null);
-    const lastEmail = readStore(LAST_USER_KEY, null);
-    let email = typeof sessionEmail === 'string' ? sessionEmail : null;
-    if (!email || !findUser(email)) email = typeof lastEmail === 'string' ? lastEmail : null;
-    if (!email) { state.user = null; return; }
-    const u = findUser(email);
-    if (!u) { state.user = null; return; }
-    if (u.status === 'suspended') { writeStore(SESSION_KEY, null); state.user = null; return; }
-    writeStore(SESSION_KEY, email);
-    writeStore(LAST_USER_KEY, email);
-    state.user = { name: u.name, email: u.email, joined: u.joined || '', role: u.role === 'seller' ? 'seller' : 'buyer' };
+  async function loadOverview() {
+    try {
+      const me = await api.get('/api/me');
+      state.user = me.user || null;
+    } catch (err) {
+      state.user = null;
+    }
+    if (state.user && state.user.role === 'seller') {
+      try {
+        const data = await api.get('/api/seller/overview');
+        state.listings = Array.isArray(data.listings) ? data.listings : [];
+        state.orders = Array.isArray(data.orders) ? data.orders : [];
+        state.buyers = Array.isArray(data.buyers) ? data.buyers : [];
+      } catch (err) {
+        toast('Could not load studio', err.message || 'Refresh the page and try again.', 'info');
+      }
+    } else {
+      state.listings = [];
+      state.orders = [];
+      state.buyers = [];
+    }
+    renderAll();
   }
 
   /* ---------- Clear notices ---------- */
@@ -291,8 +199,7 @@
     if (!btn || !avatar || !label) return;
     const u = state.user;
     if (u) {
-      const rec = findUser(u.email);
-      const photo = rec && typeof rec.avatar === 'string' ? rec.avatar : '';
+      const photo = typeof u.avatar === 'string' ? u.avatar : '';
       if (photo) avatar.innerHTML = '<img src="' + esc(photo) + '" alt="" />';
       else avatar.textContent = initialsOf(u.name);
       label.textContent = firstName(u.name);
@@ -323,8 +230,7 @@
     const listings = state.listings;
     const published = listings.filter((l) => l.status === 'published').length;
     const drafts = listings.length - published;
-    const users = loadUsers();
-    const buyers = users.filter((u) => (u.role === 'seller' ? 'seller' : 'buyer') === 'buyer').length;
+    const buyers = state.buyers.filter((u) => u.role === 'buyer').length;
     const orders = flattenOrders();
     const paid = orders.filter((o) => o.order.status !== 'refunded');
     const sales = paid.reduce((sum, o) => sum + (Number(o.order.total) || 0), 0);
@@ -505,74 +411,107 @@
     };
   }
 
-  function saveListing(status) {
+  function setListingError(fields) {
+    const map = { title: ['listingTitle', 'listingTitleError'], category: ['listingCategory', 'listingCategoryError'], format: ['listingFormat', 'listingFormatError'], price: ['listingPrice', 'listingPriceError'], oldPrice: ['listingOldPrice', 'listingOldPriceError'], tagline: ['listingTagline', 'listingTaglineError'], description: ['listingDescription', 'listingDescriptionError'], image: ['listingImage', 'listingImageError'], file: ['listingFile', 'listingFileError'] };
+    let first = null;
+    Object.keys(fields || {}).forEach((key) => {
+      const pair = map[key];
+      if (!pair) return;
+      setFieldError(pair[0], pair[1], fields[key]);
+      if (!first) first = $('#' + pair[0]);
+    });
+    if (first && first.focus) first.focus();
+  }
+
+  async function saveListing(status) {
     const data = validateListing(status);
     if (!data) return;
-    const all = loadListings();
-    const now = new Date().toISOString();
-    const editing = !!state.editingId;
-    let toasts = null;
-    if (editing) {
-      const idx = all.findIndex((l) => l.id === state.editingId);
-      if (idx < 0) { toast('Listing not found', 'Reload the page and try again.', 'info'); return; }
-      const wasPublished = all[idx].status === 'published';
-      all[idx] = Object.assign({}, all[idx], data, { status, updatedAt: now });
-      saveListings(all);
-      toasts = status === 'published'
-        ? ['Listing updated', '“' + data.title + '” is saved and live in the shop.']
-        : ['Saved to drafts', '“' + data.title + '” is hidden from the shop until you publish it.'];
-      if (status === 'published' && !wasPublished) toasts = ['Listing published', '“' + data.title + '” is now live in the shop.'];
+    const form = new FormData();
+    form.append('title', data.title);
+    form.append('category', data.category);
+    form.append('format', data.format);
+    form.append('price', String(data.price));
+    form.append('oldPrice', data.oldPrice ? String(data.oldPrice) : '');
+    form.append('tagline', data.tagline);
+    form.append('description', data.description);
+    form.append('includes', (data.includes || []).join('\n'));
+    form.append('commercial', data.commercial ? 'true' : 'false');
+    form.append('status', status);
+    const editor = state.editor;
+    if (editor.image && editor.image.indexOf('data:') === 0) {
+      try {
+        const parts = editor.image.split(',');
+        const mime = (parts[0].match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
+        const bin = atob(parts[1] || '');
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+        form.append('imageFile', new File([bytes], 'cover.' + ext, { type: mime }));
+      } catch (err) { form.append('imageUrl', ''); }
     } else {
-      const id = 'seller-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      all.unshift(Object.assign({ id, createdAt: now, updatedAt: now, status }, data));
-      saveListings(all);
-      toasts = status === 'published'
-        ? ['Listing published', '“' + data.title + '” is now live in the shop.']
-        : ['Saved to drafts', '“' + data.title + '” is saved as a draft.'];
+      form.append('imageUrl', editor.image || '');
     }
-    closeEditor();
-    state.listings = loadListings();
-    renderStats();
-    renderListings();
-    toast(toasts[0], toasts[1] + ' Refresh the store page to see the change.', 'success');
+    if (editor.file && editor.file.raw) form.append('file', editor.file.raw, editor.file.name);
+    else if (editor.file) form.append('keepFile', '1');
+    const editing = !!state.editingId;
+    if (savePublishBtn) savePublishBtn.disabled = true;
+    if (saveDraftBtn) saveDraftBtn.disabled = true;
+    try {
+      if (editing) await api.upload('PATCH', '/api/seller/products/' + encodeURIComponent(state.editingId), form);
+      else await api.upload('POST', '/api/seller/products', form);
+      closeEditor();
+      await loadOverview();
+      if (status === 'published') toast(editing ? 'Listing updated' : 'Listing published', '“' + data.title + '” is live in the shop for every account.', 'success');
+      else toast('Saved to drafts', '“' + data.title + '” is saved as a draft.', 'success');
+    } catch (err) {
+      if (err.fields && Object.keys(err.fields).length) setListingError(err.fields);
+      else toast('Could not save listing', err.message || 'Try again.', 'info');
+    } finally {
+      if (savePublishBtn) savePublishBtn.disabled = false;
+      if (saveDraftBtn) saveDraftBtn.disabled = false;
+    }
   }
 
-  function publishExisting(id) {
-    const item = loadListings().find((l) => l.id === id);
-    if (!item) return;
-    openEditor(item);
-    saveListing('published');
+  async function publishExisting(id) {
+    try {
+      await api.patch('/api/seller/products/' + encodeURIComponent(id) + '/status', { status: 'published' });
+      const item = state.listings.find((l) => l.id === id);
+      await loadOverview();
+      toast('Listing published', '“' + ((item && item.title) || 'Your listing') + '” is now live in the shop.', 'success');
+    } catch (err) {
+      if (err.fields && err.fields.file) toast('Add a file first', err.fields.file, 'info');
+      else toast('Could not publish', err.message || 'Try again.', 'info');
+    }
   }
 
-  function moveToDraft(id) {
-    const all = loadListings();
-    const idx = all.findIndex((l) => l.id === id);
-    if (idx < 0) return;
-    all[idx] = Object.assign({}, all[idx], { status: 'draft', updatedAt: new Date().toISOString() });
-    saveListings(all);
-    state.listings = loadListings();
-    renderStats();
-    renderListings();
-    toast('Moved to drafts', '“' + all[idx].title + '” is hidden from the shop now.', 'info');
+  async function moveToDraft(id) {
+    try {
+      await api.patch('/api/seller/products/' + encodeURIComponent(id) + '/status', { status: 'draft' });
+      const item = state.listings.find((l) => l.id === id);
+      await loadOverview();
+      toast('Moved to drafts', '“' + ((item && item.title) || 'Your listing') + '” is hidden from the shop now.', 'info');
+    } catch (err) {
+      toast('Could not move to draft', err.message || 'Try again.', 'info');
+    }
   }
 
-  function deleteListing(id) {
-    const item = loadListings().find((l) => l.id === id);
+  async function deleteListing(id) {
+    const item = state.listings.find((l) => l.id === id);
     if (!item) return;
     showMessage({
       tone: 'info',
       icon: ICON.box,
       title: 'Delete this listing?',
-      text: '“' + item.title + '” will be removed from your studio and from the shop. This cannot be undone.',
+      text: '“' + item.title + '” will be removed from your studio and from the shop for every account. This cannot be undone.',
       actions: [
         {
-          label: 'Delete listing', primary: true, onClick: () => {
-            saveListings(loadListings().filter((l) => l.id !== id));
-            if (state.editingId === id) closeEditor();
-            state.listings = loadListings();
-            renderStats();
-            renderListings();
-            toast('Listing deleted', '“' + item.title + '” was removed.', 'success');
+          label: 'Delete listing', primary: true, onClick: async () => {
+            try {
+              await api.del('/api/seller/products/' + encodeURIComponent(id));
+              if (state.editingId === id) closeEditor();
+              await loadOverview();
+              toast('Listing deleted', '“' + item.title + '” was removed.', 'success');
+            } catch (err) { toast('Could not delete', err.message || 'Try again.', 'info'); }
           }
         },
         { label: 'Keep listing', primary: false }
@@ -626,47 +565,69 @@
       el.innerHTML = '<div class="seller-empty"><span class="seller-empty-icon" aria-hidden="true">' + ICON.bag + '</span><div><strong>No orders yet</strong><p>When a buyer places an order in the store, it will show here with the items and total.</p></div></div>';
       return;
     }
+    const STATUS_LABEL = { pending: 'Payment pending', paid: 'Paid', refunded: 'Refunded', cancelled: 'Cancelled' };
     el.innerHTML = rows.map(({ email, order, name }) => {
-      const refunded = order.status === 'refunded';
+      const status = order.status || 'pending';
+      const pillClass = status === 'paid' ? 'status-active' : status === 'pending' ? 'status-draft' : 'status-suspended';
       const items = Array.isArray(order.items) ? order.items : [];
       const titles = items.map((it) => it.title).filter(Boolean).join(', ');
+      let action = '';
+      if (status === 'pending') {
+        action = '<button class="btn btn-primary" type="button" data-verify-order="' + esc(order.id) + '">Verify payment</button>' +
+          '<button class="btn btn-ghost" type="button" data-decline-order="' + esc(order.id) + '">Decline</button>';
+      } else if (status === 'paid') {
+        action = '<button class="btn btn-ghost" type="button" data-refund-order="' + esc(order.id) + '" data-order-email="' + esc(email) + '">Refund</button>';
+      }
+      const refLine = order.paymentRef ? ' · Ref: ' + esc(order.paymentRef) : '';
       return '<article class="seller-row">' +
         '<div class="seller-row-main">' +
-          '<div class="seller-row-top"><strong>#' + esc(order.id) + '</strong><span class="status-pill ' + (refunded ? 'status-suspended' : 'status-active') + '">' + (refunded ? 'Refunded' : 'Completed') + '</span></div>' +
-          '<p>' + esc(order.date || '') + ' · ' + esc(name) + ' (' + esc(email) + ')' + (titles ? ' · ' + esc(titles) : '') + '</p>' +
+          '<div class="seller-row-top"><strong>#' + esc(order.id) + '</strong><span class="status-pill ' + pillClass + '">' + STATUS_LABEL[status] + '</span>' + (order.payment ? '<span class="listing-meta">' + esc(order.payment) + '</span>' : '') + '</div>' +
+          '<p>' + esc(order.date || '') + ' · ' + esc(name) + ' (' + esc(email) + ')' + refLine + (titles ? ' · ' + esc(titles) : '') + '</p>' +
         '</div>' +
-        '<div class="seller-row-side"><b class="seller-row-total">' + formatPKR(order.total) + '</b>' +
-          (refunded ? '' : '<button class="btn btn-ghost" type="button" data-refund-order="' + esc(order.id) + '" data-order-email="' + esc(email) + '">Refund</button>') +
-        '</div>' +
+        '<div class="seller-row-side"><b class="seller-row-total">' + formatPKR(order.total) + '</b>' + action + '</div>' +
       '</article>';
     }).join('');
   }
 
-  function refundOrder(email, id) {
-    const all = readOrders();
-    const list = Array.isArray(all[email]) ? all[email] : [];
-    const order = list.find((o) => o.id === id);
-    if (!order) return;
+  async function setOrderStatus(id, status) {
+    try {
+      await api.patch('/api/seller/orders/' + encodeURIComponent(id) + '/status', { status });
+      await loadOverview();
+      if (status === 'paid') toast('Payment verified', 'Order #' + id + ' is marked as paid. The buyer can now download the files.', 'success');
+      else if (status === 'refunded') toast('Order refunded', 'Order #' + id + ' is marked as refunded.', 'success');
+      else toast('Order declined', 'Order #' + id + ' is cancelled.', 'info');
+    } catch (err) {
+      toast('Could not update order', err.message || 'Try again.', 'info');
+    }
+  }
+
+  function verifyOrder(id) { setOrderStatus(id, 'paid'); }
+
+  function declineOrder(id) {
+    const row = flattenOrders().find((x) => x.order.id === id);
+    const total = row ? formatPKR(row.order.total) : '';
     showMessage({
       tone: 'info',
       icon: ICON.bag,
-      title: 'Refund order #' + order.id + '?',
-      text: 'The order will be marked as refunded on the buyer profile and removed from your sales total.',
+      title: 'Decline order #' + id + '?',
+      text: 'The order will be marked as cancelled for ' + total + ' and the buyer will not be able to download its files.',
       actions: [
-        {
-          label: 'Refund order', primary: true, onClick: () => {
-            const fresh = readOrders();
-            const rows = Array.isArray(fresh[email]) ? fresh[email] : [];
-            const idx = rows.findIndex((o) => o.id === id);
-            if (idx < 0) return;
-            rows[idx] = Object.assign({}, rows[idx], { status: 'refunded' });
-            fresh[email] = rows;
-            saveOrders(fresh);
-            renderOrders();
-            renderStats();
-            toast('Order refunded', 'Order #' + id + ' is marked as refunded.', 'success');
-          }
-        },
+        { label: 'Decline order', primary: true, onClick: () => setOrderStatus(id, 'cancelled') },
+        { label: 'Keep order', primary: false }
+      ]
+    });
+  }
+
+  function refundOrder(email, id) {
+    const row = flattenOrders().find((x) => x.order.id === id);
+    const total = row ? formatPKR(row.order.total) : '';
+    showMessage({
+      tone: 'info',
+      icon: ICON.bag,
+      title: 'Refund order #' + id + '?',
+      text: 'The order of ' + total + ' will be marked as refunded on the buyer profile and removed from your sales total.',
+      actions: [
+        { label: 'Refund order', primary: true, onClick: () => setOrderStatus(id, 'refunded') },
         { label: 'Keep order', primary: false }
       ]
     });
@@ -676,8 +637,8 @@
   function renderBuyers() {
     const el = $('#sellerBuyers');
     if (!el) return;
-    const users = loadUsers();
-    const buyerTotal = users.filter((u) => (u.role === 'seller' ? 'seller' : 'buyer') === 'buyer').length;
+    const users = state.buyers;
+    const buyerTotal = users.filter((u) => u.role === 'buyer').length;
     setText('#buyerCount', String(buyerTotal));
     if (!users.length) {
       el.innerHTML = '<div class="seller-empty"><span class="seller-empty-icon" aria-hidden="true">' + ICON.users + '</span><div><strong>No accounts yet</strong><p>Buyer accounts appear here after someone creates an account in the store.</p></div></div>';
@@ -711,7 +672,7 @@
   }
 
   function suspendBuyer(email) {
-    const u = findUser(email);
+    const u = state.buyers.find((x) => x.email === email);
     if (!u || u.role === 'seller' || (state.user && state.user.email === email)) return;
     showMessage({
       tone: 'info',
@@ -720,15 +681,12 @@
       text: u.name + ' (' + u.email + ') will not be able to sign in. Their orders stay on record, and you can reactivate the account at any time.',
       actions: [
         {
-          label: 'Suspend account', primary: true, onClick: () => {
-            const users = loadUsers();
-            const idx = users.findIndex((x) => x.email === email);
-            if (idx < 0) return;
-            users[idx] = Object.assign({}, users[idx], { status: 'suspended' });
-            saveUsers(users);
-            renderStats();
-            renderBuyers();
-            toast('Buyer suspended', u.name + ' cannot sign in now.', 'success');
+          label: 'Suspend account', primary: true, onClick: async () => {
+            try {
+              await api.post('/api/seller/buyers/' + encodeURIComponent(email) + '/suspend');
+              await loadOverview();
+              toast('Buyer suspended', u.name + ' cannot sign in now.', 'success');
+            } catch (err) { toast('Could not suspend', err.message || 'Try again.', 'info'); }
           }
         },
         { label: 'Cancel', primary: false }
@@ -736,15 +694,14 @@
     });
   }
 
-  function reactivateBuyer(email) {
-    const users = loadUsers();
-    const idx = users.findIndex((x) => x.email === email);
-    if (idx < 0) return;
-    users[idx] = Object.assign({}, users[idx], { status: 'active' });
-    saveUsers(users);
-    renderStats();
-    renderBuyers();
-    toast('Buyer reactivated', users[idx].name + ' can sign in again.', 'success');
+  async function reactivateBuyer(email) {
+    try {
+      await api.post('/api/seller/buyers/' + encodeURIComponent(email) + '/reactivate');
+      await loadOverview();
+      toast('Buyer reactivated', 'The account can sign in again.', 'success');
+    } catch (err) {
+      toast('Could not reactivate', err.message || 'Try again.', 'info');
+    }
   }
 
   /* ---------- Header menu ---------- */
@@ -760,26 +717,13 @@
     const target = event.target;
     if (!(target instanceof Element)) return;
 
-    const linkEl = target.closest('a[href]');
-    if (linkEl && state.user && linkEl.target !== '_blank' && !linkEl.hasAttribute('download')) {
-      const rawHref = linkEl.getAttribute('href') || '';
-      if (/^(index|profile)\.html([?#]|$)/.test(rawHref)) {
-        const payload = outgoingBridge();
-        if (payload) linkEl.setAttribute('href', bridgeHref(rawHref, payload));
-      }
-    }
-
     if (target.closest('#becomeSellerBtn')) {
       if (!state.user) return;
-      const users = loadUsers();
-      const idx = users.findIndex((u) => u.email === state.user.email);
-      if (idx < 0) return;
-      users[idx] = Object.assign({}, users[idx], { role: 'seller', status: 'active' });
-      saveUsers(users);
-      refreshSession();
-      renderAll();
-      toast('Seller account ready', 'Your account can now upload products and manage buyers.', 'success');
-      if (listingPanel) listingPanel.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+      api.post('/api/me/become-seller').then(async () => {
+        await loadOverview();
+        toast('Seller account ready', 'Your account can now upload products and manage buyers.', 'success');
+        if (listingPanel) listingPanel.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+      }).catch((err) => toast('Could not become a seller', err.message || 'Try again.', 'info'));
       return;
     }
 
@@ -788,7 +732,7 @@
 
     const editBtn = target.closest('[data-edit-listing]');
     if (editBtn) {
-      const item = loadListings().find((l) => l.id === editBtn.getAttribute('data-edit-listing'));
+      const item = state.listings.find((l) => l.id === editBtn.getAttribute('data-edit-listing'));
       if (item) openEditor(item);
       return;
     }
@@ -801,6 +745,12 @@
 
     const deleteBtn = target.closest('[data-delete-listing]');
     if (deleteBtn) { deleteListing(deleteBtn.getAttribute('data-delete-listing')); return; }
+
+    const verifyBtn = target.closest('[data-verify-order]');
+    if (verifyBtn) { verifyOrder(verifyBtn.getAttribute('data-verify-order')); return; }
+
+    const declineBtn = target.closest('[data-decline-order]');
+    if (declineBtn) { declineOrder(declineBtn.getAttribute('data-decline-order')); return; }
 
     const refundBtn = target.closest('[data-refund-order]');
     if (refundBtn) { refundOrder(refundBtn.getAttribute('data-order-email'), refundBtn.getAttribute('data-refund-order')); return; }
@@ -889,7 +839,7 @@
         fileInput.value = '';
         return;
       }
-      state.editor.file = { name: file.name, size: file.size, type: file.type || ext };
+      state.editor.file = { name: file.name, size: file.size, type: file.type || ext, raw: file };
       renderFilePreview();
       toast('File attached', file.name + ' is ready for this listing.', 'success');
     });
@@ -914,24 +864,12 @@
   });
   window.addEventListener('resize', () => { if (window.innerWidth > 960) closeMobileNav(); });
 
-  window.addEventListener('storage', (event) => {
-    if (!event || [USERS_KEY, SESSION_KEY, LAST_USER_KEY, ORDERS_KEY, PRODUCTS_KEY].indexOf(event.key) < 0) return;
-    refreshSession();
-    state.listings = loadListings();
-    renderAll();
-  });
-  window.addEventListener('pageshow', (event) => {
-    if (!event.persisted) return;
-    refreshSession();
-    state.listings = loadListings();
-    renderAll();
-  });
+  window.addEventListener('pageshow', (event) => { if (event.persisted) loadOverview(); });
 
   function renderAll() {
     renderAccount();
     renderGate();
     if (state.user && state.user.role === 'seller') {
-      state.listings = loadListings();
       renderStats();
       renderListings();
       renderOrders();
@@ -942,7 +880,5 @@
   }
 
   /* ---------- Start ---------- */
-  refreshSession();
-  state.listings = loadListings();
-  renderAll();
+  loadOverview();
 })();

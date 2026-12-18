@@ -26,6 +26,7 @@
 
       <nav class="main-nav" aria-label="Primary">
         <a href="index.html#shop">Shop all</a>
+        <a href="sale.html">Sale page</a>
         <a href="index.html#bundles">Bundles</a>
         <a href="index.html#why-us">Why us</a>
         <a href="index.html#reviews">Reviews</a>
@@ -70,6 +71,7 @@
 
     <nav class="mobile-nav" id="mobileNav" aria-label="Mobile" hidden>
       <a href="index.html#shop">Shop all</a>
+      <a href="sale.html">Sale page</a>
       <a href="index.html#bundles">Bundles</a>
       <a href="index.html#why-us">Why us</a>
       <a href="index.html#reviews">Reviews</a>
@@ -93,8 +95,8 @@
           <span class="profile-guest-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.8" /><path d="M4.6 20c1.2-3.5 3.9-5.4 7.4-5.4s6.2 1.9 7.4 5.4" /></svg>
           </span>
-          <h2>No signed in account in this browser</h2>
-          <p>Open the store in this same browser and sign in. Your profile details, orders, payment methods and saved items will then show on this page.</p>
+          <h2>You are not signed in</h2>
+          <p>Sign in with your Pak Digi Empire account. Your profile details, orders, payment methods and saved items will then show on this page.</p>
           <div class="profile-guest-actions">
             <a class="btn btn-primary btn-lg" href="index.html?auth=signin">Sign in</a>
             <a class="btn btn-ghost btn-lg" href="index.html?auth=signup">Create account</a>
@@ -248,6 +250,18 @@
                     <span class="field-error" id="editXError" hidden></span>
                   </div>
                 </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="editPhone">Phone <em>(optional)</em></label>
+                    <input id="editPhone" name="phone" type="tel" inputmode="tel" placeholder="03XX XXXXXXX" autocomplete="tel" />
+                    <span class="field-error" id="editPhoneError" hidden></span>
+                  </div>
+                  <div class="field">
+                    <label for="editCity">City <em>(optional)</em></label>
+                    <input id="editCity" name="city" type="text" placeholder="Lahore" autocomplete="address-level2" />
+                    <span class="field-error" id="editCityError" hidden></span>
+                  </div>
+                </div>
                 <div class="profile-edit-actions">
                   <button class="btn btn-primary" type="submit">Save changes</button>
                   <button class="btn btn-ghost" type="button" id="profileEditCancel">Cancel</button>
@@ -380,7 +394,7 @@
                 <div class="security-row">
                   <div class="security-row-main">
                     <strong>Two step verification</strong>
-                    <p>Ask for your 6 digit PIN when you sign in from a new device.</p>
+                    <p>Ask for a code from your authenticator app when you sign in.</p>
                   </div>
                   <label class="switch">
                     <input type="checkbox" id="twoStepToggle" aria-label="Two step verification" />
@@ -388,23 +402,48 @@
                   </label>
                 </div>
 
-                <form class="password-form pin-form" id="pinForm" novalidate hidden>
-                  <p class="pin-form-lead">Create a 6 digit PIN. Keep it safe: it stays on this device and cannot be recovered.</p>
+                <div class="security-setup" id="twoStepSetup" hidden>
+                  <p class="pin-form-lead">Add this key in your authenticator app (Google Authenticator, Authy, Microsoft Authenticator or 1Password). Then enter the 6 digit code the app shows.</p>
+                  <div class="secret-box"><span>Setup key</span><strong id="twoStepSecret"></strong><button class="text-btn" type="button" data-copy-secret>Copy key</button></div>
+                  <p class="field-hint">On this device you can also <a id="twoStepLink" href="#" target="_blank" rel="noopener">open the setup link</a> to add the account to your app.</p>
+                  <form id="twoStepEnableForm" novalidate>
+                    <div class="field">
+                      <label for="twoStepCode">Code from your app</label>
+                      <input id="twoStepCode" type="text" inputmode="numeric" maxlength="6" placeholder="6 digit code" autocomplete="one-time-code" />
+                      <span class="field-error" id="twoStepCodeError" hidden></span>
+                    </div>
+                    <div class="profile-edit-actions">
+                      <button class="btn btn-primary" type="submit">Turn on two step</button>
+                      <button class="btn btn-ghost" type="button" id="twoStepCancel">Cancel</button>
+                    </div>
+                  </form>
+                </div>
+
+                <div class="security-setup" id="twoStepBackup" hidden>
+                  <p class="pin-form-lead"><strong>Save your backup codes.</strong> Each code works once if you cannot open your authenticator app. They show only now.</p>
+                  <ul class="backup-codes" id="twoStepBackupList"></ul>
+                  <div class="profile-edit-actions">
+                    <button class="btn btn-primary" type="button" data-backup-done>Done</button>
+                  </div>
+                </div>
+
+                <form class="password-form pin-form" id="twoStepDisableForm" novalidate hidden>
+                  <p class="pin-form-lead">Turn off two step verification. Enter your password and a code from your authenticator app, or a backup code.</p>
                   <div class="field-row">
                     <div class="field">
-                      <label for="pinNew">New PIN</label>
-                      <input id="pinNew" type="password" inputmode="numeric" maxlength="6" placeholder="6 digits" autocomplete="off" />
-                      <span class="field-error" id="pinNewError" hidden></span>
+                      <label for="disablePassword">Password</label>
+                      <input id="disablePassword" type="password" autocomplete="current-password" placeholder="Your password" />
+                      <span class="field-error" id="disablePasswordError" hidden></span>
                     </div>
                     <div class="field">
-                      <label for="pinConfirm">Confirm PIN</label>
-                      <input id="pinConfirm" type="password" inputmode="numeric" maxlength="6" placeholder="6 digits" autocomplete="off" />
-                      <span class="field-error" id="pinConfirmError" hidden></span>
+                      <label for="disableCode">Code</label>
+                      <input id="disableCode" type="text" inputmode="numeric" maxlength="12" placeholder="6 digit code or backup code" autocomplete="one-time-code" />
+                      <span class="field-error" id="disableCodeError" hidden></span>
                     </div>
                   </div>
                   <div class="profile-edit-actions">
-                    <button class="btn btn-primary" type="submit">Save PIN</button>
-                    <button class="btn btn-ghost" type="button" id="pinFormCancel">Cancel</button>
+                    <button class="btn btn-primary" type="submit">Turn off two step</button>
+                    <button class="btn btn-ghost" type="button" id="twoStepDisableCancel">Cancel</button>
                   </div>
                 </form>
 
@@ -468,6 +507,7 @@
 
         <div class="footer-col">
           <h3>Explore</h3>
+          <a href="sale.html">Sale page</a>
           <a href="profile.html">Your profile</a>
           <a href="seller.html">Seller studio</a>
           <a href="index.html#why-us">Why Pak Digi Empire</a>
@@ -529,6 +569,7 @@
 
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
 
+  <script src="api.js"></script>
   <script src="profile.js"></script>
 </body>
 </html>

@@ -25,6 +25,7 @@
 
       <nav class="main-nav" aria-label="Primary">
         <a href="#shop">Shop all</a>
+        <a href="sale.html">Sale page</a>
         <a href="#bundles">Bundles</a>
         <a href="#why-us">Why us</a>
         <a href="#reviews">Reviews</a>
@@ -70,6 +71,7 @@
 
     <nav class="mobile-nav" id="mobileNav" aria-label="Mobile" hidden>
       <a href="#shop">Shop all</a>
+      <a href="sale.html">Sale page</a>
       <a href="#bundles">Bundles</a>
       <a href="#why-us">Why us</a>
       <a href="#reviews">Reviews</a>
@@ -460,7 +462,7 @@
           <li><span class="list-check" aria-hidden="true">✓</span> Keep your cart and wishlist close</li>
           <li><span class="list-check" aria-hidden="true">✓</span> Track every order in one view</li>
         </ul>
-        <p class="auth-aside-note">Your details stay private in this browser.</p>
+        <p class="auth-aside-note">Your details are kept private on the site server.</p>
       </aside>
       <div class="auth-main">
         <div class="auth-tabs" role="tablist" aria-label="Account options">
@@ -489,10 +491,18 @@
         </form>
 
         <form class="auth-form" id="signupForm" role="tabpanel" aria-labelledby="signupTab" novalidate hidden>
-          <div class="field">
-            <label for="signupName">Full name</label>
-            <input id="signupName" name="name" type="text" placeholder="Your name" autocomplete="name" />
-            <span class="field-error" id="signupNameError" hidden></span>
+          <p class="auth-group-label">Required details</p>
+          <div class="field-row">
+            <div class="field">
+              <label for="signupName">Full name</label>
+              <input id="signupName" name="name" type="text" placeholder="Your name" autocomplete="name" />
+              <span class="field-error" id="signupNameError" hidden></span>
+            </div>
+            <div class="field">
+              <label for="signupUsername">Username</label>
+              <input id="signupUsername" name="username" type="text" placeholder="yourname" autocomplete="username" spellcheck="false" maxlength="20" />
+              <span class="field-error" id="signupUsernameError" hidden></span>
+            </div>
           </div>
           <div class="field">
             <label for="signupEmail">Email address</label>
@@ -516,18 +526,42 @@
             <span class="field-error" id="signupConfirmError" hidden></span>
           </div>
           <p class="field-hint">Use 8 or more characters with at least one letter and one number.</p>
+
+          <p class="auth-group-label">Optional details</p>
+          <div class="field-row">
+            <div class="field">
+              <label for="signupPhone">Phone <em>(optional)</em></label>
+              <input id="signupPhone" name="phone" type="tel" inputmode="tel" placeholder="03XX XXXXXXX" autocomplete="tel" />
+              <span class="field-error" id="signupPhoneError" hidden></span>
+            </div>
+            <div class="field">
+              <label for="signupCity">City <em>(optional)</em></label>
+              <input id="signupCity" name="city" type="text" placeholder="Lahore" autocomplete="address-level2" />
+              <span class="field-error" id="signupCityError" hidden></span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="signupBio">Short bio <em>(optional)</em></label>
+            <textarea id="signupBio" name="bio" rows="2" maxlength="180" placeholder="A few words about you and what you build."></textarea>
+            <span class="field-error" id="signupBioError" hidden></span>
+          </div>
+
+          <label class="auth-terms">
+            <input id="signupTerms" name="terms" type="checkbox" />
+            <span>I agree to the terms of use and the privacy policy.</span>
+          </label>
+          <span class="field-error auth-terms-error" id="signupTermsError" hidden></span>
+
           <button class="btn btn-primary btn-lg btn-block auth-submit" type="submit">Create account</button>
           <p class="auth-foot">Already have an account? <button type="button" data-auth-tab="signin">Sign in</button></p>
         </form>
 
-        <form class="auth-form" id="authPinForm" role="tabpanel" hidden novalidate>
+        <form class="auth-form" id="authTwoFactorForm" role="tabpanel" hidden novalidate>
           <div class="field">
-            <label for="authPin">Security PIN</label>
-            <div class="password-wrap">
-              <input id="authPin" name="pin" type="password" inputmode="numeric" maxlength="6" placeholder="6 digit PIN" autocomplete="one-time-code" />
-              <button class="password-toggle" type="button" data-toggle-password="authPin" aria-label="Show PIN">Show</button>
-            </div>
-            <span class="field-error" id="authPinError" hidden></span>
+            <label for="authTwoFactor">Authentication code</label>
+            <input id="authTwoFactor" name="code" type="text" inputmode="numeric" maxlength="12" placeholder="6 digit code" autocomplete="one-time-code" />
+            <p class="field-hint">Enter the 6 digit code from your authenticator app. You can also enter a backup code.</p>
+            <span class="field-error" id="authTwoFactorError" hidden></span>
           </div>
           <button class="btn btn-primary btn-lg btn-block auth-submit" type="submit">Verify and sign in</button>
           <p class="auth-foot"><button type="button" data-auth-pin-cancel>Use a different account</button></p>
@@ -567,6 +601,7 @@
 
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
 
+  <script src="api.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,425 @@
+[
+  {
+    "id": "digital-empire-os",
+    "code": "OS",
+    "title": "Digital Empire OS",
+    "category": "Templates",
+    "cover": "notion",
+    "theme": "violet",
+    "price": 4999,
+    "oldPrice": 7500,
+    "rating": 4.9,
+    "reviews": 412,
+    "badge": "Bestseller",
+    "badgeClass": "bestseller",
+    "featured": 1,
+    "date": 4,
+    "tagline": "Plan, create and sell from one calm Notion dashboard.",
+    "description": "A complete Notion workspace for your online business. Track products, content, orders and income in one place, and always know what to do next.",
+    "includes": [
+      "Dashboard, products, content and finance boards",
+      "Order and enquiry tracker",
+      "Weekly and monthly review templates",
+      "Setup video and quick start guide"
+    ],
+    "highlights": [
+      "Plug and play",
+      "4 connected boards",
+      "Video walkthrough"
+    ],
+    "audience": "creators and small teams",
+    "format": "Notion template",
+    "tools": "Notion (free plan works)",
+    "commercialExtra": 1500
+  },
+  {
+    "id": "social-media-launch-kit",
+    "code": "SK",
+    "title": "Social Media Launch Kit",
+    "category": "Templates",
+    "cover": "social",
+    "theme": "blush",
+    "price": 2499,
+    "oldPrice": 3999,
+    "rating": 4.8,
+    "reviews": 286,
+    "badge": "New",
+    "badgeClass": "new",
+    "featured": 2,
+    "date": 10,
+    "tagline": "90 editable Canva posts, stories and hooks for your next launch.",
+    "description": "Stop staring at a blank canvas. This kit gives you a full launch campaign: announcement posts, behind the scenes stories, testimonials and sales day frames, all in your brand colours.",
+    "includes": [
+      "90 editable Canva templates",
+      "Posts, stories and carousel covers",
+      "60 hooked headlines and captions",
+      "Launch day checklist"
+    ],
+    "highlights": [
+      "90 templates",
+      "Editable in Canva",
+      "Launch checklist"
+    ],
+    "audience": "new brands and solo founders",
+    "format": "90 Canva templates",
+    "tools": "Canva (free or Pro)",
+    "commercialExtra": 1000,
+    "art": {
+      "headline": "Launch loud.<br>Post often.",
+      "stat": "90",
+      "statLabel": "editable templates",
+      "quote": "Hooks, captions and story frames that sound like you."
+    }
+  },
+  {
+    "id": "digital-playbook",
+    "code": "PB",
+    "title": "The Digital Seller’s Playbook",
+    "category": "Ebooks",
+    "cover": "ebook",
+    "theme": "ink",
+    "price": 1499,
+    "oldPrice": 2200,
+    "rating": 4.9,
+    "reviews": 531,
+    "badge": "Bestseller",
+    "badgeClass": "bestseller",
+    "featured": 3,
+    "date": 2,
+    "tagline": "Go from first idea to first online sale in seven simple steps.",
+    "description": "A plain language guide to picking a product, pricing it fairly and finding your first buyers. No jargon, no hype: just the steps that work.",
+    "includes": [
+      "96 page PDF ebook",
+      "7 step launch workbook",
+      "Pricing and offer worksheets",
+      "30 day action checklist"
+    ],
+    "highlights": [
+      "7 clear steps",
+      "Real examples",
+      "Action checklist"
+    ],
+    "audience": "first time digital sellers",
+    "format": "PDF ebook + workbook",
+    "tools": "any PDF reader",
+    "commercialExtra": 500,
+    "art": {
+      "kicker": "The 7-step guide",
+      "titleHtml": "SELL<br>DIGITAL",
+      "subtitle": "From first idea to first sale."
+    }
+  },
+  {
+    "id": "brand-design-bootcamp",
+    "code": "BD",
+    "title": "Brand Design Bootcamp",
+    "category": "Courses",
+    "cover": "course",
+    "theme": "lavender",
+    "price": 8999,
+    "oldPrice": 12500,
+    "rating": 4.9,
+    "reviews": 194,
+    "badge": "Top rated",
+    "badgeClass": "top",
+    "featured": 4,
+    "date": 3,
+    "tagline": "Build a brand that looks premium from day one without a design degree.",
+    "description": "A focused video course that walks you through strategy, colour, type and layout. By the end you will have a complete brand kit you can reuse on every post, page and pitch.",
+    "includes": [
+      "8 video modules (4.5 hours)",
+      "Brand strategy workbook",
+      "Logo and colour exercises",
+      "Canva brand kit walkthrough"
+    ],
+    "highlights": [
+      "8 modules",
+      "4.5 hours",
+      "Lifetime access"
+    ],
+    "audience": "new designers and founders",
+    "format": "Video course + workbook",
+    "tools": "any browser and Canva",
+    "commercialExtra": 3000
+  },
+  {
+    "id": "pitch-deck-pack",
+    "code": "PD",
+    "title": "Pitch Deck Template Pack",
+    "category": "Templates",
+    "cover": "pitch",
+    "theme": "ink",
+    "price": 3299,
+    "oldPrice": 0,
+    "rating": 4.7,
+    "reviews": 128,
+    "badge": "",
+    "badgeClass": "",
+    "featured": 5,
+    "date": 5,
+    "tagline": "30 investor ready slides that turn a big idea into a clear story.",
+    "description": "A clean, confident deck structure for founders and agencies. Swap in your numbers and words, and walk into the room ready.",
+    "includes": [
+      "30 editable slides",
+      "PowerPoint and Google Slides files",
+      "Story flow guide",
+      "Chart and icon library"
+    ],
+    "highlights": [
+      "30 slides",
+      "Two formats",
+      "Editable charts"
+    ],
+    "audience": "startups and agencies",
+    "format": "30 slides · PPT + Slides",
+    "tools": "PowerPoint or Google Slides",
+    "commercialExtra": 1500,
+    "art": {
+      "kicker": "Investor ready",
+      "headline": "The deck that opens doors.",
+      "count": 30
+    }
+  },
+  {
+    "id": "freelance-five-figures",
+    "code": "FF",
+    "title": "Freelance to Five Figures",
+    "category": "Ebooks",
+    "cover": "ebook",
+    "theme": "blush",
+    "price": 1999,
+    "oldPrice": 0,
+    "rating": 4.8,
+    "reviews": 203,
+    "badge": "New",
+    "badgeClass": "new",
+    "featured": 6,
+    "date": 8,
+    "tagline": "Find better clients, price your work with confidence and grow on your terms.",
+    "description": "A practical field guide for freelancers who are tired of guessing their rates. Learn how to package your skills, start better conversations and say no to low budget work.",
+    "includes": [
+      "120 page PDF ebook",
+      "Client outreach scripts",
+      "Proposal and pricing templates",
+      "Rate setting calculator sheet"
+    ],
+    "highlights": [
+      "120 pages",
+      "Outreach scripts",
+      "Pricing sheets"
+    ],
+    "audience": "freelancers ready to raise their rates",
+    "format": "PDF ebook + templates",
+    "tools": "any PDF reader and Google Sheets",
+    "commercialExtra": 800,
+    "art": {
+      "kicker": "Field guide",
+      "titleHtml": "FREELANCE<br>TO FIVE<br>FIGURES",
+      "subtitle": "Find clients. Price your work. Grow."
+    }
+  },
+  {
+    "id": "creator-finance-tracker",
+    "code": "FT",
+    "title": "Creator Finance Tracker",
+    "category": "Tools",
+    "cover": "sheet",
+    "theme": "cloud",
+    "price": 1299,
+    "oldPrice": 1800,
+    "rating": 4.8,
+    "reviews": 342,
+    "badge": "",
+    "badgeClass": "",
+    "featured": 7,
+    "date": 2,
+    "tagline": "See your income, costs and savings in one tidy dashboard.",
+    "description": "A simple spreadsheet that does the maths for you. Log each sale and expense, and watch your monthly totals, profit and savings goal update automatically.",
+    "includes": [
+      "Google Sheets dashboard",
+      "Excel version included",
+      "Income and expense log",
+      "Monthly summary charts"
+    ],
+    "highlights": [
+      "Auto totals",
+      "Charts included",
+      "Two file formats"
+    ],
+    "audience": "creators and side hustlers",
+    "format": "Google Sheets + Excel",
+    "tools": "Google Sheets or Excel",
+    "commercialExtra": 500
+  },
+  {
+    "id": "instagram-growth-blueprint",
+    "code": "IG",
+    "title": "Instagram Growth Blueprint",
+    "category": "Ebooks",
+    "cover": "phone",
+    "theme": "blush",
+    "price": 1799,
+    "oldPrice": 0,
+    "rating": 4.7,
+    "reviews": 247,
+    "badge": "",
+    "badgeClass": "",
+    "featured": 8,
+    "date": 4,
+    "tagline": "Turn views into followers, and followers into paying customers.",
+    "description": "A calm, realistic guide to growing an account people care about. Learn what to post, when to post it and how to guide followers from a like to a purchase.",
+    "includes": [
+      "72-page growth guide",
+      "30-day content plan",
+      "Reel hook swipe file",
+      "Profile audit checklist"
+    ],
+    "highlights": [
+      "30-day plan",
+      "Hook swipe file",
+      "Profile audit"
+    ],
+    "audience": "creators and small brands",
+    "format": "PDF guide + checklist",
+    "tools": "any PDF reader and Instagram",
+    "commercialExtra": 600
+  },
+  {
+    "id": "email-swipe-file",
+    "code": "EM",
+    "title": "Email Marketing Swipe File",
+    "category": "Tools",
+    "cover": "inbox",
+    "theme": "blush",
+    "price": 1499,
+    "oldPrice": 0,
+    "rating": 4.6,
+    "reviews": 96,
+    "badge": "",
+    "badgeClass": "",
+    "featured": 9,
+    "date": 7,
+    "tagline": "50 plug and play emails for launches, carts and warm follow ups.",
+    "description": "Copy, adapt and send. This swipe file gives you emails that are ready to send for welcome sequences, product launches, abandoned carts and quiet weeks.",
+    "includes": [
+      "50 email templates",
+      "Launch and cart sequences",
+      "Subject line bank",
+      "Google Docs and Notion copies"
+    ],
+    "highlights": [
+      "50 emails",
+      "Ready to copy",
+      "4 sequences"
+    ],
+    "audience": "store owners and course creators",
+    "format": "50 email templates",
+    "tools": "Google Docs, Notion or any email tool",
+    "commercialExtra": 800
+  },
+  {
+    "id": "content-calendar-2027",
+    "code": "CC",
+    "title": "Content Calendar 2027",
+    "category": "Tools",
+    "cover": "calendar",
+    "theme": "lavender",
+    "price": 999,
+    "oldPrice": 0,
+    "rating": 4.7,
+    "reviews": 74,
+    "badge": "New",
+    "badgeClass": "new",
+    "featured": 10,
+    "date": 11,
+    "tagline": "Plan a full year of content in one afternoon.",
+    "description": "A dated 2027 calendar with space for every channel, campaign and holiday. Pick from 120 post ideas and map your next twelve months in minutes.",
+    "includes": [
+      "12 month 2027 content calendar",
+      "Notion and Google Sheets versions",
+      "120 post ideas",
+      "Colour coded campaign key"
+    ],
+    "highlights": [
+      "120 ideas",
+      "Notion + Sheets",
+      "2027 dated"
+    ],
+    "audience": "creators who like to plan ahead",
+    "format": "Notion + Google Sheets",
+    "tools": "Notion or Google Sheets",
+    "commercialExtra": 500
+  },
+  {
+    "id": "digital-empire-bundle",
+    "code": "DE",
+    "title": "The Complete Digital Empire Bundle",
+    "category": "Bundles",
+    "cover": "bundle",
+    "theme": "violet",
+    "price": 14999,
+    "oldPrice": 28890,
+    "rating": 5,
+    "reviews": 168,
+    "badge": "Best value",
+    "badgeClass": "value",
+    "featured": 11,
+    "date": 12,
+    "licenseIncluded": true,
+    "tagline": "Every product in the shop. One download. One simple price.",
+    "description": "The complete toolkit for launching and growing an online business. You get all 10 individual products, a commercial use license and free updates for 12 months.",
+    "includes": [
+      "All 10 individual products in the shop",
+      "Commercial use license included",
+      "Free updates for 12 months",
+      "Save Rs 13,891 vs buying separately"
+    ],
+    "highlights": [
+      "10 products",
+      "Commercial license",
+      "12 months of updates"
+    ],
+    "audience": "serious builders and small teams",
+    "format": "Everything in the shop",
+    "tools": "Canva, Notion, Google Sheets & more",
+    "art": {
+      "count": 10
+    }
+  },
+  {
+    "id": "side-hustle-starter-bundle",
+    "code": "SH",
+    "title": "Side Hustle Starter Bundle",
+    "category": "Bundles",
+    "cover": "bundle",
+    "theme": "ink",
+    "price": 4999,
+    "oldPrice": 6296,
+    "rating": 4.9,
+    "reviews": 219,
+    "badge": "",
+    "badgeClass": "",
+    "featured": 12,
+    "date": 6,
+    "licenseIncluded": true,
+    "tagline": "Four essentials to launch your first digital product this month.",
+    "description": "The simplest way to start. Get the Playbook, Launch Kit, Finance Tracker and 2027 Content Calendar together, with a commercial use license included.",
+    "includes": [
+      "The Digital Seller’s Playbook",
+      "Social Media Launch Kit",
+      "Creator Finance Tracker",
+      "Content Calendar 2027 + commercial license"
+    ],
+    "highlights": [
+      "4 products",
+      "Commercial license",
+      "Save Rs 1,297"
+    ],
+    "audience": "first time digital sellers",
+    "format": "4 products in one download",
+    "tools": "Canva, Notion, Google Sheets & PDF",
+    "art": {
+      "count": 4
+    }
+  }
+]

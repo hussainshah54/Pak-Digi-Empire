@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sale page: Pak Digi Empire</title>
+  <meta name="description" content="The full sale page of Pak Digi Empire. Browse every product from the shop and from our sellers, filter by category and buy in PKR." />
+  <meta name="theme-color" content="#D3202F" />
+  <link rel="icon" href="Logo.jpeg" type="image/jpeg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body class="sale-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="Pak Digi Empire home">
+        <span class="brand-logo" aria-hidden="true"><img src="Logo.jpeg" alt="" /></span>
+        <span class="brand-text"><span>Pak Digi</span><strong>Empire</strong></span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary">
+        <a href="index.html#shop">Shop all</a>
+        <a href="sale.html" aria-current="page">Sale page</a>
+        <a href="index.html#bundles">Bundles</a>
+        <a href="index.html#why-us">Why us</a>
+        <a href="index.html#reviews">Reviews</a>
+        <a href="index.html#faq">FAQ</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="account-btn" id="accountBtn" href="profile.html" aria-label="Sign in or create an account">
+          <span class="account-avatar" id="accountAvatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.8" /><path d="M4.6 20c1.2-3.5 3.9-5.4 7.4-5.4s6.2 1.9 7.4 5.4" /></svg>
+          </span>
+          <span class="account-label" id="accountLabel">Sign in</span>
+        </a>
+        <button class="icon-btn" id="searchToggle" type="button" aria-label="Search products" aria-expanded="false" aria-controls="searchPanel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5 21 21" /></svg>
+        </button>
+        <button class="icon-btn" id="wishlistToggle" type="button" aria-label="Open wishlist">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></svg>
+          <span class="count-badge" id="wishlistCount" hidden>0</span>
+        </button>
+        <button class="icon-btn cart-trigger" id="cartToggle" type="button" aria-label="Open cart">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8h13l1.1 12.2a1 1 0 0 1-1 1.1H5.4a1 1 0 0 1-1-1.1L5.5 8Z" /><path d="M9 8V6.2a3 3 0 0 1 6 0V8" /></svg>
+          <span class="count-badge count-badge-dark" id="cartCount" hidden>0</span>
+        </button>
+        <button class="icon-btn menu-btn" id="menuToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="search-panel" id="searchPanel" hidden>
+      <div class="container">
+        <form class="search-form" id="searchForm" role="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5 21 21" /></svg>
+          <label class="sr-only" for="searchInput">Search products</label>
+          <input id="searchInput" name="q" type="search" placeholder="Search templates, courses, tools…" autocomplete="off" />
+          <button class="search-clear" id="searchClear" type="button" hidden>Clear</button>
+          <button class="btn btn-primary btn-small" type="submit">Search</button>
+        </form>
+        <p class="search-hint">Try “Notion”, “Canva”, “finance” or “bundle”. Results update in the shop below.</p>
+      </div>
+    </div>
+
+    <nav class="mobile-nav" id="mobileNav" aria-label="Mobile" hidden>
+      <a href="index.html#shop">Shop all</a>
+      <a href="sale.html" aria-current="page">Sale page</a>
+      <a href="index.html#bundles">Bundles</a>
+      <a href="index.html#why-us">Why us</a>
+      <a href="index.html#reviews">Reviews</a>
+      <a href="index.html#faq">FAQ</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- Sale page intro -->
+    <section class="sale-head" aria-labelledby="saleTitle">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="container sale-head-inner">
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> The full sale page</p>
+        <h1 id="saleTitle">Every product. <span class="hl">One clear page.</span></h1>
+        <p class="hero-lead">Browse the whole shop in one place. Filter by category, search by name and add products to your bag. Products uploaded by sellers show here for every account.</p>
+        <div class="sale-head-actions">
+          <a class="btn btn-primary btn-lg" href="#shop">
+            Browse products
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </a>
+          <a class="btn btn-ghost btn-lg" href="seller.html">Start selling</a>
+        </div>
+        <ul class="sale-head-points">
+          <li><span class="list-check" aria-hidden="true">✓</span> All shop and seller products</li>
+          <li><span class="list-check" aria-hidden="true">✓</span> Filter, search and sort</li>
+          <li><span class="list-check" aria-hidden="true">✓</span> Secure checkout in PKR</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Full catalog -->
+    <section class="section shop sale-shop" id="shop" aria-labelledby="shopTitle">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> All products</p>
+            <h2 id="shopTitle">Items on sale.</h2>
+          </div>
+          <p class="section-lead">Every item is digital. Sellers upload their own products, covers and files. All accounts see the same live catalog.</p>
+        </div>
+
+        <div class="shop-controls reveal">
+          <div class="filter-chips" id="filterChips" role="group" aria-label="Filter products by category"></div>
+          <div class="sort-wrap">
+            <label for="sortSelect">Sort by</label>
+            <div class="select-shell">
+              <select id="sortSelect">
+                <option value="featured">Featured</option>
+                <option value="price-asc">Price: low to high</option>
+                <option value="price-desc">Price: high to low</option>
+                <option value="rating">Top rated</option>
+                <option value="newest">Newest</option>
+              </select>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="shop-status reveal">
+          <p id="resultCount" role="status" aria-live="polite"></p>
+          <button class="text-link" id="clearFilters" type="button" hidden>Clear filters</button>
+        </div>
+
+        <div class="product-grid" id="productGrid"></div>
+
+        <div class="load-more-wrap" id="loadMoreWrap" hidden>
+          <button class="btn btn-outline btn-lg" id="loadMoreBtn" type="button">Show all products</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand brand-footer" href="index.html" aria-label="Pak Digi Empire home">
+            <span class="brand-logo" aria-hidden="true"><img src="Logo.jpeg" alt="" /></span>
+            <span class="brand-text"><span>Pak Digi</span><strong>Empire</strong></span>
+          </a>
+          <p>Digital products for people who build. Made with care in Pakistan, ready for the world.</p>
+          <div class="socials" aria-label="Social links">
+            <a href="index.html" aria-label="Instagram">IG</a>
+            <a href="index.html" aria-label="TikTok">TT</a>
+            <a href="index.html" aria-label="LinkedIn">in</a>
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h3>Shop</h3>
+          <button type="button" data-shop-category="Templates">Templates</button>
+          <button type="button" data-shop-category="Courses">Courses</button>
+          <button type="button" data-shop-category="Ebooks">Ebooks</button>
+          <button type="button" data-shop-category="Tools">Tools</button>
+          <button type="button" data-shop-category="Bundles">Bundles</button>
+        </div>
+
+        <div class="footer-col">
+          <h3>Explore</h3>
+          <a href="sale.html">Sale page</a>
+          <a href="profile.html">Your profile</a>
+          <a href="seller.html">Seller studio</a>
+          <a href="index.html#why-us">Why Pak Digi Empire</a>
+          <a href="index.html#reviews">Creator stories</a>
+          <a href="index.html#bundles">Complete bundle</a>
+          <a href="index.html#faq">FAQ</a>
+        </div>
+
+        <div class="footer-col">
+          <h3>Help</h3>
+          <a href="index.html#faq">Delivery &amp; files</a>
+          <a href="index.html#faq">License guide</a>
+          <a href="index.html#faq">Refund policy</a>
+          <a href="mailto:hello@pakdigiempire.pk">hello@pakdigiempire.pk</a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>© 2026 Pak Digi Empire. Built for builders.</p>
+        <p class="footer-note">Secure checkout. Digital delivery in seconds.</p>
+        <div class="pay-badges" aria-label="Accepted payment methods">
+          <span>Visa</span><span>Mastercard</span><span>JazzCash</span><span>EasyPaisa</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Cart drawer -->
+  <dialog class="drawer" id="cartDrawer" aria-labelledby="cartTitle">
+    <div class="drawer-inner">
+      <div class="drawer-head">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Your bag</p>
+          <h2 id="cartTitle">Cart <span class="title-count" id="cartTitleCount"></span></h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Close cart">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <div class="drawer-body" id="cartItems"></div>
+      <div class="drawer-summary" id="cartSummary">
+        <form class="promo-form" id="promoForm" novalidate>
+          <label class="sr-only" for="promoInput">Discount code</label>
+          <input id="promoInput" name="promo" type="text" placeholder="Discount code" autocomplete="off" spellcheck="false" />
+          <button class="btn btn-dark btn-small" type="submit">Apply</button>
+        </form>
+        <p class="form-note" id="promoMessage" role="status"></p>
+        <div id="cartTotals"></div>
+        <button class="btn btn-primary btn-block btn-lg" id="checkoutBtn" type="button">
+          Checkout securely
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </button>
+        <p class="secure-line">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></svg>
+          Instant delivery · 7 day support · Secure checkout
+        </p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Wishlist drawer -->
+  <dialog class="drawer" id="wishlistDrawer" aria-labelledby="wishlistTitle">
+    <div class="drawer-inner">
+      <div class="drawer-head">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Saved for later</p>
+          <h2 id="wishlistTitle">Wishlist <span class="title-count" id="wishlistTitleCount"></span></h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Close wishlist">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <div class="drawer-body" id="wishlistItems"></div>
+    </div>
+  </dialog>
+
+  <!-- Account access modal -->
+  <dialog class="modal auth-modal" id="authModal" aria-labelledby="authTitle">
+    <div class="auth-inner">
+      <button class="icon-btn auth-close" type="button" data-close-dialog aria-label="Close account window">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+      <aside class="auth-aside">
+        <div class="auth-aside-top">
+          <span class="brand-logo" aria-hidden="true"><img src="Logo.jpeg" alt="" /></span>
+          <p class="eyebrow eyebrow-light"><span class="eyebrow-dot" aria-hidden="true"></span> Pak Digi Empire account</p>
+          <h3>Your empire,<br />saved in one place.</h3>
+          <p class="auth-aside-lead">One simple account keeps your cart, wishlist, orders and payment methods together in one place.</p>
+        </div>
+        <ul class="auth-perks">
+          <li><span class="list-check" aria-hidden="true">✓</span> Check out faster with saved details</li>
+          <li><span class="list-check" aria-hidden="true">✓</span> Keep your cart and wishlist close</li>
+          <li><span class="list-check" aria-hidden="true">✓</span> Track every order in one view</li>
+        </ul>
+        <p class="auth-aside-note">Your details are kept private on the site server.</p>
+      </aside>
+      <div class="auth-main">
+        <div class="auth-tabs" role="tablist" aria-label="Account options">
+          <button class="auth-tab" type="button" role="tab" id="signinTab" data-auth-tab="signin" aria-selected="true" aria-controls="signinForm">Sign in</button>
+          <button class="auth-tab" type="button" role="tab" id="signupTab" data-auth-tab="signup" aria-selected="false" aria-controls="signupForm">Create account</button>
+        </div>
+        <h2 class="auth-title" id="authTitle">Welcome back</h2>
+        <p class="auth-sub" id="authSub">Sign in to see your saved items, orders and payment methods.</p>
+
+        <form class="auth-form" id="signinForm" role="tabpanel" aria-labelledby="signinTab" novalidate>
+          <div class="field">
+            <label for="signinEmail">Email address</label>
+            <input id="signinEmail" name="email" type="email" placeholder="you@example.com" autocomplete="email" />
+            <span class="field-error" id="signinEmailError" hidden></span>
+          </div>
+          <div class="field">
+            <label for="signinPassword">Password</label>
+            <div class="password-wrap">
+              <input id="signinPassword" name="password" type="password" placeholder="Your password" autocomplete="current-password" />
+              <button class="password-toggle" type="button" data-toggle-password="signinPassword" aria-label="Show password">Show</button>
+            </div>
+            <span class="field-error" id="signinPasswordError" hidden></span>
+          </div>
+          <button class="btn btn-primary btn-lg btn-block auth-submit" type="submit">Sign in</button>
+          <p class="auth-foot">New to Pak Digi Empire? <button type="button" data-auth-tab="signup">Create an account</button></p>
+        </form>
+
+        <form class="auth-form" id="signupForm" role="tabpanel" aria-labelledby="signupTab" novalidate hidden>
+          <p class="auth-group-label">Required details</p>
+          <div class="field-row">
+            <div class="field">
+              <label for="signupName">Full name</label>
+              <input id="signupName" name="name" type="text" placeholder="Your name" autocomplete="name" />
+              <span class="field-error" id="signupNameError" hidden></span>
+            </div>
+            <div class="field">
+              <label for="signupUsername">Username</label>
+              <input id="signupUsername" name="username" type="text" placeholder="yourname" autocomplete="username" spellcheck="false" maxlength="20" />
+              <span class="field-error" id="signupUsernameError" hidden></span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="signupEmail">Email address</label>
+            <input id="signupEmail" name="email" type="email" placeholder="you@example.com" autocomplete="email" />
+            <span class="field-error" id="signupEmailError" hidden></span>
+          </div>
+          <div class="field">
+            <label for="signupPassword">Password</label>
+            <div class="password-wrap">
+              <input id="signupPassword" name="password" type="password" placeholder="8 or more characters" autocomplete="new-password" />
+              <button class="password-toggle" type="button" data-toggle-password="signupPassword" aria-label="Show password">Show</button>
+            </div>
+            <span class="field-error" id="signupPasswordError" hidden></span>
+          </div>
+          <div class="field">
+            <label for="signupConfirm">Confirm password</label>
+            <div class="password-wrap">
+              <input id="signupConfirm" name="confirm" type="password" placeholder="Repeat your password" autocomplete="new-password" />
+              <button class="password-toggle" type="button" data-toggle-password="signupConfirm" aria-label="Show password">Show</button>
+            </div>
+            <span class="field-error" id="signupConfirmError" hidden></span>
+          </div>
+          <p class="field-hint">Use 8 or more characters with at least one letter and one number.</p>
+
+          <p class="auth-group-label">Optional details</p>
+          <div class="field-row">
+            <div class="field">
+              <label for="signupPhone">Phone <em>(optional)</em></label>
+              <input id="signupPhone" name="phone" type="tel" inputmode="tel" placeholder="03XX XXXXXXX" autocomplete="tel" />
+              <span class="field-error" id="signupPhoneError" hidden></span>
+            </div>
+            <div class="field">
+              <label for="signupCity">City <em>(optional)</em></label>
+              <input id="signupCity" name="city" type="text" placeholder="Lahore" autocomplete="address-level2" />
+              <span class="field-error" id="signupCityError" hidden></span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="signupBio">Short bio <em>(optional)</em></label>
+            <textarea id="signupBio" name="bio" rows="2" maxlength="180" placeholder="A few words about you and what you build."></textarea>
+            <span class="field-error" id="signupBioError" hidden></span>
+          </div>
+
+          <label class="auth-terms">
+            <input id="signupTerms" name="terms" type="checkbox" />
+            <span>I agree to the terms of use and the privacy policy.</span>
+          </label>
+          <span class="field-error auth-terms-error" id="signupTermsError" hidden></span>
+
+          <button class="btn btn-primary btn-lg btn-block auth-submit" type="submit">Create account</button>
+          <p class="auth-foot">Already have an account? <button type="button" data-auth-tab="signin">Sign in</button></p>
+        </form>
+
+        <form class="auth-form" id="authTwoFactorForm" role="tabpanel" hidden novalidate>
+          <div class="field">
+            <label for="authTwoFactor">Authentication code</label>
+            <input id="authTwoFactor" name="code" type="text" inputmode="numeric" maxlength="12" placeholder="6 digit code" autocomplete="one-time-code" />
+            <p class="field-hint">Enter the 6 digit code from your authenticator app. You can also enter a backup code.</p>
+            <span class="field-error" id="authTwoFactorError" hidden></span>
+          </div>
+          <button class="btn btn-primary btn-lg btn-block auth-submit" type="submit">Verify and sign in</button>
+          <p class="auth-foot"><button type="button" data-auth-pin-cancel>Use a different account</button></p>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Product modal -->
+  <dialog class="modal product-modal" id="productModal" aria-labelledby="pmTitle">
+    <div class="product-modal-inner" id="productModalBody"></div>
+  </dialog>
+
+  <!-- Checkout modal -->
+  <dialog class="modal checkout-modal" id="checkoutModal" aria-labelledby="coTitle">
+    <div class="checkout-inner">
+      <header class="co-head">
+        <div class="brand brand-checkout">
+          <span class="brand-logo" aria-hidden="true"><img src="Logo.jpeg" alt="" /></span>
+          <span class="brand-text"><span>Pak Digi</span><strong>Empire</strong></span>
+        </div>
+        <span class="co-secure">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></svg>
+          Secure checkout
+        </span>
+        <button class="icon-btn" id="checkoutClose" type="button" aria-label="Close checkout">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+      <div class="co-progress" id="coProgress" aria-label="Checkout progress"></div>
+      <div class="co-grid" id="coGrid">
+        <div class="co-main" id="coMain"></div>
+        <aside class="co-summary" id="coSummary" aria-label="Order summary"></aside>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

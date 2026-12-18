@@ -4,11 +4,6 @@
 
   const CART_KEY = 'pde_cart_v1';
   const WISHLIST_KEY = 'pde_wishlist_v1';
-  const USERS_KEY = 'pde_users_v1';
-  const SESSION_KEY = 'pde_session_v1';
-  const LAST_USER_KEY = 'pde_last_user_v1';
-  const ORDERS_KEY = 'pde_orders_v1';
-  const PRODUCTS_KEY = 'pde_products_v1';
   const USERNAME_RE = /^[a-z0-9._]{3,20}$/;
   const HANDLE_RE = /^[A-Za-z0-9._]{1,30}$/;
   const X_HANDLE_RE = /^[A-Za-z0-9._]{1,15}$/;
@@ -28,23 +23,8 @@
     download: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>'
   };
 
-  /* Compact catalog, kept in step with the storefront catalog in app.js. */
-  const PRODUCTS = [
-    { id: 'digital-empire-os', code: 'OS', title: 'Digital Empire OS', category: 'Templates', theme: 'violet', price: 4999, format: 'Notion template' },
-    { id: 'social-media-launch-kit', code: 'SK', title: 'Social Media Launch Kit', category: 'Templates', theme: 'blush', price: 2499, format: '90 Canva templates' },
-    { id: 'digital-playbook', code: 'PB', title: 'The Digital Seller’s Playbook', category: 'Ebooks', theme: 'ink', price: 1499, format: 'PDF ebook + workbook' },
-    { id: 'brand-design-bootcamp', code: 'BD', title: 'Brand Design Bootcamp', category: 'Courses', theme: 'lavender', price: 8999, format: 'Video course + workbook' },
-    { id: 'pitch-deck-pack', code: 'PD', title: 'Pitch Deck Template Pack', category: 'Templates', theme: 'ink', price: 3299, format: '30 slides · PPT + Slides' },
-    { id: 'freelance-five-figures', code: 'FF', title: 'Freelance to Five Figures', category: 'Ebooks', theme: 'blush', price: 1999, format: 'PDF ebook + templates' },
-    { id: 'creator-finance-tracker', code: 'FT', title: 'Creator Finance Tracker', category: 'Tools', theme: 'cloud', price: 1299, format: 'Google Sheets + Excel' },
-    { id: 'instagram-growth-blueprint', code: 'IG', title: 'Instagram Growth Blueprint', category: 'Ebooks', theme: 'blush', price: 1799, format: 'PDF guide + checklist' },
-    { id: 'email-swipe-file', code: 'EM', title: 'Email Marketing Swipe File', category: 'Tools', theme: 'blush', price: 1499, format: '50 email templates' },
-    { id: 'content-calendar-2027', code: 'CC', title: 'Content Calendar 2027', category: 'Tools', theme: 'lavender', price: 999, format: 'Notion + Google Sheets' },
-    { id: 'digital-empire-bundle', code: 'DE', title: 'The Complete Digital Empire Bundle', category: 'Bundles', theme: 'violet', price: 14999, format: 'Everything in the shop' },
-    { id: 'side-hustle-starter-bundle', code: 'SH', title: 'Side Hustle Starter Bundle', category: 'Bundles', theme: 'ink', price: 4999, format: '4 products in one download' }
-  ];
+  /* Catalog, loaded from the site server in boot(). */
   const PRODUCT_BY_ID = {};
-  PRODUCTS.forEach((p) => { PRODUCT_BY_ID[p.id] = p; });
 
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -54,82 +34,22 @@
   const writeStore = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) { /* storage can be blocked */ } };
   const setText = (sel, value) => { const el = $(sel); if (el) el.textContent = value; };
 
-  const loadUsers = () => {
-    const raw = readStore(USERS_KEY, []);
-    return Array.isArray(raw) ? raw.filter((u) => u && typeof u.email === 'string' && typeof u.pass === 'string' && typeof u.name === 'string') : [];
-  };
-  const saveUsers = (users) => writeStore(USERS_KEY, users);
-  const findUser = (email) => loadUsers().find((u) => u.email === String(email || '').trim().toLowerCase()) || null;
-
-  /* Carry the signed in account between pages. Firefox keeps localStorage
-     separate for each file:// page, so this page reads the account from the
-     link that opened it and passes it back on the way to the store. */
-  const encodeBridge = (data) => {
-    try {
-      const bytes = new TextEncoder().encode(JSON.stringify(data));
-      let bin = '';
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    } catch (err) { return ''; }
-  };
-  const decodeBridge = (text) => {
-    try {
-      const b64 = String(text || '').replace(/-/g, '+').replace(/_/g, '/');
-      const bin = atob(b64 + '==='.slice((b64.length + 3) % 4));
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return JSON.parse(new TextDecoder().decode(bytes));
-    } catch (err) { return null; }
-  };
-  const bridgeHref = (href, data) => {
-    const payload = encodeBridge(data);
-    if (!payload) return href;
-    const m = String(href).match(/^([^?#]*)(\?[^#]*)?(#.*)?$/);
-    if (!m) return href;
-    const params = new URLSearchParams(m[2] ? m[2].slice(1) : '');
-    params.set('pde', payload);
-    return m[1] + '?' + params.toString() + (m[3] || '');
-  };
-  const bridgeRead = () => {
-    let raw = '';
-    try { raw = new URLSearchParams(window.location.search).get('pde') || ''; } catch (err) { return null; }
-    if (!raw) return null;
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('pde');
-      window.history.replaceState(null, '', url.pathname + (url.search || '') + (url.hash || ''));
-    } catch (err) { /* keep the address if history is locked */ }
-    const data = decodeBridge(raw);
-    return data && typeof data === 'object' ? data : null;
-  };
-  const importBridge = (data) => {
-    if (!data) return;
-    if (data.out) { writeStore(SESSION_KEY, null); writeStore(LAST_USER_KEY, null); return; }
-    if (data.u && typeof data.u.email === 'string' && typeof data.u.name === 'string' && typeof data.u.pass === 'string') {
-      const users = loadUsers();
-      const idx = users.findIndex((u) => u.email === data.u.email);
-      if (idx >= 0) users[idx] = Object.assign({}, users[idx], data.u);
-      else users.push(data.u);
-      saveUsers(users);
-    }
-    if (typeof data.s === 'string' && findUser(data.s)) { writeStore(SESSION_KEY, data.s); writeStore(LAST_USER_KEY, data.s); }
-    if (Array.isArray(data.w)) { const cur = readStore(WISHLIST_KEY, []); if (!Array.isArray(cur) || !cur.length) writeStore(WISHLIST_KEY, data.w); }
-    if (data.o && typeof data.o === 'object' && !Array.isArray(data.o)) { const cur = readStore(ORDERS_KEY, {}); if (!cur || typeof cur !== 'object' || !Object.keys(cur).length) writeStore(ORDERS_KEY, data.o); }
-    if (Array.isArray(data.p)) { const cur = readStore(PRODUCTS_KEY, []); if (!Array.isArray(cur) || !cur.length) writeStore(PRODUCTS_KEY, data.p); }
-  };
-  importBridge(bridgeRead());
-
-  /* Seller listings published from the seller studio */
-  (function mergeSellerProducts() {
-    const raw = readStore(PRODUCTS_KEY, []);
-    if (!Array.isArray(raw)) return;
-    const themes = { Templates: 'violet', Courses: 'lavender', Ebooks: 'blush', Tools: 'cloud', Bundles: 'ink' };
-    raw.forEach((item) => {
-      if (!item || item.status !== 'published' || typeof item.id !== 'string' || typeof item.title !== 'string' || !themes[item.category] || PRODUCT_BY_ID[item.id]) return;
-      const code = item.title.replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'DG';
-      PRODUCT_BY_ID[item.id] = { id: item.id, code, title: item.title, category: item.category, theme: themes[item.category], price: Math.max(0, Math.round(Number(item.price) || 0)), format: item.format || 'Digital download' };
+  const api = window.PDEApi;
+  function codeOfTitle(title) {
+    return String(title || '').replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'DG';
+  }
+  function rebuildCatalog(cards) {
+    Object.keys(PRODUCT_BY_ID).forEach((key) => { delete PRODUCT_BY_ID[key]; });
+    (Array.isArray(cards) ? cards : []).forEach((item) => {
+      if (!item || typeof item.id !== 'string') return;
+      PRODUCT_BY_ID[item.id] = {
+        id: item.id, code: item.code || codeOfTitle(item.title), title: item.title || 'Product',
+        category: item.category || 'Templates', theme: item.theme || 'violet',
+        price: Number(item.price) || 0, format: item.format || 'Digital download'
+      };
     });
-  })();
+  }
+
   const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || 'friend';
   const initialsOf = (name) => {
     const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
@@ -150,24 +70,6 @@
     if (user.instagram) links.push({ label: 'Instagram', href: 'https://www.instagram.com/' + encodeURIComponent(user.instagram) });
     if (user.x) links.push({ label: 'X', href: 'https://x.com/' + encodeURIComponent(user.x) });
     return links;
-  }
-
-  async function hashPassword(text) {
-    const value = 'pde::' + text;
-    try {
-      if (window.crypto && window.crypto.subtle) {
-        const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
-        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
-      }
-    } catch (err) { /* use fallback below */ }
-    let h1 = 5381;
-    let h2 = 52711;
-    for (let i = 0; i < value.length; i++) {
-      const c = value.charCodeAt(i);
-      h1 = (h1 * 33) ^ c;
-      h2 = (h2 * 33) ^ c;
-    }
-    return 'fb' + ((h1 >>> 0).toString(16) + (h2 >>> 0).toString(16));
   }
 
   const digitsOf = (value) => String(value || '').replace(/\D/g, '');
@@ -205,60 +107,36 @@
     return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   }
 
-  const state = { user: null, editing: false, signedOut: false };
+  const state = { user: null, editing: false, signedOut: false, orders: [], authSetup: null };
 
-  function accountRecord() { return state.user ? findUser(state.user.email) : null; }
+  function accountRecord() { return state.user || null; }
 
-  function patchAccount(patch) {
-    if (!state.user) return null;
-    const users = loadUsers();
-    const idx = users.findIndex((u) => u.email === state.user.email);
-    if (idx < 0) return null;
-    users[idx] = Object.assign({}, users[idx], patch);
-    saveUsers(users);
-    state.user = loadProfileUser(state.user.email);
-    renderProfileAccount();
-    return users[idx];
+  function applyMe(user) {
+    state.user = user ? Object.assign({}, user, {
+      role: user.role === 'seller' ? 'seller' : 'buyer',
+      paymentMethods: Array.isArray(user.paymentMethods) ? user.paymentMethods : []
+    }) : null;
+    if (state.user) state.signedOut = false;
   }
 
-  function outgoingBridge() {
-    if (state.signedOut) return { out: 1 };
-    if (!state.user) return null;
-    const u = findUser(state.user.email);
-    if (!u) return null;
-    return { s: state.user.email, u: u };
+  async function loadOrders() {
+    if (!state.user) { state.orders = []; return; }
+    try {
+      const data = await api.get('/api/orders');
+      state.orders = Array.isArray(data.orders) ? data.orders : [];
+    } catch (err) {
+      state.orders = [];
+    }
   }
 
-  function loadProfileUser(email) {
-    const u = findUser(email);
-    if (!u) return null;
-    return {
-      name: u.name,
-      email: u.email,
-      joined: u.joined || '',
-      username: typeof u.username === 'string' && u.username ? u.username : usernameFromEmail(u.email),
-      bio: typeof u.bio === 'string' ? u.bio : '',
-      website: typeof u.website === 'string' ? u.website : '',
-      instagram: typeof u.instagram === 'string' ? u.instagram : '',
-      x: typeof u.x === 'string' ? u.x : '',
-      avatar: typeof u.avatar === 'string' ? u.avatar : '',
-      role: u.role === 'seller' ? 'seller' : 'buyer'
-    };
-  }
-
-  function restoreSession() {
-    const sessionEmail = readStore(SESSION_KEY, null);
-    const lastEmail = readStore(LAST_USER_KEY, null);
-    let email = typeof sessionEmail === 'string' ? sessionEmail : null;
-    if (!email || !findUser(email)) email = typeof lastEmail === 'string' ? lastEmail : null;
-    if (!email) { state.user = null; return; }
-    const u = findUser(email);
-    if (!u) { state.user = null; return; }
-    if (u.status === 'suspended') { writeStore(SESSION_KEY, null); state.user = null; return; }
-    writeStore(SESSION_KEY, email);
-    writeStore(LAST_USER_KEY, email);
-    state.signedOut = false;
-    state.user = loadProfileUser(email);
+  async function refreshProfileData() {
+    try {
+      const me = await api.get('/api/me');
+      applyMe(me.user || null);
+    } catch (err) {
+      applyMe(null);
+    }
+    await loadOrders();
   }
 
   /* ---------- Clear notices ---------- */
@@ -398,8 +276,7 @@
     if (!btn || !avatar || !label) return;
     const u = state.user;
     if (u) {
-      const rec = findUser(u.email);
-      const photo = rec && typeof rec.avatar === 'string' ? rec.avatar : '';
+      const photo = typeof u.avatar === 'string' ? u.avatar : '';
       if (photo) avatar.innerHTML = '<img src="' + esc(photo) + '" alt="" />';
       else avatar.textContent = initialsOf(u.name);
       label.textContent = firstName(u.name);
@@ -443,6 +320,8 @@
     $('#editWebsite').value = u.website || '';
     $('#editInstagram').value = u.instagram || '';
     $('#editX').value = u.x || '';
+    $('#editPhone').value = u.phone || '';
+    $('#editCity').value = u.city || '';
     detailsView.hidden = true;
     editForm.hidden = false;
     state.editing = true;
@@ -461,7 +340,7 @@
     clearEditErrors();
   }
 
-  function handleProfileSave(event) {
+  async function handleProfileSave(event) {
     event.preventDefault();
     if (!state.user || !editForm) return;
     clearEditErrors();
@@ -471,62 +350,70 @@
     let website = ($('#editWebsite').value || '').trim();
     const instagram = ($('#editInstagram').value || '').trim().replace(/^@+/, '');
     const x = ($('#editX').value || '').trim().replace(/^@+/, '');
+    const phone = $('#editPhone') ? ($('#editPhone').value || '').trim() : '';
+    const city = $('#editCity') ? ($('#editCity').value || '').trim() : '';
     let firstInvalid = null;
     if (name.length < 2) { setEditError('editName', 'editNameError', 'Enter your full name.'); firstInvalid = firstInvalid || $('#editName'); }
-    if (!USERNAME_RE.test(username)) {
-      setEditError('editUsername', 'editUsernameError', 'Use 3 to 20 letters, numbers, dots or underscores.');
-      firstInvalid = firstInvalid || $('#editUsername');
-    } else if (loadUsers().some((u) => u.email !== state.user.email && String(u.username || usernameFromEmail(u.email)).toLowerCase() === username)) {
-      setEditError('editUsername', 'editUsernameError', 'That username is already taken. Try another.');
-      firstInvalid = firstInvalid || $('#editUsername');
-    }
+    if (!USERNAME_RE.test(username)) { setEditError('editUsername', 'editUsernameError', 'Use 3 to 20 letters, numbers, dots or underscores.'); firstInvalid = firstInvalid || $('#editUsername'); }
     if (bio.length > 180) { setEditError('editBio', 'editBioError', 'Keep your bio to 180 characters or less.'); firstInvalid = firstInvalid || $('#editBio'); }
-    if (website) {
-      if (!/^https?:\/\//i.test(website)) website = 'https://' + website;
-      if (!/^https?:\/\/[^\s.]+\.[^\s]{2,}$/i.test(website)) {
-        setEditError('editWebsite', 'editWebsiteError', 'Enter a full website link, like https://example.com.');
-        firstInvalid = firstInvalid || $('#editWebsite');
-      }
-    }
-    if (instagram && !HANDLE_RE.test(instagram)) {
-      setEditError('editInstagram', 'editInstagramError', 'Use letters, numbers, dots or underscores only.');
-      firstInvalid = firstInvalid || $('#editInstagram');
-    }
-    if (x && !X_HANDLE_RE.test(x)) {
-      setEditError('editX', 'editXError', 'Use up to 15 letters, numbers, dots or underscores.');
-      firstInvalid = firstInvalid || $('#editX');
-    }
+    if (website && !/^https?:\/\//i.test(website)) website = 'https://' + website;
+    if (website && !/^https?:\/\/[^\s.]+\.[^\s]{2,}$/i.test(website)) { setEditError('editWebsite', 'editWebsiteError', 'Enter a full website link, like https://example.com.'); firstInvalid = firstInvalid || $('#editWebsite'); }
+    if (instagram && !HANDLE_RE.test(instagram)) { setEditError('editInstagram', 'editInstagramError', 'Use letters, numbers, dots or underscores only.'); firstInvalid = firstInvalid || $('#editInstagram'); }
+    if (x && !X_HANDLE_RE.test(x)) { setEditError('editX', 'editXError', 'Use up to 15 letters, numbers, dots or underscores.'); firstInvalid = firstInvalid || $('#editX'); }
+    if (phone && !/^[0-9+()\s-]{7,24}$/.test(phone)) { setEditError('editPhone', 'editPhoneError', 'Use numbers only, like 0300 1234567.'); firstInvalid = firstInvalid || $('#editPhone'); }
     if (firstInvalid) { firstInvalid.focus(); return; }
-    const users = loadUsers();
-    const idx = users.findIndex((u) => u.email === state.user.email);
-    if (idx < 0) return;
-    users[idx] = Object.assign({}, users[idx], { name, username, bio, website, instagram, x });
-    saveUsers(users);
-    state.user = loadProfileUser(state.user.email);
-    exitEditMode();
-    renderProfileAccount();
-    renderProfile();
-    toast('Profile updated', 'Your changes are saved in this browser.', 'success');
+    const submitBtn = editForm.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const data = await api.patch('/api/me', { name, username, bio, website, instagram, x, phone, city });
+      applyMe(data.user);
+      exitEditMode();
+      renderProfileAccount();
+      renderProfile();
+      toast('Profile updated', 'Your changes are saved to your account.', 'success');
+    } catch (err) {
+      const map = { name: ['editName', 'editNameError'], username: ['editUsername', 'editUsernameError'], bio: ['editBio', 'editBioError'], website: ['editWebsite', 'editWebsiteError'], instagram: ['editInstagram', 'editInstagramError'], x: ['editX', 'editXError'], phone: ['editPhone', 'editPhoneError'], city: ['editCity', 'editCityError'] };
+      let first = null;
+      Object.keys(err.fields || {}).forEach((key) => {
+        const pair = map[key];
+        if (!pair) return;
+        setEditError(pair[0], pair[1], err.fields[key]);
+        if (!first) first = $('#' + pair[0]);
+      });
+      if (first) first.focus();
+      else toast('Could not save profile', err.message || 'Try again.', 'info');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
   }
 
   /* ---------- Profile view ---------- */
   function orderRow(o) {
     const items = Array.isArray(o.items) ? o.items : [];
-    const refunded = o.status === 'refunded';
+    const status = o.status || 'pending';
+    const statusLabel = status === 'paid' ? 'Paid' : status === 'pending' ? 'Payment pending' : status === 'cancelled' ? 'Cancelled' : 'Refunded';
+    const badgeClass = status === 'paid' ? '' : ' is-refunded';
     const itemLinks = items.map((it) => {
       const title = esc(it.title || 'Item');
       if (it.id && PRODUCT_BY_ID[it.id]) return '<a class="order-item-link" href="index.html?product=' + encodeURIComponent(it.id) + '">' + title + '</a>';
       return '<span>' + title + '</span>';
     }).join(', ');
+    const fileItems = status === 'paid' ? items.filter((it) => it && it.hasFile) : [];
+    const downloads = fileItems.length
+      ? '<div class="order-downloads"><p class="order-downloads-title">Your downloads</p>' +
+        fileItems.map((it) => '<a class="order-dl" href="/api/orders/' + encodeURIComponent(o.id) + '/download/' + encodeURIComponent(it.id) + '" download>' + ICON.download + ' ' + esc(it.title || 'Download') + '</a>').join('') +
+        '</div>'
+      : '';
     return '<article class="order-row">' +
       '<div class="order-row-head">' +
         '<div class="order-row-main">' +
-          '<div class="order-row-top"><strong>#' + esc(o.id) + '</strong><span class="order-badge' + (refunded ? ' is-refunded' : '') + '">' + (refunded ? 'Refunded' : 'Paid') + '</span>' + (o.payment ? '<span class="order-pay">' + esc(o.payment) + '</span>' : '') + '</div>' +
+          '<div class="order-row-top"><strong>#' + esc(o.id) + '</strong><span class="order-badge' + badgeClass + '">' + statusLabel + '</span>' + (o.payment ? '<span class="order-pay">' + esc(o.payment) + '</span>' : '') + '</div>' +
           '<p class="order-row-meta">' + esc(o.date || '') + ' · ' + items.length + ' item' + (items.length === 1 ? '' : 's') + '</p>' +
         '</div>' +
         '<b class="order-row-total">' + formatPKR(o.total) + '</b>' +
       '</div>' +
       (itemLinks ? '<p class="order-row-items">' + itemLinks + '</p>' : '') +
+      downloads +
     '</article>';
   }
 
@@ -573,9 +460,9 @@
     const last = $('#securityLastLogin');
     if (last) last.textContent = u.lastLogin ? dateLabel(u.lastLogin) : (u.joined ? dateLabel(u.joined) : 'This session');
     const toggle = $('#twoStepToggle');
-    if (toggle) toggle.checked = !!(u.twoStep && u.pin);
+    if (toggle) toggle.checked = !!(u.twoStep && u.hasAuthenticator);
     const badge = $('#securityStatusBadge');
-    if (badge) badge.textContent = u.twoStep && u.pin ? 'Two step on' : 'Protected';
+    if (badge) badge.textContent = u.twoStep && u.hasAuthenticator ? 'Two step on' : 'Protected';
   }
 
   /* ---------- Payment, security and account actions ---------- */
@@ -620,7 +507,7 @@
     const btn = $('#addPaymentToggle');
     if (btn) btn.textContent = 'Add method';
   }
-  function handlePaymentSave(event) {
+  async function handlePaymentSave(event) {
     event.preventDefault();
     const form = $('#paymentForm');
     if (!form || !state.user) return;
@@ -629,7 +516,8 @@
     const checked = inputs.find((i) => i.checked);
     const type = checked ? checked.value : 'card';
     let firstInvalid = null;
-    let method = null;
+    let payload = null;
+    let label = '';
     if (type === 'card') {
       const holder = ($('#pmCardName').value || '').trim();
       const digits = digitsOf($('#pmCardNumber').value);
@@ -639,46 +527,62 @@
       if (digits.length < 13 || digits.length > 19 || !luhnValid(digits)) firstInvalid = firstInvalid || failField('pmCardNumber', 'pmCardNumberError', 'Enter a valid card number.');
       if (!expiryIsFuture(expiry)) firstInvalid = firstInvalid || failField('pmExpiry', 'pmExpiryError', 'Use MM/YY with a date in the future.');
       if (!/^\d{3,4}$/.test(cvc)) firstInvalid = firstInvalid || failField('pmCvc', 'pmCvcError', 'Enter 3 or 4 digits.');
-      method = { type: 'card', brand: cardBrandOf(digits), holder: holder, last4: digits.slice(-4), expiry: expiry };
+      payload = { type: 'card', holder, number: digits, expiry, cvc };
+      label = cardBrandOf(digits) + ' ending ' + digits.slice(-4);
     } else {
       const digits = digitsOf($('#pmWallet').value);
       if (digits.length < 10 || digits.length > 13) firstInvalid = firstInvalid || failField('pmWallet', 'pmWalletError', 'Enter a valid mobile number, like 0300 1234567.');
-      method = { type: type, brand: METHOD_NAMES[type], holder: state.user.name, last4: digits.slice(-4), expiry: '' };
+      payload = { type, wallet: digits };
+      label = METHOD_NAMES[type] + ' ending ' + digits.slice(-4);
     }
     if (firstInvalid) { firstInvalid.focus(); return; }
-    const u = accountRecord();
-    const methods = u && Array.isArray(u.paymentMethods) ? u.paymentMethods.slice() : [];
-    if (methods.some((pm) => pm && pm.type === method.type && pm.last4 === method.last4 && pm.brand === method.brand)) {
-      toast('Already saved', 'This payment method is already in your account.', 'info');
-      return;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const data = await api.post('/api/me/payment-methods', payload);
+      applyMe(data.user);
+      closePaymentForm();
+      renderProfile();
+      toast('Payment method saved', label + ' is ready for checkout.', 'success');
+    } catch (err) {
+      const map = { holder: ['pmCardName', 'pmCardNameError'], number: ['pmCardNumber', 'pmCardNumberError'], expiry: ['pmExpiry', 'pmExpiryError'], cvc: ['pmCvc', 'pmCvcError'], wallet: ['pmWallet', 'pmWalletError'] };
+      let first = null;
+      Object.keys(err.fields || {}).forEach((key) => {
+        const pair = map[key];
+        if (!pair) return;
+        failField(pair[0], pair[1], err.fields[key]);
+        if (!first) first = $('#' + pair[0]);
+      });
+      if (first) first.focus();
+      else toast('Could not save method', err.message || 'Try again.', 'info');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
-    method.id = 'pm-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    method.default = methods.length === 0;
-    methods.push(method);
-    patchAccount({ paymentMethods: methods });
-    closePaymentForm();
-    renderProfile();
-    toast('Payment method saved', methodLabel(method) + ' is ready for checkout.', 'success');
   }
-  function setDefaultMethod(id) {
-    const u = accountRecord();
-    if (!u) return;
-    const methods = (Array.isArray(u.paymentMethods) ? u.paymentMethods : []).map((pm) => Object.assign({}, pm, { default: pm.id === id }));
-    patchAccount({ paymentMethods: methods });
-    renderProfile();
-    toast('Default updated', 'This method will be selected first at checkout.', 'success');
+  async function setDefaultMethod(id) {
+    try {
+      const data = await api.post('/api/me/payment-methods/' + encodeURIComponent(id) + '/default');
+      applyMe(data.user);
+      renderProfile();
+      toast('Default updated', 'This method will be selected first at checkout.', 'success');
+    } catch (err) {
+      toast('Could not update default', err.message || 'Try again.', 'info');
+    }
   }
-  function removeMethod(id) {
+  async function removeMethod(id) {
     const u = accountRecord();
     if (!u) return;
     const current = Array.isArray(u.paymentMethods) ? u.paymentMethods : [];
     const removed = current.find((pm) => pm.id === id);
     if (!removed) return;
-    const methods = current.filter((pm) => pm.id !== id);
-    if (removed.default && methods.length) methods[0] = Object.assign({}, methods[0], { default: true });
-    patchAccount({ paymentMethods: methods });
-    renderProfile();
-    toast('Payment method removed', methodLabel(removed) + ' was removed from your account.', 'info');
+    try {
+      const data = await api.del('/api/me/payment-methods/' + encodeURIComponent(id));
+      applyMe(data.user);
+      renderProfile();
+      toast('Payment method removed', methodLabel(removed) + ' was removed from your account.', 'info');
+    } catch (err) {
+      toast('Could not remove method', err.message || 'Try again.', 'info');
+    }
   }
 
   function renderPwMeter() {
@@ -708,67 +612,153 @@
     const form = $('#passwordForm');
     if (!form || !state.user) return;
     clearFormErrors(form);
-    const u = accountRecord();
-    if (!u) return;
     const current = $('#pwCurrent').value || '';
     const next = $('#pwNew').value || '';
     const confirm = $('#pwConfirm').value || '';
     let firstInvalid = null;
-    const currentHash = current ? await hashPassword(current) : '';
     if (!current) firstInvalid = firstInvalid || failField('pwCurrent', 'pwCurrentError', 'Enter your current password.');
-    else if (currentHash !== u.pass) firstInvalid = firstInvalid || failField('pwCurrent', 'pwCurrentError', 'That password is not correct.');
     if (next.length < 8 || !/[A-Za-z]/.test(next) || !/\d/.test(next)) firstInvalid = firstInvalid || failField('pwNew', 'pwNewError', 'Use 8 or more characters with a letter and a number.');
     else if (next === current) firstInvalid = firstInvalid || failField('pwNew', 'pwNewError', 'Choose a password that differs from the current one.');
     if (!confirm) firstInvalid = firstInvalid || failField('pwConfirm', 'pwConfirmError', 'Enter your new password again.');
     else if (confirm !== next) firstInvalid = firstInvalid || failField('pwConfirm', 'pwConfirmError', 'The passwords do not match.');
     if (firstInvalid) { firstInvalid.focus(); return; }
-    const nextHash = await hashPassword(next);
-    patchAccount({ pass: nextHash, passwordChanged: new Date().toISOString() });
-    closePasswordForm();
-    renderProfile();
-    toast('Password updated', 'Use your new password the next time you sign in.', 'success');
-  }
-
-  function closePinForm(resetToggle) {
-    const form = $('#pinForm');
-    if (form) { form.hidden = true; form.reset(); clearFormErrors(form); }
-    if (resetToggle) {
-      const toggle = $('#twoStepToggle');
-      const u = accountRecord();
-      if (toggle) toggle.checked = !!(u && u.twoStep && u.pin);
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const data = await api.post('/api/me/password', { current, next, confirm });
+      if (data.user) applyMe(data.user);
+      closePasswordForm();
+      renderProfile();
+      toast('Password updated', 'Use your new password the next time you sign in. Other devices were signed out.', 'success');
+    } catch (err) {
+      const map = { current: ['pwCurrent', 'pwCurrentError'], next: ['pwNew', 'pwNewError'], confirm: ['pwConfirm', 'pwConfirmError'] };
+      let first = null;
+      Object.keys(err.fields || {}).forEach((key) => {
+        const pair = map[key];
+        if (!pair) return;
+        failField(pair[0], pair[1], err.fields[key]);
+        if (!first) first = $('#' + pair[0]);
+      });
+      if (first) first.focus();
+      else toast('Could not update password', err.message || 'Try again.', 'info');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
   }
-  function openPinForm() {
-    const form = $('#pinForm');
-    if (!form) return;
-    form.hidden = false;
-    window.setTimeout(() => { const field = $('#pinNew'); if (field && !form.hidden) field.focus({ preventScroll: true }); }, 60);
-    if (form.scrollIntoView) form.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'nearest' });
+
+  function closeTwoStepForms() {
+    const setup = $('#twoStepSetup');
+    const backup = $('#twoStepBackup');
+    const disableForm = $('#twoStepDisableForm');
+    const enableForm = $('#twoStepEnableForm');
+    if (setup) setup.hidden = true;
+    if (backup) backup.hidden = true;
+    if (disableForm) { disableForm.hidden = true; disableForm.reset(); clearFormErrors(disableForm); }
+    if (enableForm) { enableForm.reset(); clearFormErrors(enableForm); }
+    state.authSetup = null;
+    const toggle = $('#twoStepToggle');
+    const u = accountRecord();
+    if (toggle) toggle.checked = !!(u && u.twoStep && u.hasAuthenticator);
   }
-  async function handlePinSave(event) {
+  async function startTwoStepSetup() {
+    try {
+      const data = await api.post('/api/me/2fa/setup');
+      state.authSetup = data;
+      setText('#twoStepSecret', data.secret || '');
+      const link = $('#twoStepLink');
+      if (link) link.href = data.otpauth || '#';
+      const setup = $('#twoStepSetup');
+      if (setup) setup.hidden = false;
+      const enableForm = $('#twoStepEnableForm');
+      if (enableForm) enableForm.hidden = false;
+      const backup = $('#twoStepBackup');
+      if (backup) backup.hidden = true;
+      const disableForm = $('#twoStepDisableForm');
+      if (disableForm) disableForm.hidden = true;
+      window.setTimeout(() => { const code = $('#twoStepCode'); if (code && setup && !setup.hidden) code.focus({ preventScroll: true }); }, 60);
+      if (setup && setup.scrollIntoView) setup.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'nearest' });
+    } catch (err) {
+      const toggle = $('#twoStepToggle');
+      if (toggle) toggle.checked = false;
+      toast('Could not start two step', err.message || 'Try again.', 'info');
+    }
+  }
+  function showBackupCodes(codes) {
+    const list = $('#twoStepBackupList');
+    if (list) list.innerHTML = (Array.isArray(codes) ? codes : []).map((c) => '<li>' + esc(c) + '</li>').join('');
+    const setup = $('#twoStepSetup');
+    if (setup) setup.hidden = true;
+    const backup = $('#twoStepBackup');
+    if (backup) backup.hidden = false;
+    if (backup && backup.scrollIntoView) backup.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'nearest' });
+  }
+  async function handleTwoStepEnable(event) {
     event.preventDefault();
-    const form = $('#pinForm');
+    const form = $('#twoStepEnableForm');
     if (!form || !state.user) return;
     clearFormErrors(form);
-    const pin = digitsOf($('#pinNew').value);
-    const confirm = digitsOf($('#pinConfirm').value);
+    const code = digitsOf($('#twoStepCode').value);
+    if (!/^\d{6}$/.test(code)) { failField('twoStepCode', 'twoStepCodeError', 'Enter the 6 digit code from your app.'); $('#twoStepCode').focus(); return; }
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const data = await api.post('/api/me/2fa/enable', { code });
+      if (data.user) applyMe(data.user);
+      state.authSetup = null;
+      renderSecurity();
+      showBackupCodes(data.backupCodes || []);
+      toast('Two step verification on', 'Sign in will now ask for a code from your authenticator app.', 'success');
+    } catch (err) {
+      if (err.fields && err.fields.code) failField('twoStepCode', 'twoStepCodeError', err.fields.code);
+      else failField('twoStepCode', 'twoStepCodeError', err.message || 'That code is not correct.');
+      const codeEl = $('#twoStepCode');
+      if (codeEl) { codeEl.focus(); codeEl.select(); }
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  }
+  async function handleTwoStepDisable(event) {
+    event.preventDefault();
+    const form = $('#twoStepDisableForm');
+    if (!form || !state.user) return;
+    clearFormErrors(form);
+    const password = $('#disablePassword').value || '';
+    const code = ($('#disableCode').value || '').trim();
     let firstInvalid = null;
-    if (!/^\d{6}$/.test(pin)) firstInvalid = failField('pinNew', 'pinNewError', 'Use exactly 6 digits.');
-    if (!firstInvalid && confirm !== pin) firstInvalid = failField('pinConfirm', 'pinConfirmError', 'The PINs do not match.');
+    if (!password) firstInvalid = firstInvalid || failField('disablePassword', 'disablePasswordError', 'Enter your password.');
+    if (!code) firstInvalid = firstInvalid || failField('disableCode', 'disableCodeError', 'Enter a code from your app or a backup code.');
     if (firstInvalid) { firstInvalid.focus(); return; }
-    const hash = await hashPassword('pin::' + pin);
-    patchAccount({ twoStep: true, pin: hash });
-    closePinForm(false);
-    renderProfile();
-    toast('Two step verification on', 'Sign in will now ask for your 6 digit PIN.', 'success');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const data = await api.post('/api/me/2fa/disable', { password, code });
+      if (data.user) applyMe(data.user);
+      closeTwoStepForms();
+      renderProfile();
+      toast('Two step verification off', 'Sign in will use your password only.', 'info');
+    } catch (err) {
+      const f = err.fields || {};
+      if (f.password) failField('disablePassword', 'disablePasswordError', f.password);
+      if (f.code) failField('disableCode', 'disableCodeError', f.code);
+      const first = f.password ? $('#disablePassword') : f.code ? $('#disableCode') : null;
+      if (first) first.focus();
+      else failField('disablePassword', 'disablePasswordError', err.message || 'Could not turn off two step.');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
   }
 
-  function removeAvatar() {
+  async function removeAvatar() {
     const u = accountRecord();
     if (!u || !u.avatar) return;
-    patchAccount({ avatar: '' });
-    renderProfile();
-    toast('Profile photo removed', 'Your initials now show in place of the photo.', 'info');
+    try {
+      const data = await api.del('/api/me/avatar');
+      applyMe(data.user);
+      renderProfile();
+      toast('Profile photo removed', 'Your initials now show in place of the photo.', 'info');
+    } catch (err) {
+      toast('Could not remove photo', err.message || 'Try again.', 'info');
+    }
   }
   const AVATAR_VIEW = 320;
   let avatarEdit = null;
@@ -820,7 +810,7 @@
     if (avatarDialog && avatarDialog.open) avatarDialog.close();
     avatarEdit = null;
   }
-  function saveAvatarFromEditor() {
+  async function saveAvatarFromEditor() {
     if (!avatarEdit) return;
     const canvas = document.createElement('canvas');
     canvas.width = 160;
@@ -831,11 +821,17 @@
     drawAvatar(ctx, 160, avatarEdit.img, avatarEdit.zoom, avatarEdit.offsetX, avatarEdit.offsetY);
     let dataUrl = '';
     try { dataUrl = canvas.toDataURL('image/jpeg', 0.82); } catch (err) { toast('Could not save photo', 'Try another image file.', 'info'); return; }
-    patchAccount({ avatar: dataUrl });
-    closeAvatarEditor();
-    renderProfile();
-    toast('Profile photo updated', 'Your new photo now shows on your profile and in the header.', 'success');
+    try {
+      const data = await api.post('/api/me/avatar', { avatar: dataUrl });
+      applyMe(data.user);
+      closeAvatarEditor();
+      renderProfile();
+      toast('Profile photo updated', 'Your new photo now shows on your profile and in the header.', 'success');
+    } catch (err) {
+      toast('Could not save photo', err.message || 'Try another image file.', 'info');
+    }
   }
+
   function adjustAvatar() {
     const u = accountRecord();
     if (!u || !u.avatar) return;
@@ -866,30 +862,15 @@
   }
 
   function downloadAccountData() {
-    const u = accountRecord();
-    if (!u) return;
-    const account = Object.assign({}, u);
-    delete account.pass;
-    delete account.pin;
-    const allOrders = readStore(ORDERS_KEY, {});
-    const wishRaw = readStore(WISHLIST_KEY, []);
-    const data = {
-      exported: new Date().toISOString(),
-      account: account,
-      orders: allOrders && Array.isArray(allOrders[u.email]) ? allOrders[u.email] : [],
-      wishlist: Array.isArray(wishRaw) ? wishRaw : []
-    };
+    if (!state.user) return;
     try {
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
+      a.href = '/api/me/export';
       a.download = 'pak-digi-empire-account.json';
       document.body.appendChild(a);
       a.click();
       a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-      toast('Data ready', 'Your account file was downloaded as JSON.', 'success');
+      toast('Data ready', 'Your account file is downloading as JSON.', 'success');
     } catch (err) {
       toast('Could not download', 'Your browser blocked the file download. Try again.', 'info');
     }
@@ -897,26 +878,49 @@
 
   function deleteAccount() {
     if (!state.user) return;
-    const email = state.user.email;
     showMessage({
       tone: 'info',
       icon: ICON.trash,
       title: 'Delete your account?',
-      text: 'This removes your profile, saved payment methods and this browser session. Your order history on this device is kept for your records.',
+      text: 'This removes your profile, photo, saved payment methods, listings and order history from the site server. This cannot be undone.',
       actions: [
         {
-          label: 'Delete account', primary: true, onClick: () => {
-            saveUsers(loadUsers().filter((u) => u.email !== email));
-            state.user = null;
-            state.signedOut = true;
-            writeStore(SESSION_KEY, null);
-            writeStore(LAST_USER_KEY, null);
-            renderProfileAccount();
-            renderProfile();
-            toast('Account deleted', 'Your account was removed from this browser.', 'success');
+          label: 'Delete account', primary: true, onClick: async () => {
+            try {
+              await api.del('/api/me');
+              applyMe(null);
+              state.orders = [];
+              renderProfileAccount();
+              renderProfile();
+              toast('Account deleted', 'Your account was removed from the site server.', 'success');
+            } catch (err) {
+              toast('Could not delete account', err.message || 'Try again.', 'info');
+            }
           }
         },
         { label: 'Keep my account', primary: false }
+      ]
+    });
+  }
+
+  async function signOut(allDevices) {
+    try {
+      if (allDevices) await api.post('/api/auth/logout-all');
+      else await api.post('/api/auth/logout');
+    } catch (err) { /* clear the page even if the request fails */ }
+    applyMe(null);
+    state.orders = [];
+    state.signedOut = true;
+    renderProfileAccount();
+    renderProfile();
+    showMessage({
+      tone: 'info',
+      icon: ICON.user,
+      title: 'You’re signed out',
+      text: allDevices ? 'You have signed out on all devices.' : 'You have signed out safely. Sign in again to see your profile, orders and saved items.',
+      actions: [
+        { label: 'Sign in again', href: 'index.html?auth=signin', primary: true },
+        { label: 'Stay on profile', primary: false }
       ]
     });
   }
@@ -940,8 +944,7 @@
       if (layout) layout.hidden = true;
       return;
     }
-    const user = loadProfileUser(state.user.email) || state.user;
-    state.user = user;
+    const user = state.user;
     if (guest) guest.hidden = true;
     if (layout) { layout.hidden = false; observeReveals(layout); }
     const since = joinedLabel(user.joined);
@@ -998,11 +1001,10 @@
     }
 
     // Orders
-    const allOrders = readStore(ORDERS_KEY, {});
-    const orders = allOrders && Array.isArray(allOrders[user.email]) ? allOrders[user.email] : [];
+    const orders = Array.isArray(state.orders) ? state.orders : [];
     setText('#orderCountBadge', String(orders.length));
     setText('#menuOrderCount', String(orders.length));
-    const totalSpent = orders.filter((o) => o && o.status !== 'refunded').reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+    const totalSpent = orders.filter((o) => o && o.status === 'paid').reduce((sum, o) => sum + (Number(o.total) || 0), 0);
     setText('#statOrders', String(orders.length));
     setText('#statSpent', formatPKR(totalSpent));
     const ordersEl = $('#profileOrders');
@@ -1049,15 +1051,6 @@
   document.addEventListener('click', (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
-
-    const linkEl = target.closest('a[href]');
-    if (linkEl && linkEl.target !== '_blank' && !linkEl.hasAttribute('download')) {
-      const rawHref = linkEl.getAttribute('href') || '';
-      if (/^(index|seller)\.html([?#]|$)/.test(rawHref)) {
-        const payload = outgoingBridge();
-        if (payload) linkEl.setAttribute('href', bridgeHref(rawHref, payload));
-      }
-    }
 
     if (target.closest('[data-edit-profile]')) { enterEditMode(); return; }
 
@@ -1123,29 +1116,11 @@
       return;
     }
     if (target.closest('#passwordFormCancel')) { closePasswordForm(); return; }
-    if (target.closest('#pinFormCancel')) { closePinForm(true); return; }
     if (target.closest('[data-download-data]')) { downloadAccountData(); return; }
     if (target.closest('[data-delete-account]')) { deleteAccount(); return; }
 
-    if (target.closest('[data-profile-signout]') || target.closest('[data-security-signout]')) {
-      state.user = null;
-      state.signedOut = true;
-      writeStore(SESSION_KEY, null);
-      writeStore(LAST_USER_KEY, null);
-      renderProfileAccount();
-      renderProfile();
-      showMessage({
-        tone: 'info',
-        icon: ICON.user,
-        title: 'You’re signed out',
-        text: 'You have signed out safely. Sign in again to see your profile, orders and saved items.',
-        actions: [
-          { label: 'Sign in again', href: 'index.html?auth=signin', primary: true },
-          { label: 'Stay on profile', primary: false }
-        ]
-      });
-      return;
-    }
+    if (target.closest('[data-profile-signout]')) { signOut(false); return; }
+    if (target.closest('[data-security-signout]')) { signOut(true); return; }
 
     if (target.closest('#menuToggle')) {
       const nav = $('#mobileNav');
@@ -1290,29 +1265,58 @@
       });
     });
   }
-  const pinForm = $('#pinForm');
-  if (pinForm) {
-    pinForm.addEventListener('submit', handlePinSave);
-    $$('input', pinForm).forEach((input) => {
-      input.addEventListener('input', () => {
-        input.value = digitsOf(input.value).slice(0, 6);
-        input.removeAttribute('aria-invalid');
-        const err = $('#' + input.id + 'Error');
-        if (err) { err.textContent = ''; err.hidden = true; }
-      });
-    });
-  }
   const twoStepToggle = $('#twoStepToggle');
   if (twoStepToggle) {
     twoStepToggle.addEventListener('change', () => {
-      if (!state.user) return;
-      if (twoStepToggle.checked) { openPinForm(); return; }
-      patchAccount({ twoStep: false, pin: null });
-      closePinForm(false);
-      renderSecurity();
-      toast('Two step verification off', 'Sign in will use your password only.', 'info');
+      if (!state.user) { twoStepToggle.checked = false; return; }
+      const enabled = !!(state.user.twoStep && state.user.hasAuthenticator);
+      if (twoStepToggle.checked && !enabled) { twoStepToggle.checked = false; startTwoStepSetup(); return; }
+      if (!twoStepToggle.checked && enabled) {
+        twoStepToggle.checked = true;
+        const form = $('#twoStepDisableForm');
+        if (form) {
+          form.hidden = false;
+          clearFormErrors(form);
+          window.setTimeout(() => { const p = $('#disablePassword'); if (p && !form.hidden) p.focus({ preventScroll: true }); }, 60);
+        }
+      }
     });
   }
+  const twoStepEnableForm = $('#twoStepEnableForm');
+  if (twoStepEnableForm) {
+    twoStepEnableForm.addEventListener('submit', handleTwoStepEnable);
+    const codeEl = $('#twoStepCode');
+    if (codeEl) codeEl.addEventListener('input', () => {
+      codeEl.value = digitsOf(codeEl.value).slice(0, 6);
+      codeEl.removeAttribute('aria-invalid');
+      const err = $('#twoStepCodeError');
+      if (err) { err.textContent = ''; err.hidden = true; }
+    });
+  }
+  const twoStepDisableForm = $('#twoStepDisableForm');
+  if (twoStepDisableForm) {
+    twoStepDisableForm.addEventListener('submit', handleTwoStepDisable);
+    $$('input', twoStepDisableForm).forEach((input) => input.addEventListener('input', () => {
+      input.removeAttribute('aria-invalid');
+      const err = $('#' + input.id + 'Error');
+      if (err) { err.textContent = ''; err.hidden = true; }
+    }));
+  }
+  const twoStepCancel = $('#twoStepCancel');
+  if (twoStepCancel) twoStepCancel.addEventListener('click', closeTwoStepForms);
+  const twoStepDisableCancel = $('#twoStepDisableCancel');
+  if (twoStepDisableCancel) twoStepDisableCancel.addEventListener('click', closeTwoStepForms);
+  const backupDone = $('[data-backup-done]');
+  if (backupDone) backupDone.addEventListener('click', () => { closeTwoStepForms(); renderProfile(); });
+  const copySecret = $('[data-copy-secret]');
+  if (copySecret) copySecret.addEventListener('click', () => {
+    const secret = state.authSetup && state.authSetup.secret ? state.authSetup.secret : '';
+    if (!secret) return;
+    const done = () => toast('Setup key copied', 'Paste the key in your authenticator app.', 'success');
+    const fallback = () => toast('Setup key', secret, 'info');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(secret).then(done).catch(fallback);
+    else fallback();
+  });
 
   // Highlight the menu item for the section in view
   function updateMenuSpy() {
@@ -1337,9 +1341,7 @@
       event.preventDefault();
       const q = profileSearchInput.value.trim();
       if (!q) { profileSearchInput.focus(); return; }
-      const payload = outgoingBridge();
-      const target = 'index.html?q=' + encodeURIComponent(q) + '#shop';
-      window.location.href = payload ? bridgeHref(target, payload) : target;
+      window.location.href = 'index.html?q=' + encodeURIComponent(q) + '#shop';
     });
   }
 
@@ -1356,21 +1358,20 @@
   });
   window.addEventListener('resize', () => { if (window.innerWidth > 960) { closeMobileNav(); closeSearchPanel(); } });
 
-  // Keep the page fresh when the store changes data in another tab
-  window.addEventListener('storage', (event) => {
-    if (!event || [CART_KEY, WISHLIST_KEY, USERS_KEY, SESSION_KEY, LAST_USER_KEY, ORDERS_KEY, PRODUCTS_KEY].indexOf(event.key) < 0) return;
-    state.user = null;
-    restoreSession();
+  /* ---------- Start ---------- */
+  async function boot() {
+    try {
+      const data = await api.get('/api/products');
+      rebuildCatalog(data.products || []);
+    } catch (err) {
+      rebuildCatalog([]);
+    }
+    await refreshProfileData();
     syncBadges();
     renderProfileAccount();
     renderProfile();
-  });
-
-  /* ---------- Start ---------- */
-  restoreSession();
-  syncBadges();
-  renderProfileAccount();
-  renderProfile();
-  onScroll();
-  observeReveals(document);
+    onScroll();
+    observeReveals(document);
+  }
+  boot();
 })();

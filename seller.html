@@ -26,6 +26,7 @@
 
       <nav class="main-nav" aria-label="Primary">
         <a href="index.html#shop">Shop all</a>
+        <a href="sale.html">Sale page</a>
         <a href="index.html#bundles">Bundles</a>
         <a href="index.html#why-us">Why us</a>
         <a href="index.html#reviews">Reviews</a>
@@ -39,6 +40,7 @@
           </span>
           <span class="account-label" id="sellerAccountLabel">Sign in</span>
         </a>
+        <a class="btn btn-ghost btn-small seller-store-link" href="sale.html">Sale page</a>
         <a class="btn btn-ghost btn-small seller-store-link" href="index.html#shop">View store</a>
         <button class="icon-btn menu-btn" id="menuToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
@@ -48,6 +50,7 @@
 
     <nav class="mobile-nav" id="mobileNav" aria-label="Mobile" hidden>
       <a href="index.html#shop">Shop all</a>
+      <a href="sale.html">Sale page</a>
       <a href="index.html#bundles">Bundles</a>
       <a href="index.html#why-us">Why us</a>
       <a href="index.html#reviews">Reviews</a>
@@ -67,7 +70,7 @@
           </a>
           <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Seller studio</p>
           <h1 id="sellerTitle">Your <span class="hl">shop.</span></h1>
-          <p class="hero-lead">Upload products, publish listings and look after buyers and orders. Your studio data stays in this browser.</p>
+          <p class="hero-lead">Upload products, publish listings and look after buyers and orders. Your listings and files show to every account from the site server.</p>
         </div>
       </div>
     </section>
@@ -98,7 +101,7 @@
             <button class="btn btn-primary btn-lg" id="becomeSellerBtn" type="button">Become a seller</button>
             <a class="btn btn-ghost btn-lg" href="profile.html">Back to profile</a>
           </div>
-          <p class="seller-gate-note">This updates your account in this browser.</p>
+          <p class="seller-gate-note">This switches your account to a seller account right away.</p>
         </div>
 
         <!-- Dashboard -->
@@ -136,7 +139,7 @@
               </div>
               <div class="co-note">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5h.01" /></svg>
-                <span>Uploads record the file name and size in this browser only. Files are not stored or sent. Uploaded covers are saved as a small image in this browser.</span>
+                <span>Uploads are stored on the site server. Cover images and digital files are shared with your published listing for every account.</span>
               </div>
 
               <div class="field">
@@ -294,6 +297,7 @@
 
         <div class="footer-col">
           <h3>Explore</h3>
+          <a href="sale.html">Sale page</a>
           <a href="profile.html">Your profile</a>
           <a href="seller.html">Seller studio</a>
           <a href="index.html#why-us">Why Pak Digi Empire</a>
@@ -322,6 +326,7 @@
 
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
 
+  <script src="api.js"></script>
   <script src="seller.js"></script>
 </body>
 </html>

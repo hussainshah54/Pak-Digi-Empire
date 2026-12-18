@@ -9,13 +9,9 @@
   const CART_KEY = 'pde_cart_v1';
   const WISHLIST_KEY = 'pde_wishlist_v1';
   const PROMO_KEY = 'pde_promo_v1';
-  const USERS_KEY = 'pde_users_v1';
-  const SESSION_KEY = 'pde_session_v1';
-  const LAST_USER_KEY = 'pde_last_user_v1';
-  const ORDERS_KEY = 'pde_orders_v1';
-  const PRODUCTS_KEY = 'pde_products_v1';
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SALE_PAGE = document.body.classList.contains('sale-page');
 
   const ICON = {
     heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>',
@@ -36,111 +32,8 @@
     lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>'
   };
 
-  /* ---------- Catalog ---------- */
-  const PRODUCTS = [
-    {
-      id: 'digital-empire-os', code: 'OS', title: 'Digital Empire OS', category: 'Templates', cover: 'notion', theme: 'violet',
-      price: 4999, oldPrice: 7500, rating: 4.9, reviews: 412, badge: 'Bestseller', badgeClass: 'bestseller', featured: 1, date: 4,
-      tagline: 'Plan, create and sell from one calm Notion dashboard.',
-      description: 'A complete Notion workspace for your online business. Track products, content, orders and income in one place, and always know what to do next.',
-      includes: ['Dashboard, products, content and finance boards', 'Order and enquiry tracker', 'Weekly and monthly review templates', 'Setup video and quick start guide'],
-      highlights: ['Plug and play', '4 connected boards', 'Video walkthrough'], audience: 'creators and small teams', format: 'Notion template', tools: 'Notion (free plan works)', commercialExtra: 1500
-    },
-    {
-      id: 'social-media-launch-kit', code: 'SK', title: 'Social Media Launch Kit', category: 'Templates', cover: 'social', theme: 'blush',
-      price: 2499, oldPrice: 3999, rating: 4.8, reviews: 286, badge: 'New', badgeClass: 'new', featured: 2, date: 10,
-      tagline: '90 editable Canva posts, stories and hooks for your next launch.',
-      description: 'Stop staring at a blank canvas. This kit gives you a full launch campaign: announcement posts, behind the scenes stories, testimonials and sales day frames, all in your brand colours.',
-      includes: ['90 editable Canva templates', 'Posts, stories and carousel covers', '60 hooked headlines and captions', 'Launch day checklist'],
-      highlights: ['90 templates', 'Editable in Canva', 'Launch checklist'], audience: 'new brands and solo founders', format: '90 Canva templates', tools: 'Canva (free or Pro)', commercialExtra: 1000,
-      art: { headline: 'Launch loud.<br>Post often.', stat: '90', statLabel: 'editable templates', quote: 'Hooks, captions and story frames that sound like you.' }
-    },
-    {
-      id: 'digital-playbook', code: 'PB', title: 'The Digital Seller’s Playbook', category: 'Ebooks', cover: 'ebook', theme: 'ink',
-      price: 1499, oldPrice: 2200, rating: 4.9, reviews: 531, badge: 'Bestseller', badgeClass: 'bestseller', featured: 3, date: 2,
-      tagline: 'Go from first idea to first online sale in seven simple steps.',
-      description: 'A plain language guide to picking a product, pricing it fairly and finding your first buyers. No jargon, no hype: just the steps that work.',
-      includes: ['96 page PDF ebook', '7 step launch workbook', 'Pricing and offer worksheets', '30 day action checklist'],
-      highlights: ['7 clear steps', 'Real examples', 'Action checklist'], audience: 'first time digital sellers', format: 'PDF ebook + workbook', tools: 'any PDF reader', commercialExtra: 500,
-      art: { kicker: 'The 7-step guide', titleHtml: 'SELL<br>DIGITAL', subtitle: 'From first idea to first sale.' }
-    },
-    {
-      id: 'brand-design-bootcamp', code: 'BD', title: 'Brand Design Bootcamp', category: 'Courses', cover: 'course', theme: 'lavender',
-      price: 8999, oldPrice: 12500, rating: 4.9, reviews: 194, badge: 'Top rated', badgeClass: 'top', featured: 4, date: 3,
-      tagline: 'Build a brand that looks premium from day one without a design degree.',
-      description: 'A focused video course that walks you through strategy, colour, type and layout. By the end you will have a complete brand kit you can reuse on every post, page and pitch.',
-      includes: ['8 video modules (4.5 hours)', 'Brand strategy workbook', 'Logo and colour exercises', 'Canva brand kit walkthrough'],
-      highlights: ['8 modules', '4.5 hours', 'Lifetime access'], audience: 'new designers and founders', format: 'Video course + workbook', tools: 'any browser and Canva', commercialExtra: 3000
-    },
-    {
-      id: 'pitch-deck-pack', code: 'PD', title: 'Pitch Deck Template Pack', category: 'Templates', cover: 'pitch', theme: 'ink',
-      price: 3299, oldPrice: 0, rating: 4.7, reviews: 128, badge: '', badgeClass: '', featured: 5, date: 5,
-      tagline: '30 investor ready slides that turn a big idea into a clear story.',
-      description: 'A clean, confident deck structure for founders and agencies. Swap in your numbers and words, and walk into the room ready.',
-      includes: ['30 editable slides', 'PowerPoint and Google Slides files', 'Story flow guide', 'Chart and icon library'],
-      highlights: ['30 slides', 'Two formats', 'Editable charts'], audience: 'startups and agencies', format: '30 slides · PPT + Slides', tools: 'PowerPoint or Google Slides', commercialExtra: 1500,
-      art: { kicker: 'Investor ready', headline: 'The deck that opens doors.', count: 30 }
-    },
-    {
-      id: 'freelance-five-figures', code: 'FF', title: 'Freelance to Five Figures', category: 'Ebooks', cover: 'ebook', theme: 'blush',
-      price: 1999, oldPrice: 0, rating: 4.8, reviews: 203, badge: 'New', badgeClass: 'new', featured: 6, date: 8,
-      tagline: 'Find better clients, price your work with confidence and grow on your terms.',
-      description: 'A practical field guide for freelancers who are tired of guessing their rates. Learn how to package your skills, start better conversations and say no to low budget work.',
-      includes: ['120 page PDF ebook', 'Client outreach scripts', 'Proposal and pricing templates', 'Rate setting calculator sheet'],
-      highlights: ['120 pages', 'Outreach scripts', 'Pricing sheets'], audience: 'freelancers ready to raise their rates', format: 'PDF ebook + templates', tools: 'any PDF reader and Google Sheets', commercialExtra: 800,
-      art: { kicker: 'Field guide', titleHtml: 'FREELANCE<br>TO FIVE<br>FIGURES', subtitle: 'Find clients. Price your work. Grow.' }
-    },
-    {
-      id: 'creator-finance-tracker', code: 'FT', title: 'Creator Finance Tracker', category: 'Tools', cover: 'sheet', theme: 'cloud',
-      price: 1299, oldPrice: 1800, rating: 4.8, reviews: 342, badge: '', badgeClass: '', featured: 7, date: 2,
-      tagline: 'See your income, costs and savings in one tidy dashboard.',
-      description: 'A simple spreadsheet that does the maths for you. Log each sale and expense, and watch your monthly totals, profit and savings goal update automatically.',
-      includes: ['Google Sheets dashboard', 'Excel version included', 'Income and expense log', 'Monthly summary charts'],
-      highlights: ['Auto totals', 'Charts included', 'Two file formats'], audience: 'creators and side hustlers', format: 'Google Sheets + Excel', tools: 'Google Sheets or Excel', commercialExtra: 500
-    },
-    {
-      id: 'instagram-growth-blueprint', code: 'IG', title: 'Instagram Growth Blueprint', category: 'Ebooks', cover: 'phone', theme: 'blush',
-      price: 1799, oldPrice: 0, rating: 4.7, reviews: 247, badge: '', badgeClass: '', featured: 8, date: 4,
-      tagline: 'Turn views into followers, and followers into paying customers.',
-      description: 'A calm, realistic guide to growing an account people care about. Learn what to post, when to post it and how to guide followers from a like to a purchase.',
-      includes: ['72-page growth guide', '30-day content plan', 'Reel hook swipe file', 'Profile audit checklist'],
-      highlights: ['30-day plan', 'Hook swipe file', 'Profile audit'], audience: 'creators and small brands', format: 'PDF guide + checklist', tools: 'any PDF reader and Instagram', commercialExtra: 600
-    },
-    {
-      id: 'email-swipe-file', code: 'EM', title: 'Email Marketing Swipe File', category: 'Tools', cover: 'inbox', theme: 'blush',
-      price: 1499, oldPrice: 0, rating: 4.6, reviews: 96, badge: '', badgeClass: '', featured: 9, date: 7,
-      tagline: '50 plug and play emails for launches, carts and warm follow ups.',
-      description: 'Copy, adapt and send. This swipe file gives you emails that are ready to send for welcome sequences, product launches, abandoned carts and quiet weeks.',
-      includes: ['50 email templates', 'Launch and cart sequences', 'Subject line bank', 'Google Docs and Notion copies'],
-      highlights: ['50 emails', 'Ready to copy', '4 sequences'], audience: 'store owners and course creators', format: '50 email templates', tools: 'Google Docs, Notion or any email tool', commercialExtra: 800
-    },
-    {
-      id: 'content-calendar-2027', code: 'CC', title: 'Content Calendar 2027', category: 'Tools', cover: 'calendar', theme: 'lavender',
-      price: 999, oldPrice: 0, rating: 4.7, reviews: 74, badge: 'New', badgeClass: 'new', featured: 10, date: 11,
-      tagline: 'Plan a full year of content in one afternoon.',
-      description: 'A dated 2027 calendar with space for every channel, campaign and holiday. Pick from 120 post ideas and map your next twelve months in minutes.',
-      includes: ['12 month 2027 content calendar', 'Notion and Google Sheets versions', '120 post ideas', 'Colour coded campaign key'],
-      highlights: ['120 ideas', 'Notion + Sheets', '2027 dated'], audience: 'creators who like to plan ahead', format: 'Notion + Google Sheets', tools: 'Notion or Google Sheets', commercialExtra: 500
-    },
-    {
-      id: 'digital-empire-bundle', code: 'DE', title: 'The Complete Digital Empire Bundle', category: 'Bundles', cover: 'bundle', theme: 'violet',
-      price: 14999, oldPrice: 28890, rating: 5.0, reviews: 168, badge: 'Best value', badgeClass: 'value', featured: 11, date: 12, licenseIncluded: true,
-      tagline: 'Every product in the shop. One download. One simple price.',
-      description: 'The complete toolkit for launching and growing an online business. You get all 10 individual products, a commercial use license and free updates for 12 months.',
-      includes: ['All 10 individual products in the shop', 'Commercial use license included', 'Free updates for 12 months', 'Save Rs 13,891 vs buying separately'],
-      highlights: ['10 products', 'Commercial license', '12 months of updates'], audience: 'serious builders and small teams', format: 'Everything in the shop', tools: 'Canva, Notion, Google Sheets & more',
-      art: { count: 10 }
-    },
-    {
-      id: 'side-hustle-starter-bundle', code: 'SH', title: 'Side Hustle Starter Bundle', category: 'Bundles', cover: 'bundle', theme: 'ink',
-      price: 4999, oldPrice: 6296, rating: 4.9, reviews: 219, badge: '', badgeClass: '', featured: 12, date: 6, licenseIncluded: true,
-      tagline: 'Four essentials to launch your first digital product this month.',
-      description: 'The simplest way to start. Get the Playbook, Launch Kit, Finance Tracker and 2027 Content Calendar together, with a commercial use license included.',
-      includes: ['The Digital Seller’s Playbook', 'Social Media Launch Kit', 'Creator Finance Tracker', 'Content Calendar 2027 + commercial license'],
-      highlights: ['4 products', 'Commercial license', 'Save Rs 1,297'], audience: 'first time digital sellers', format: '4 products in one download', tools: 'Canva, Notion, Google Sheets & PDF',
-      art: { count: 4 }
-    }
-  ];
+  /* ---------- Catalog (loaded from the site server) ---------- */
+  let PRODUCTS = [];
 
   const CATEGORIES = ['All', 'Templates', 'Courses', 'Ebooks', 'Tools', 'Bundles'];
   const MINI_TAG = { Templates: 'Template', Courses: 'Course', 'Ebooks': 'Ebook', Tools: 'Tool', Bundles: 'Bundle' };
@@ -158,37 +51,27 @@
   const unitPrice = (p, license) => p.licenseIncluded ? p.price : p.price + (license === 'commercial' ? (p.commercialExtra || 0) : 0);
   const oldPriceFor = (p, license) => { if (!p.oldPrice) return 0; return p.oldPrice + (!p.licenseIncluded && license === 'commercial' ? (p.commercialExtra || 0) : 0); };
   const normalizeLicense = (p, license) => p.licenseIncluded ? 'commercial' : (license === 'commercial' && p.commercialExtra > 0 ? 'commercial' : 'personal');
-
-  /* ---------- Seller listings ---------- */
-  const SELLER_THEMES = { Templates: 'violet', Courses: 'lavender', Ebooks: 'blush', Tools: 'cloud', Bundles: 'ink' };
-  function sellerProductToCard(item, index) {
-    if (!item || typeof item.id !== 'string' || typeof item.title !== 'string' || !SELLER_THEMES[item.category]) return null;
-    const code = item.title.replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'DG';
-    const includes = Array.isArray(item.includes) && item.includes.length ? item.includes.filter((x) => typeof x === 'string') : ['Digital download', item.format || 'Instant access'];
-    const price = Math.max(0, Math.round(Number(item.price) || 0));
-    const file = item.file && typeof item.file.name === 'string' ? { name: item.file.name, size: Number(item.file.size) || 0, type: item.file.type || '' } : null;
-    return {
-      id: item.id, code, title: item.title, category: item.category, cover: 'custom', theme: SELLER_THEMES[item.category],
-      price, oldPrice: Number(item.oldPrice) > price ? Math.round(Number(item.oldPrice)) : 0,
-      rating: 0, reviews: 0, badge: 'New', badgeClass: 'new', featured: -1000 + (index || 0), date: 100 + (index || 0),
-      tagline: item.tagline || '', description: item.description || '',
-      includes, highlights: includes.slice(0, 3), audience: 'creators and small teams',
-      format: item.format || 'Digital download', tools: 'any device',
-      licenseIncluded: item.commercial === true, commercialExtra: 0,
-      image: typeof item.image === 'string' && item.image.indexOf('data:image/') === 0 ? item.image : '',
-      file
-    };
+  const digitsOf = (value) => String(value == null ? '' : value).replace(/\D/g, '');
+  function luhnValid(digits) {
+    if (!digits || digits.length < 12) return false;
+    let sum = 0;
+    let double = false;
+    for (let i = digits.length - 1; i >= 0; i -= 1) {
+      let n = Number(digits.charAt(i));
+      if (double) { n *= 2; if (n > 9) n -= 9; }
+      sum += n;
+      double = !double;
+    }
+    return sum % 10 === 0;
   }
-  (function mergeSellerProducts() {
-    const raw = readStore(PRODUCTS_KEY, []);
-    if (!Array.isArray(raw)) return;
-    let added = 0;
-    raw.forEach((item) => {
-      if (!item || item.status !== 'published') return;
-      const card = sellerProductToCard(item, added);
-      if (card && !PRODUCTS.some((p) => p.id === card.id)) { PRODUCTS.push(card); added += 1; }
-    });
-  })();
+  function expiryIsFuture(value) {
+    const m = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(String(value == null ? '' : value).trim());
+    if (!m) return false;
+    const month = Number(m[1]);
+    const year = 2000 + Number(m[2]);
+    const now = new Date();
+    return year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth() + 1);
+  }
 
   function loadCart() {
     const raw = readStore(CART_KEY, []);
@@ -215,171 +98,29 @@
   const initialPromo = readStore(PROMO_KEY, null);
   const state = {
     user: null,
-    cart: loadCart(),
-    wishlist: loadWishlist(),
+    cart: [],
+    wishlist: [],
     promo: typeof initialPromo === 'string' && PROMO_CODES[initialPromo] ? initialPromo : null,
     category: 'All',
     sort: 'featured',
     search: '',
-    showAll: false,
+    showAll: SALE_PAGE,
     modal: { id: null, view: 0, license: 'personal', qty: 1 },
     checkout: null
   };
   let promoFeedback = null;
 
-  /* ---------- Account storage ---------- */
-  const loadUsers = () => {
-    const raw = readStore(USERS_KEY, []);
-    return Array.isArray(raw) ? raw.filter((u) => u && typeof u.email === 'string' && typeof u.pass === 'string' && typeof u.name === 'string') : [];
-  };
-  const saveUsers = (users) => writeStore(USERS_KEY, users);
-  const findUser = (email) => loadUsers().find((u) => u.email === String(email || '').trim().toLowerCase()) || null;
-
-  /* Carry the signed in account between pages. Firefox keeps localStorage
-     separate for each file:// page, so the profile and seller pages read
-     this payload from the link that opens them. */
-  const encodeBridge = (data) => {
-    try {
-      const bytes = new TextEncoder().encode(JSON.stringify(data));
-      let bin = '';
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    } catch (err) { return ''; }
-  };
-  const decodeBridge = (text) => {
-    try {
-      const b64 = String(text || '').replace(/-/g, '+').replace(/_/g, '/');
-      const bin = atob(b64 + '==='.slice((b64.length + 3) % 4));
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return JSON.parse(new TextDecoder().decode(bytes));
-    } catch (err) { return null; }
-  };
-  const bridgeHref = (href, data) => {
-    const payload = encodeBridge(data);
-    if (!payload) return href;
-    const m = String(href).match(/^([^?#]*)(\?[^#]*)?(#.*)?$/);
-    if (!m) return href;
-    const params = new URLSearchParams(m[2] ? m[2].slice(1) : '');
-    params.set('pde', payload);
-    return m[1] + '?' + params.toString() + (m[3] || '');
-  };
-  const bridgeRead = () => {
-    let raw = '';
-    try { raw = new URLSearchParams(window.location.search).get('pde') || ''; } catch (err) { return null; }
-    if (!raw) return null;
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('pde');
-      window.history.replaceState(null, '', url.pathname + (url.search || '') + (url.hash || ''));
-    } catch (err) { /* keep the address if history is locked */ }
-    const data = decodeBridge(raw);
-    return data && typeof data === 'object' ? data : null;
-  };
-  const importBridge = (data) => {
-    if (!data) return;
-    if (data.out) { writeStore(SESSION_KEY, null); writeStore(LAST_USER_KEY, null); return; }
-    if (data.u && typeof data.u.email === 'string' && typeof data.u.name === 'string' && typeof data.u.pass === 'string') {
-      const users = loadUsers();
-      const idx = users.findIndex((u) => u.email === data.u.email);
-      if (idx >= 0) users[idx] = Object.assign({}, users[idx], data.u);
-      else users.push(data.u);
-      saveUsers(users);
-    }
-    if (typeof data.s === 'string' && findUser(data.s)) { writeStore(SESSION_KEY, data.s); writeStore(LAST_USER_KEY, data.s); }
-    if (Array.isArray(data.w)) { const cur = readStore(WISHLIST_KEY, []); if (!Array.isArray(cur) || !cur.length) writeStore(WISHLIST_KEY, data.w); }
-    if (data.o && typeof data.o === 'object' && !Array.isArray(data.o)) { const cur = readStore(ORDERS_KEY, {}); if (!cur || typeof cur !== 'object' || !Object.keys(cur).length) writeStore(ORDERS_KEY, data.o); }
-    if (Array.isArray(data.p)) { const cur = readStore(PRODUCTS_KEY, []); if (!Array.isArray(cur) || !cur.length) writeStore(PRODUCTS_KEY, data.p); }
-    if (Array.isArray(data.c)) { const cur = readStore(CART_KEY, []); if (!Array.isArray(cur) || !cur.length) writeStore(CART_KEY, data.c); }
-  };
-  function outgoingBridge() {
-    if (!state.user) return null;
-    const u = findUser(state.user.email);
-    if (!u) return null;
-    const data = { s: state.user.email, u: u };
-    const wish = readStore(WISHLIST_KEY, []);
-    if (Array.isArray(wish) && wish.length) data.w = wish;
-    const orders = readStore(ORDERS_KEY, {});
-    if (orders && typeof orders === 'object' && !Array.isArray(orders) && Object.keys(orders).length) data.o = orders;
-    const products = readStore(PRODUCTS_KEY, []);
-    if (Array.isArray(products) && products.length) data.p = products;
-    if (data.p && encodeBridge(data).length > 60000) delete data.p;
-    if (data.o && encodeBridge(data).length > 60000) delete data.o;
-    return encodeBridge(data).length <= 120000 ? data : null;
+  /* ---------- Account helpers (server sessions) ---------- */
+  const api = window.PDEApi;
+  function applyUser(user) {
+    state.user = user ? Object.assign({}, user, { role: user.role === 'seller' ? 'seller' : 'buyer' }) : null;
   }
-  importBridge(bridgeRead());
-  state.cart = loadCart();
-  state.wishlist = loadWishlist();
-  const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || 'friend';
-  const initialsOf = (name) => {
-    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-    return (parts.slice(0, 2).map((w) => w.charAt(0)).join('') || 'U').toUpperCase();
-  };
-
-  async function hashPassword(text) {
-    const value = 'pde::' + text;
-    try {
-      if (window.crypto && window.crypto.subtle) {
-        const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
-        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
-      }
-    } catch (err) { /* use fallback below */ }
-    let h1 = 5381;
-    let h2 = 52711;
-    for (let i = 0; i < value.length; i++) {
-      const c = value.charCodeAt(i);
-      h1 = (h1 * 33) ^ c;
-      h2 = (h2 * 33) ^ c;
-    }
-    return 'fb' + ((h1 >>> 0).toString(16) + (h2 >>> 0).toString(16));
+  function syncCheckoutIdentity() {
+    if (!state.user || !state.checkout) return;
+    const d = state.checkout.data;
+    if (!d.email) d.email = state.user.email;
+    if (!d.name) d.name = state.user.name;
   }
-
-  const digitsOf = (value) => String(value || '').replace(/\D/g, '');
-  function luhnValid(value) {
-    const digits = digitsOf(value);
-    if (digits.length < 12) return false;
-    let sum = 0;
-    let alt = false;
-    for (let i = digits.length - 1; i >= 0; i--) {
-      let n = Number(digits[i]);
-      if (alt) { n *= 2; if (n > 9) n -= 9; }
-      sum += n;
-      alt = !alt;
-    }
-    return sum % 10 === 0;
-  }
-  function cardBrandOf(value) {
-    const d = digitsOf(value);
-    if (/^4/.test(d)) return 'Visa';
-    if (/^(5[1-5]|2[2-7])/.test(d)) return 'Mastercard';
-    if (/^3[47]/.test(d)) return 'Amex';
-    if (/^6/.test(d)) return 'UnionPay';
-    return 'Card';
-  }
-  function expiryIsFuture(value) {
-    const m = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(String(value || '').trim());
-    if (!m) return false;
-    const month = Number(m[1]);
-    const year = 2000 + Number(m[2]);
-    const now = new Date();
-    return year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth() + 1);
-  }
-  function methodTitle(pm) {
-    const name = pm.brand || (pm.type === 'jazzcash' ? 'JazzCash' : pm.type === 'easypaisa' ? 'EasyPaisa' : 'Card');
-    return name + ' ending ' + (pm.last4 || '0000');
-  }
-
-  (function restoreSession() {
-    const saved = readStore(SESSION_KEY, null);
-    const last = readStore(LAST_USER_KEY, null);
-    let user = typeof saved === 'string' ? findUser(saved) : null;
-    if (!user && typeof last === 'string') user = findUser(last);
-    if (!user) return;
-    if (user.status === 'suspended') { writeStore(SESSION_KEY, null); return; }
-    writeStore(SESSION_KEY, user.email);
-    writeStore(LAST_USER_KEY, user.email);
-    state.user = { name: user.name, email: user.email, joined: user.joined || '', role: user.role === 'seller' ? 'seller' : 'buyer' };
-  })();
 
   /* ---------- Cover art (pure CSS/HTML) ---------- */
   const winBar = (title, tag) => '<div class="win-bar"><span class="dots"><i></i><i></i><i></i></span><em>' + title + '</em>' + (tag ? '<span class="win-tag">' + tag + '</span>' : '') + '</div>';
@@ -790,16 +531,21 @@
   const authSub = $('#authSub');
   const signinForm = $('#signinForm');
   const signupForm = $('#signupForm');
-  const authPinForm = $('#authPinForm');
+  const authTwoFactorForm = $('#authTwoFactorForm');
   const authTabs = authModal ? $('.auth-tabs', authModal) : null;
-  let pendingPin = null;
+  let pendingChallenge = null;
+
+  const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || 'friend';
+  const initialsOf = (name) => {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    return (parts.slice(0, 2).map((w) => w.charAt(0)).join('') || 'U').toUpperCase();
+  };
 
   function renderAccountButton() {
     if (!accountBtn || !accountAvatar || !accountLabel) return;
     const u = state.user;
     if (u) {
-      const rec = findUser(u.email);
-      const photo = rec && typeof rec.avatar === 'string' ? rec.avatar : '';
+      const photo = typeof u.avatar === 'string' ? u.avatar : '';
       if (photo) accountAvatar.innerHTML = '<img src="' + esc(photo) + '" alt="" />';
       else accountAvatar.textContent = initialsOf(u.name);
     } else accountAvatar.innerHTML = ICON.user;
@@ -819,50 +565,57 @@
 
   function setAuthTab(tab) {
     const isSignup = tab === 'signup';
-    pendingPin = null;
+    pendingChallenge = null;
     if (authTabs) authTabs.hidden = false;
     if (authModal) $$('.auth-tab', authModal).forEach((btn) => btn.setAttribute('aria-selected', String(btn.dataset.authTab === (isSignup ? 'signup' : 'signin'))));
-    if (authPinForm) { authPinForm.hidden = true; clearErrors(authPinForm); }
+    if (authTwoFactorForm) { authTwoFactorForm.hidden = true; clearErrors(authTwoFactorForm); }
     if (signinForm) { signinForm.hidden = isSignup; clearErrors(signinForm); }
     if (signupForm) { signupForm.hidden = !isSignup; clearErrors(signupForm); }
     if (authTitle) authTitle.textContent = isSignup ? 'Create your account' : 'Welcome back';
-    if (authSub) authSub.textContent = isSignup ? 'Join Pak Digi Empire and keep your saved items, orders and payment methods in one place.' : 'Sign in to see your saved items, orders and payment methods.';
+    if (authSub) authSub.textContent = isSignup ? 'Tell us the basics. Only the required fields are needed to open your account.' : 'Sign in to see your saved items, orders and payment methods.';
     resetPasswordToggles();
   }
 
-  function showPinStep(user) {
-    if (!authPinForm) return;
+  function showTwoFactorStep() {
+    if (!authTwoFactorForm) return;
     if (authTabs) authTabs.hidden = true;
     if (signinForm) signinForm.hidden = true;
     if (signupForm) signupForm.hidden = true;
-    clearErrors(authPinForm);
-    authPinForm.hidden = false;
+    clearErrors(authTwoFactorForm);
+    authTwoFactorForm.hidden = false;
     if (authTitle) authTitle.textContent = 'Two step check';
-    if (authSub) authSub.textContent = 'Enter your 6 digit PIN to finish signing in as ' + user.email + '.';
-    const pin = $('#authPin');
-    if (pin) { pin.value = ''; window.setTimeout(() => pin.focus({ preventScroll: true }), 60); }
+    if (authSub) authSub.textContent = 'Enter the 6 digit code from your authenticator app to finish signing in. A backup code works too.';
+    const code = $('#authTwoFactor');
+    if (code) { code.value = ''; window.setTimeout(() => code.focus({ preventScroll: true }), 60); }
   }
 
-  async function handlePinSubmit(event) {
+  async function handleTwoFactorSubmit(event) {
     event.preventDefault();
-    if (!authPinForm) return;
-    clearErrors(authPinForm);
-    const pinInput = $('#authPin');
-    const pin = digitsOf(pinInput ? pinInput.value : '');
-    if (!/^\d{6}$/.test(pin)) {
-      setError('authPin', 'authPinError', 'Enter your 6 digit PIN.');
-      if (pinInput) pinInput.focus();
+    if (!authTwoFactorForm) return;
+    clearErrors(authTwoFactorForm);
+    const codeInput = $('#authTwoFactor');
+    const code = (codeInput ? codeInput.value : '').trim();
+    if (!code) {
+      setError('authTwoFactor', 'authTwoFactorError', 'Enter the code from your authenticator app.');
+      if (codeInput) codeInput.focus();
       return;
     }
-    const user = pendingPin ? findUser(pendingPin) : null;
-    const hash = await hashPassword('pin::' + pin);
-    if (!user || !user.pin || user.pin !== hash) {
-      setError('authPin', 'authPinError', 'That PIN is not correct. Try again.');
-      if (pinInput) { pinInput.focus(); pinInput.select(); }
-      return;
+    if (!pendingChallenge) { setAuthTab('signin'); return; }
+    const submitBtn = authTwoFactorForm.querySelector('button[type="submit"]');
+    const label = submitBtn ? submitBtn.innerHTML : '';
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Checking...'; }
+    try {
+      const data = await api.post('/api/auth/login/2fa', { challenge: pendingChallenge, code });
+      pendingChallenge = null;
+      applyUser(data.user);
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = label; }
+      finishAuth('signin');
+    } catch (err) {
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = label; }
+      if (err.fields && err.fields.code) setError('authTwoFactor', 'authTwoFactorError', err.fields.code);
+      else setError('authTwoFactor', 'authTwoFactorError', err.message || 'That code is not correct. Try again.');
+      if (codeInput) { codeInput.focus(); codeInput.select(); }
     }
-    pendingPin = null;
-    signInAs(user);
   }
 
   function focusAuthField(tab) {
@@ -880,49 +633,12 @@
     focusAuthField(which);
   }
 
-  function signInAs(user) {
-    const users = loadUsers();
-    const idx = users.findIndex((u) => u.email === user.email);
-    if (idx >= 0) {
-      users[idx] = Object.assign({}, users[idx], { lastLogin: new Date().toISOString() });
-      saveUsers(users);
-    }
-    const fresh = findUser(user.email) || user;
-    state.user = { name: fresh.name, email: fresh.email, joined: fresh.joined || '', role: fresh.role === 'seller' ? 'seller' : 'buyer' };
-    writeStore(SESSION_KEY, fresh.email);
-    writeStore(LAST_USER_KEY, fresh.email);
-    finishAuth('signin');
-  }
-
-  function readOrders() {
-    const raw = readStore(ORDERS_KEY, {});
-    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
-  }
-
-  function saveOrderForUser(order) {
-    if (!state.user) return;
-    if (String(order.email || '').trim().toLowerCase() !== state.user.email) return;
-    const all = readOrders();
-    const list = Array.isArray(all[state.user.email]) ? all[state.user.email] : [];
-    list.unshift({ id: order.id, date: order.date, total: order.total, name: order.name || '', status: 'completed', payment: order.payment || '', items: order.items.map((it) => ({ id: it.id || '', title: it.title, meta: it.meta, price: it.price })) });
-    all[state.user.email] = list.slice(0, 12);
-    writeStore(ORDERS_KEY, all);
-  }
-
-  function syncCheckoutIdentity() {
-    if (!state.user || !state.checkout) return;
-    const d = state.checkout.data;
-    if (!d.email) d.email = state.user.email;
-    if (!d.name) d.name = state.user.name;
-  }
-
   function finishAuth(kind) {
     renderAccountButton();
     syncCheckoutIdentity();
     if (authModal && authModal.open) authModal.close();
     if (new URLSearchParams(window.location.search).get('next') === 'seller') {
-      const payload = outgoingBridge();
-      window.location.href = payload ? bridgeHref('seller.html', payload) : 'seller.html';
+      window.location.href = 'seller.html';
       return;
     }
     const u = state.user;
@@ -930,7 +646,7 @@
     if (kind === 'signup') {
       showMessage({
         tone: 'success', icon: ICON.user, title: 'Account created',
-        text: 'Welcome, ' + first + '. Your account is ready. Open your profile to see your saved items, orders and payment methods.',
+        text: 'Welcome, ' + first + '. Your account is ready. Open your profile to see your details, orders and payment methods.',
         actions: [
           { label: 'Open your profile', href: 'profile.html', primary: true },
           { label: 'Continue shopping', primary: false }
@@ -940,12 +656,30 @@
     }
     showMessage({
       tone: 'success', icon: ICON.check, title: 'You’re signed in',
-      text: 'Welcome back, ' + first + '. Your saved items, orders and payment methods are ready on your profile page.',
+      text: 'Welcome back, ' + first + '. Your orders and saved payment methods are ready on your profile page.',
       actions: [
         { label: 'Open your profile', href: 'profile.html', primary: true },
         { label: 'Continue shopping', primary: false }
       ]
     });
+  }
+
+  function showSignupErrors(fields) {
+    const map = { name: 'signupName', username: 'signupUsername', email: 'signupEmail', password: 'signupPassword', confirm: 'signupConfirm', phone: 'signupPhone', city: 'signupCity', bio: 'signupBio', terms: 'signupTerms' };
+    let first = null;
+    Object.keys(fields || {}).forEach((key) => {
+      const inputId = map[key];
+      if (!inputId) return;
+      if (key === 'terms') {
+        const err = $('#signupTermsError');
+        if (err) { err.textContent = fields[key]; err.hidden = false; }
+      } else {
+        setError(inputId, inputId + 'Error', fields[key]);
+      }
+      const input = $('#' + inputId);
+      if (!first && input) first = input;
+    });
+    if (first) first.focus();
   }
 
   async function handleSignin(event) {
@@ -961,66 +695,67 @@
     const submitBtn = signinForm.querySelector('button[type="submit"]');
     const label = submitBtn ? submitBtn.innerHTML : '';
     if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Signing in...'; }
-    const user = findUser(email);
-    const pass = await hashPassword(password);
-    if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = label; }
-    if (!user || user.pass !== pass) {
-      setError('signinPassword', 'signinPasswordError', 'That email and password do not match a saved account.');
-      const pw = $('#signinPassword');
-      if (pw) { pw.focus(); pw.select(); }
-      return;
+    try {
+      const data = await api.post('/api/auth/login', { email, password });
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = label; }
+      if (data.twoFactorRequired) {
+        pendingChallenge = data.challenge;
+        showTwoFactorStep();
+        return;
+      }
+      applyUser(data.user);
+      finishAuth('signin');
+    } catch (err) {
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = label; }
+      if (err.fields && err.fields.email) setError('signinEmail', 'signinEmailError', err.fields.email);
+      if (err.fields && err.fields.password) setError('signinPassword', 'signinPasswordError', err.fields.password);
+      else if (err.code === 'suspended') setError('signinEmail', 'signinEmailError', err.message);
+      else if (!err.fields || !err.fields.email) setError('signinPassword', 'signinPasswordError', err.message || 'Sign in failed. Try again.');
+      const focusEl = (err.fields && err.fields.email) || err.code === 'suspended' ? $('#signinEmail') : $('#signinPassword');
+      if (focusEl) { focusEl.focus(); if (focusEl.type === 'password') focusEl.select(); }
     }
-    if (user.status === 'suspended') {
-      setError('signinEmail', 'signinEmailError', 'This account is suspended. Contact support for help.');
-      const em = $('#signinEmail');
-      if (em) em.focus();
-      return;
-    }
-    if (user.twoStep && user.pin) {
-      pendingPin = user.email;
-      showPinStep(user);
-      return;
-    }
-    signInAs(user);
   }
 
   async function handleSignup(event) {
     event.preventDefault();
     if (!signupForm) return;
     clearErrors(signupForm);
-    const name = ($('#signupName').value || '').trim().replace(/\s+/g, ' ');
-    const email = ($('#signupEmail').value || '').trim().toLowerCase();
-    const password = $('#signupPassword').value || '';
-    const confirm = $('#signupConfirm').value || '';
+    const termsError = $('#signupTermsError');
+    if (termsError) { termsError.textContent = ''; termsError.hidden = true; }
+    const payload = {
+      name: ($('#signupName').value || '').trim().replace(/\s+/g, ' '),
+      username: ($('#signupUsername').value || '').trim().toLowerCase().replace(/^@+/, ''),
+      email: ($('#signupEmail').value || '').trim().toLowerCase(),
+      password: $('#signupPassword').value || '',
+      confirm: $('#signupConfirm').value || '',
+      phone: ($('#signupPhone').value || '').trim(),
+      city: ($('#signupCity').value || '').trim(),
+      bio: ($('#signupBio').value || '').trim(),
+      terms: !!($('#signupTerms') && $('#signupTerms').checked)
+    };
     let firstInvalid = null;
-    if (name.length < 2) { setError('signupName', 'signupNameError', 'Enter your full name.'); firstInvalid = firstInvalid || $('#signupName'); }
-    if (!EMAIL_RE.test(email)) { setError('signupEmail', 'signupEmailError', 'Enter a valid email, like you@example.com.'); firstInvalid = firstInvalid || $('#signupEmail'); }
-    else if (findUser(email)) { setError('signupEmail', 'signupEmailError', 'An account with this email already exists. Sign in instead.'); firstInvalid = firstInvalid || $('#signupEmail'); }
-    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) { setError('signupPassword', 'signupPasswordError', 'Use 8 or more characters with a letter and a number.'); firstInvalid = firstInvalid || $('#signupPassword'); }
-    if (!confirm) { setError('signupConfirm', 'signupConfirmError', 'Enter your password again.'); firstInvalid = firstInvalid || $('#signupConfirm'); }
-    else if (confirm !== password) { setError('signupConfirm', 'signupConfirmError', 'The passwords do not match.'); firstInvalid = firstInvalid || $('#signupConfirm'); }
+    if (payload.name.length < 2) { setError('signupName', 'signupNameError', 'Enter your full name.'); firstInvalid = firstInvalid || $('#signupName'); }
+    if (!/^[a-z0-9._]{3,20}$/.test(payload.username)) { setError('signupUsername', 'signupUsernameError', 'Use 3 to 20 letters, numbers, dots or underscores.'); firstInvalid = firstInvalid || $('#signupUsername'); }
+    if (!EMAIL_RE.test(payload.email)) { setError('signupEmail', 'signupEmailError', 'Enter a valid email, like you@example.com.'); firstInvalid = firstInvalid || $('#signupEmail'); }
+    if (payload.password.length < 8 || !/[A-Za-z]/.test(payload.password) || !/\d/.test(payload.password)) { setError('signupPassword', 'signupPasswordError', 'Use 8 or more characters with a letter and a number.'); firstInvalid = firstInvalid || $('#signupPassword'); }
+    if (!payload.confirm) { setError('signupConfirm', 'signupConfirmError', 'Enter your password again.'); firstInvalid = firstInvalid || $('#signupConfirm'); }
+    else if (payload.confirm !== payload.password) { setError('signupConfirm', 'signupConfirmError', 'The passwords do not match.'); firstInvalid = firstInvalid || $('#signupConfirm'); }
+    if (!payload.terms) { if (termsError) { termsError.textContent = 'Please accept the terms to create an account.'; termsError.hidden = false; } firstInvalid = firstInvalid || $('#signupTerms'); }
+    if (payload.phone && !/^[0-9+()\s-]{7,24}$/.test(payload.phone)) { setError('signupPhone', 'signupPhoneError', 'Use numbers only, like 0300 1234567.'); firstInvalid = firstInvalid || $('#signupPhone'); }
     if (firstInvalid) { firstInvalid.focus(); return; }
     const submitBtn = signupForm.querySelector('button[type="submit"]');
     const label = submitBtn ? submitBtn.innerHTML : '';
     if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Creating account...'; }
-    const pass = await hashPassword(password);
-    const users = loadUsers();
-    if (users.some((u) => u.email === email)) {
+    try {
+      const data = await api.post('/api/auth/signup', payload);
       if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = label; }
-      setError('signupEmail', 'signupEmailError', 'An account with this email already exists. Sign in instead.');
-      const em = $('#signupEmail');
-      if (em) em.focus();
-      return;
+      applyUser(data.user);
+      finishAuth('signup');
+    } catch (err) {
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = label; }
+      if (err.fields && Object.keys(err.fields).length) showSignupErrors(err.fields);
+      else { setError('signupEmail', 'signupEmailError', err.message || 'Could not create the account. Try again.'); const em = $('#signupEmail'); if (em) em.focus(); }
     }
-    const nowIso = new Date().toISOString();
-    const user = { name, email, pass, joined: nowIso, lastLogin: nowIso, role: 'buyer', status: 'active' };
-    users.push(user);
-    saveUsers(users);
-    state.user = { name: user.name, email: user.email, joined: user.joined, role: 'buyer' };
-    writeStore(SESSION_KEY, user.email);
-    writeStore(LAST_USER_KEY, user.email);
-    if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = label; }
-    finishAuth('signup');
   }
 
   /* ---------- Cart ---------- */
@@ -1290,17 +1025,16 @@
   const coMain = $('#coMain');
   const coSummary = $('#coSummary');
   const freshCheckout = () => {
-    const u = state.user ? findUser(state.user.email) : null;
-    const methods = u && Array.isArray(u.paymentMethods) ? u.paymentMethods.filter((pm) => pm && typeof pm.id === 'string') : [];
+    const methods = state.user && Array.isArray(state.user.paymentMethods) ? state.user.paymentMethods.filter((pm) => pm && typeof pm.id === 'string') : [];
     const def = methods.find((pm) => pm.default) || methods[0] || null;
     return {
       step: 1,
       data: {
         email: state.user ? state.user.email : '',
         name: state.user ? state.user.name : '',
-        phone: '',
+        phone: state.user && state.user.phone ? state.user.phone : '',
         payment: def ? 'saved:' + def.id : 'card',
-        cardName: '', cardNumber: '', expiry: '', cvc: '', wallet: '', saveMethod: true
+        cardName: '', cardNumber: '', expiry: '', cvc: '', wallet: '', reference: '', saveMethod: true
       },
       order: null
     };
@@ -1366,8 +1100,7 @@
     const d = state.checkout.data;
     const pricing = buildPricing();
     const methods = [['card', 'Card'], ['jazzcash', 'JazzCash'], ['easypaisa', 'EasyPaisa']];
-    const u = state.user ? findUser(state.user.email) : null;
-    const saved = u && Array.isArray(u.paymentMethods) ? u.paymentMethods.filter((pm) => pm && typeof pm.id === 'string') : [];
+    const saved = state.user && Array.isArray(state.user.paymentMethods) ? state.user.paymentMethods.filter((pm) => pm && typeof pm.id === 'string') : [];
     const payValue = d.payment || 'card';
     const activeType = /^saved:/.test(payValue) ? 'saved' : payValue;
     const savedOptions = saved.length
@@ -1391,7 +1124,10 @@
       '</div>';
     } else if (activeType !== 'saved') {
       const label = activeType === 'jazzcash' ? 'JazzCash' : 'EasyPaisa';
-      payFields = '<div class="pay-fields"><div class="field"><label for="coWallet">' + label + ' mobile number</label><input id="coWallet" name="wallet" type="tel" inputmode="tel" placeholder="03XX XXXXXXX" value="' + esc(d.wallet) + '" autocomplete="tel" /><span class="field-error" id="coWalletError" hidden></span></div></div>';
+      payFields = '<div class="pay-fields">' +
+        '<div class="field"><label for="coWallet">' + label + ' mobile number</label><input id="coWallet" name="wallet" type="tel" inputmode="tel" placeholder="03XX XXXXXXX" value="' + esc(d.wallet) + '" autocomplete="tel" /><span class="field-error" id="coWalletError" hidden></span></div>' +
+        '<div class="field"><label for="coReference">Transaction ID</label><input id="coReference" name="reference" type="text" placeholder="e.g. 1234567890" value="' + esc(d.reference || '') + '" autocomplete="off" spellcheck="false" /><span class="field-hint">Send the payment first, then paste the transaction ID from your wallet app so the seller can verify it.</span><span class="field-error" id="coReferenceError" hidden></span></div>' +
+      '</div>';
     }
     const saveBox = state.user && activeType !== 'saved'
       ? '<label class="pay-save-row"><input type="checkbox" id="coSaveMethod" name="saveMethod"' + (d.saveMethod ? ' checked' : '') + ' /><span>Save this method to my account</span></label>'
@@ -1399,7 +1135,7 @@
     coMain.innerHTML = '<form id="coPaymentForm" novalidate>' +
       '<h2 class="co-form-title" id="coTitle">Payment</h2>' +
       '<p class="co-form-sub">Choose how you would like to pay. ' + (state.user ? 'Your saved methods are ready below.' : 'Sign in next time to check out faster with saved methods.') + '</p>' +
-      '<div class="co-note">' + ICON.lock + '<span>Your payment is protected. Card numbers are saved only as the last 4 digits, and security codes are never stored.</span></div>' +
+      '<div class="co-note">' + ICON.lock + '<span>Card numbers are checked and saved only as the last 4 digits. Security codes are never stored. The seller verifies each payment before the order is marked as paid.</span></div>' +
       savedOptions +
       '<p class="pay-group-label">' + (savedOptions ? 'Or use a new method' : 'Payment method') + '</p>' +
       '<div class="pay-options" role="radiogroup" aria-label="Payment method">' +
@@ -1416,18 +1152,17 @@
     const order = state.checkout.order;
     if (!order) return;
     const items = Array.isArray(order.items) ? order.items : [];
-    const dlLinks = items.filter((it) => it.id && byId(it.id)).map((it) => '<a class="order-dl" href="index.html?product=' + encodeURIComponent(it.id) + '">' + ICON.download + ' ' + esc(it.title) + '</a>').join('');
     coMain.innerHTML = '<div class="co-success">' +
       '<span class="success-mark" aria-hidden="true">' + ICON.check + '</span>' +
-      '<h2 id="coTitle">Order confirmed.</h2>' +
-      '<p>Thanks' + (order.name ? ', ' + esc(order.name.split(' ')[0]) : '') + '. Your payment is complete and your files are ready below. A copy of this order is saved in your profile under Orders.</p>' +
+      '<h2 id="coTitle">Order placed.</h2>' +
+      '<p>Thanks' + (order.name ? ', ' + esc(order.name.split(' ')[0]) : '') + '. Your order is saved. Payment is pending verification. The seller checks your payment, then your files unlock in your profile under Orders.</p>' +
       '<div class="order-card">' +
         '<div class="order-meta"><span>Order <strong>' + esc(order.id) + '</strong></span><span>' + esc(order.date) + '</span></div>' +
         items.map((it) => '<div class="order-item"><span>' + esc(it.title) + '<small>' + esc(it.meta) + '</small></span><span>' + (it.price === 0 ? 'FREE' : formatPKR(it.price)) + '</span></div>').join('') +
-        (order.payment ? '<div class="order-payment"><span>Paid with</span><strong>' + esc(order.payment) + '</strong></div>' : '') +
-        '<div class="order-total"><span>Total paid</span><strong>' + formatPKR(order.total) + '</strong></div>' +
+        (order.payment ? '<div class="order-payment"><span>Payment method</span><strong>' + esc(order.payment) + '</strong></div>' : '') +
+        '<div class="order-payment"><span>Payment status</span><strong>Pending verification</strong></div>' +
+        '<div class="order-total"><span>Total</span><strong>' + formatPKR(order.total) + '</strong></div>' +
       '</div>' +
-      (dlLinks ? '<div class="order-downloads"><p class="order-downloads-title">Your downloads</p>' + dlLinks + '</div>' : '') +
       '<div class="order-actions">' + (state.user ? '<a class="btn btn-primary btn-lg" href="profile.html">View my orders ' + ICON.arrow + '</a>' : '') + '<button class="btn btn-ghost btn-lg" type="button" data-close-dialog>Continue shopping</button></div>' +
     '</div>';
   }
@@ -1480,6 +1215,7 @@
     const expiry = read('coExpiry'); if (expiry !== null) d.expiry = expiry.trim();
     const cvc = read('coCvc'); if (cvc !== null) d.cvc = cvc.trim();
     const wallet = read('coWallet'); if (wallet !== null) d.wallet = wallet.trim();
+    const reference = read('coReference'); if (reference !== null) d.reference = reference.trim();
     const saveEl = $('#coSaveMethod'); if (saveEl) d.saveMethod = saveEl.checked;
   }
 
@@ -1491,9 +1227,9 @@
     const d = state.checkout.data;
     let firstInvalid = null;
     if (/^saved:/.test(d.payment)) {
-      const u = state.user ? findUser(state.user.email) : null;
       const id = d.payment.slice(6);
-      const pm = u && Array.isArray(u.paymentMethods) ? u.paymentMethods.find((m) => m.id === id) : null;
+      const methods = state.user && Array.isArray(state.user.paymentMethods) ? state.user.paymentMethods : [];
+      const pm = methods.find((m) => m.id === id);
       if (!pm) { state.checkout.data.payment = 'card'; renderCheckout(); toast('Pick a payment method', 'The saved method is no longer available. Add a new method instead.', 'info'); return; }
     } else if (d.payment === 'card') {
       if (d.cardName.length < 2) { setError('coCardName', 'coCardNameError', 'Enter the name on the card.'); firstInvalid = firstInvalid || $('#coCardName'); }
@@ -1504,86 +1240,64 @@
     } else {
       const digits = digitsOf(d.wallet);
       if (digits.length < 10 || digits.length > 13) { setError('coWallet', 'coWalletError', 'Enter a valid mobile number, like 0300 1234567.'); firstInvalid = firstInvalid || $('#coWallet'); }
+      if ((d.reference || '').trim().length < 4) { setError('coReference', 'coReferenceError', 'Enter the transaction ID from your wallet app.'); firstInvalid = firstInvalid || $('#coReference'); }
     }
     if (firstInvalid) { firstInvalid.focus(); return; }
     const btn = $('#coPayBtn');
     if (btn) { btn.disabled = true; btn.innerHTML = '<span class="processing"><span class="spinner" aria-hidden="true"></span> Processing…</span>'; }
     const back = $('#coBackBtn');
     if (back) back.disabled = true;
-    window.setTimeout(completeOrder, 850);
+    window.setTimeout(completeOrder, 500);
   }
 
-  function describePayment(d) {
-    if (/^saved:/.test(d.payment)) {
-      const u = state.user ? findUser(state.user.email) : null;
-      const pm = u && Array.isArray(u.paymentMethods) ? u.paymentMethods.find((m) => m.id === d.payment.slice(6)) : null;
-      if (pm) return { type: pm.type || 'card', label: methodTitle(pm), newMethod: null };
-    }
-    if (d.payment === 'card') {
-      const digits = digitsOf(d.cardNumber);
-      const brand = cardBrandOf(digits);
-      const last4 = digits.slice(-4);
-      const newMethod = state.user ? { id: 'pm-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: 'card', brand: brand, holder: d.cardName || state.user.name, last4: last4, expiry: d.expiry, default: false } : null;
-      return { type: 'card', label: brand + ' ending ' + last4, newMethod: newMethod };
-    }
-    const walletDigits = digitsOf(d.wallet);
-    const name = d.payment === 'jazzcash' ? 'JazzCash' : 'EasyPaisa';
-    const newMethod = state.user ? { id: 'pm-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: d.payment, brand: name, holder: state.user.name, last4: walletDigits.slice(-4), expiry: '', default: false } : null;
-    return { type: d.payment, label: name + ' ending ' + walletDigits.slice(-4), newMethod: newMethod };
-  }
-  function rememberPaymentMethod(method) {
-    if (!state.user || !method) return;
-    const users = loadUsers();
-    const idx = users.findIndex((u) => u.email === state.user.email);
-    if (idx < 0) return;
-    const current = Array.isArray(users[idx].paymentMethods) ? users[idx].paymentMethods.slice() : [];
-    if (current.some((pm) => pm && pm.type === method.type && pm.last4 === method.last4 && pm.brand === method.brand)) return;
-    method.default = current.length === 0;
-    current.push(method);
-    users[idx] = Object.assign({}, users[idx], { paymentMethods: current });
-    saveUsers(users);
-  }
-
-  function completeOrder() {
+  async function completeOrder() {
     if (!checkoutModal.open || !state.checkout || state.checkout.step !== 2) return;
     const pricing = buildPricing();
     if (!pricing.lines.length) { resetCheckout(); renderCheckout(); return; }
     const d = state.checkout.data;
-    const payment = describePayment(d);
-    const items = pricing.lines.map((l) => ({ id: l.product.id, title: l.product.title, meta: licenseLabel(l.product, l.license) + ' × ' + l.qty, price: l.line }));
-    if (pricing.freeGift) items.push({ id: 'content-calendar-2027', title: 'Content Calendar 2027', meta: 'Free gift · Personal license × 1', price: 0 });
-    const order = {
-      id: 'PDE-' + String(Math.floor(100000 + Math.random() * 900000)),
-      date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
-      email: d.email, name: d.name, items, total: pricing.total, payment: payment.label, paymentType: payment.type
+    const isSaved = /^saved:/.test(d.payment);
+    const payload = {
+      email: d.email, name: d.name, phone: d.phone,
+      items: state.cart.map((entry) => ({ id: entry.id, license: entry.license, qty: entry.qty })),
+      promo: state.promo || '',
+      payment: isSaved ? 'saved' : d.payment,
+      savedMethodId: isSaved ? d.payment.slice(6) : undefined,
+      cardName: d.cardName, cardNumber: d.cardNumber, expiry: d.expiry, cvc: d.cvc,
+      wallet: d.wallet, reference: d.reference, saveMethod: !!d.saveMethod
     };
-    saveOrderForUser(order);
-    if (state.user && d.saveMethod && payment.newMethod) rememberPaymentMethod(payment.newMethod);
-    state.cart = [];
-    state.promo = null;
-    promoFeedback = null;
-    saveCart();
-    writeStore(PROMO_KEY, null);
-    renderCart();
-    state.checkout.order = order;
-    state.checkout.step = 3;
-    renderCheckout();
-    toast('Order placed', 'Your order is confirmed. Download links are ready here and in your profile.', 'success');
+    try {
+      const data = await api.post('/api/orders', payload);
+      if (data.user) applyUser(data.user);
+      state.cart = [];
+      state.promo = null;
+      promoFeedback = null;
+      saveCart();
+      writeStore(PROMO_KEY, null);
+      renderCart();
+      state.checkout.order = data.order;
+      state.checkout.step = 3;
+      renderCheckout();
+      toast('Order placed', 'Your order is saved. Payment is pending verification by the seller.', 'success');
+    } catch (err) {
+      const btn = $('#coPayBtn');
+      if (btn) { btn.disabled = false; btn.innerHTML = 'Place order · ' + formatPKR(pricing.total); }
+      const back = $('#coBackBtn');
+      if (back) back.disabled = false;
+      const map = { cardName: 'coCardName', cardNumber: 'coCardNumber', expiry: 'coExpiry', cvc: 'coCvc', wallet: 'coWallet', reference: 'coReference' };
+      let shown = false;
+      Object.keys(err.fields || {}).forEach((key) => {
+        const id = map[key] || (key === 'email' ? 'coEmail' : key === 'name' ? 'coName' : '');
+        if (id) { setError(id, id + 'Error', err.fields[key]); shown = true; }
+      });
+      if (!shown) toast('Order not placed', err.message || 'Try again.', 'info');
+    }
   }
 
+  /* ---------- Global events ---------- */
   /* ---------- Global events ---------- */
   document.addEventListener('click', (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
-
-    const linkEl = target.closest('a[href]');
-    if (linkEl && state.user && linkEl.target !== '_blank' && !linkEl.hasAttribute('download')) {
-      const rawHref = linkEl.getAttribute('href') || '';
-      if (/^(profile|seller)\.html([?#]|$)/.test(rawHref)) {
-        const payload = outgoingBridge();
-        if (payload) linkEl.setAttribute('href', bridgeHref(rawHref, payload));
-      }
-    }
 
     const accountLink = target.closest('#accountBtn');
     if (accountLink) {
@@ -1598,7 +1312,7 @@
     }
 
     if (target.closest('[data-auth-pin-cancel]')) {
-      pendingPin = null;
+      pendingChallenge = null;
       setAuthTab('signin');
       focusAuthField('signin');
       return;
@@ -1870,24 +1584,44 @@
   // Accounts
   if (signinForm) signinForm.addEventListener('submit', handleSignin);
   if (signupForm) signupForm.addEventListener('submit', handleSignup);
-  if (authPinForm) {
-    authPinForm.addEventListener('submit', handlePinSubmit);
-    const pinInput = $('#authPin');
-    if (pinInput) pinInput.addEventListener('input', () => {
-      pinInput.value = digitsOf(pinInput.value).slice(0, 6);
-      pinInput.removeAttribute('aria-invalid');
-      const err = $('#authPinError');
+  [signinForm, signupForm].forEach((form) => {
+    if (!form) return;
+    const clearField = (event) => {
+      const t = event.target;
+      if (!t || !t.id) return;
+      const err = $('#' + t.id + 'Error');
+      if (err) { err.textContent = ''; err.hidden = true; }
+      if (t.removeAttribute) { t.removeAttribute('aria-invalid'); t.removeAttribute('aria-describedby'); }
+    };
+    form.addEventListener('input', clearField);
+    form.addEventListener('change', clearField);
+  });
+  if (authTwoFactorForm) {
+    authTwoFactorForm.addEventListener('submit', handleTwoFactorSubmit);
+    const codeInput = $('#authTwoFactor');
+    if (codeInput) codeInput.addEventListener('input', () => {
+      codeInput.value = codeInput.value.replace(/[^A-Za-z0-9-]/g, '').slice(0, 12);
+      codeInput.removeAttribute('aria-invalid');
+      const err = $('#authTwoFactorError');
       if (err) { err.textContent = ''; err.hidden = true; }
     });
   }
   if (authModal) {
     authModal.addEventListener('close', () => {
-      pendingPin = null;
+      pendingChallenge = null;
       if (signinForm) { signinForm.reset(); clearErrors(signinForm); }
       if (signupForm) { signupForm.reset(); clearErrors(signupForm); }
-      if (authPinForm) { authPinForm.reset(); clearErrors(authPinForm); authPinForm.hidden = true; }
+      if (authTwoFactorForm) { authTwoFactorForm.reset(); clearErrors(authTwoFactorForm); authTwoFactorForm.hidden = true; }
       if (authTabs) authTabs.hidden = false;
       resetPasswordToggles();
+    });
+  }
+
+  const signupTerms = $('#signupTerms');
+  if (signupTerms) {
+    signupTerms.addEventListener('change', () => {
+      const err = $('#signupTermsError');
+      if (err) { err.textContent = ''; err.hidden = true; }
     });
   }
 
@@ -1944,54 +1678,58 @@
   });
   window.addEventListener('resize', () => { if (window.innerWidth > 960) closeMobileNav(); });
 
-  // Keep seller changes in step across tabs
-  window.addEventListener('storage', (event) => {
-    if (!event || (event.key !== USERS_KEY && event.key !== SESSION_KEY && event.key !== LAST_USER_KEY)) return;
-    const saved = readStore(SESSION_KEY, null);
-    const last = readStore(LAST_USER_KEY, null);
-    let u = typeof saved === 'string' ? findUser(saved) : null;
-    if (!u && typeof last === 'string') u = findUser(last);
-    if (!u || u.status === 'suspended') { if (typeof saved === 'string') writeStore(SESSION_KEY, null); state.user = null; }
-    else {
-      writeStore(LAST_USER_KEY, u.email);
-      state.user = { name: u.name, email: u.email, joined: u.joined || '', role: u.role === 'seller' ? 'seller' : 'buyer' };
-    }
-    renderAccountButton();
-  });
   window.addEventListener('pageshow', (event) => { if (event.persisted) window.location.reload(); });
 
   /* ---------- Start ---------- */
-  renderHero();
-  renderBundleStage();
-  renderTicker();
-  renderShop();
-  renderCart();
-  renderWishlist();
-  renderAccountButton();
-  onScroll();
-  observeReveals(document);
+  async function boot() {
+    try {
+      const data = await api.get('/api/products');
+      PRODUCTS = Array.isArray(data.products) ? data.products : [];
+    } catch (err) {
+      PRODUCTS = [];
+    }
+    try {
+      const me = await api.get('/api/me');
+      applyUser(me.user || null);
+    } catch (err) {
+      applyUser(null);
+    }
+    state.cart = loadCart();
+    state.wishlist = loadWishlist();
 
-  const params = new URLSearchParams(window.location.search);
-  const authParam = params.get('auth');
-  const productParam = params.get('product');
-  const categoryParam = params.get('category');
-  const queryParam = (params.get('q') || '').trim();
-  if (categoryParam && CATEGORIES.indexOf(categoryParam) >= 0) {
-    state.category = categoryParam;
-    state.showAll = false;
+    renderHero();
+    renderBundleStage();
+    renderTicker();
     renderShop();
+    renderCart();
+    renderWishlist();
+    renderAccountButton();
+    onScroll();
+    observeReveals(document);
+
+    const params = new URLSearchParams(window.location.search);
+    const authParam = params.get('auth');
+    const productParam = params.get('product');
+    const categoryParam = params.get('category');
+    const queryParam = (params.get('q') || '').trim();
+    if (categoryParam && CATEGORIES.indexOf(categoryParam) >= 0) {
+      state.category = categoryParam;
+      state.showAll = false;
+      renderShop();
+    }
+    if (queryParam) {
+      const si = $('#searchInput');
+      const sc = $('#searchClear');
+      if (si) si.value = queryParam;
+      if (sc) sc.hidden = false;
+      state.search = queryParam;
+      state.showAll = false;
+      renderShop();
+    }
+    if (!state.user && (authParam === 'signin' || authParam === 'signup')) openAuth(authParam);
+    if (productParam && byId(productParam)) openProduct(productParam);
+    else if (params.get('cart') === '1') openCart();
+    else if (params.get('wishlist') === '1') { renderWishlist(); openDialog(wishlistDrawer); }
   }
-  if (queryParam) {
-    const si = $('#searchInput');
-    const sc = $('#searchClear');
-    if (si) si.value = queryParam;
-    if (sc) sc.hidden = false;
-    state.search = queryParam;
-    state.showAll = false;
-    renderShop();
-  }
-  if (!state.user && (authParam === 'signin' || authParam === 'signup')) openAuth(authParam);
-  if (productParam && byId(productParam)) openProduct(productParam);
-  else if (params.get('cart') === '1') openCart();
-  else if (params.get('wishlist') === '1') { renderWishlist(); openDialog(wishlistDrawer); }
+  boot();
 })();
