@@ -540,7 +540,7 @@
     if (!el) return;
     setText('#listingCount', String(state.listings.length));
     if (!state.listings.length) {
-      el.innerHTML = '<div class="seller-empty"><span class="seller-empty-icon" aria-hidden="true">' + ICON.box + '</span><div><strong>No listings yet</strong><p>Upload your first product. Save it as a draft while you work, then publish it to the shop.</p></div><button class="btn btn-ghost btn-small" type="button" data-new-listing>Upload product</button></div>';
+      el.innerHTML = '<div class="seller-empty"><span class="seller-empty-icon" aria-hidden="true">' + ICON.box + '</span><div><strong>No listings yet</strong><p>Use the Upload product button above to add your first item. Save it as a draft while you work, then publish it to the shop.</p></div></div>';
       return;
     }
     el.innerHTML = state.listings.map(listingRow).join('');
