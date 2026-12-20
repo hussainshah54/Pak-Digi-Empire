@@ -1,13 +1,14 @@
-/* Pak Digi Empire: browser mode for the static GitHub Pages site.
-   When no site server is reachable, accounts, products, orders, files and
-   settings are kept in this browser (localStorage + IndexedDB). */
+/* Pak Digi Empire: hosted Supabase backend for the static site.
+   Accounts, profiles, products, orders, payment methods and files are stored
+   in the hosted Supabase project. The browser uses only the public key. */
 (function () {
   'use strict';
 
-  const DB_KEY = 'pde_local_db_v1';
-  const FILE_DB = 'pde_local_files_v1';
-  const SHOP_OWNER = 'hussainshah54676@gmail.com';
-  const SESSION_DAYS = 30;
+  const SB_URL = 'https://kjcvriawtczuwiyulndy.supabase.co';
+  const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtqY3ZyaWF3dGN6dXdpeXVsbmR5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3NjExNDIsImV4cCI6MjExMzMzNzE0Mn0.MUl4UygAFbGfN8FoM4HALvtnfDcL_T1FxuMY6zEWu8k';
+  const SESSION_KEY = 'pde_sb_session';
+  const SIGNUP_KEY = 'pde_signup_pending';
+  const TWOFA_KEY = 'pde_2fa_pending';
   const GIFT_ID = 'content-calendar-2027';
   const GIFT_THRESHOLD = 5000;
   const COUNTRY_CURRENCY = {
@@ -20,7 +21,6 @@
     'Switzerland': 'CHF', 'Poland': 'PLN', 'South Africa': 'ZAR', 'Nigeria': 'NGN', 'Kenya': 'KES',
     'Egypt': 'EGP', 'Brazil': 'BRL', 'Mexico': 'MXN', 'Argentina': 'ARS', 'New Zealand': 'NZD', 'Other': 'USD'
   };
-  const CURRENCY_COUNTRY = { PKR: 'Pakistan', USD: 'United States', GBP: 'United Kingdom', CAD: 'Canada', AUD: 'Australia', AED: 'United Arab Emirates', SAR: 'Saudi Arabia', QAR: 'Qatar', KWD: 'Kuwait', OMR: 'Oman', INR: 'India', BDT: 'Bangladesh', LKR: 'Sri Lanka', NPR: 'Nepal', CNY: 'China', JPY: 'Japan', KRW: 'South Korea', SGD: 'Singapore', MYR: 'Malaysia', IDR: 'Indonesia', TRY: 'Turkey', EUR: 'Germany', SEK: 'Sweden', NOK: 'Norway', CHF: 'Switzerland', PLN: 'Poland', ZAR: 'South Africa', NGN: 'Nigeria', KES: 'Kenya', EGP: 'Egypt', BRL: 'Brazil', MXN: 'Mexico', ARS: 'Argentina', NZD: 'New Zealand' };
   const CATEGORY_GROUPS = {
     'Art & Design': ['Digital Art', 'Graphics & Design', 'Photos & Videos'],
     'Books & Learning': ['Ebooks', 'Courses', 'Music & Audio'],
@@ -98,7 +98,6 @@
     const now = new Date();
     return year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth() + 1);
   }
-
   function makeError(status, code, message, fields) {
     const e = new Error(message || 'Something went wrong.');
     e.pde = { status: status, code: code, message: message || 'Something went wrong.', fields: fields || null };
@@ -112,14 +111,7 @@
     crypto.getRandomValues(arr);
     return hex(arr);
   }
-  function randomToken(bytes) {
-    return randomHex(bytes || 24);
-  }
-  function randomCode6() {
-    const arr = new Uint32Array(1);
-    crypto.getRandomValues(arr);
-    return String(100000 + (arr[0] % 900000));
-  }
+  function randomToken(bytes) { return randomHex(bytes || 24); }
   function hasSubtle() { return !!(window.crypto && window.crypto.subtle); }
   function fallbackHash(text) {
     let h1 = 0x811c9dc5;
@@ -137,26 +129,6 @@
     if (!hasSubtle()) return 'f1:' + fallbackHash(text);
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text)));
     return hex(new Uint8Array(buf));
-  }
-  async function hashPassword(password, salt) {
-    if (!hasSubtle()) return 'f1:' + fallbackHash(salt + ':' + password);
-    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
-    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode(salt), iterations: 60000, hash: 'SHA-256' }, key, 256);
-    return 'p1:' + hex(new Uint8Array(bits));
-  }
-  async function verifyPassword(password, salt, stored) {
-    const text = String(stored || '');
-    const value = await hashPassword(password, salt);
-    if (text.indexOf('f1:') === 0) return 'f1:' + fallbackHash(salt + ':' + password) === text;
-    return value === text;
-  }
-  async function safeEqual(a, b) {
-    const x = String(a == null ? '' : a);
-    const y = String(b == null ? '' : b);
-    if (x.length !== y.length) return false;
-    let diff = 0;
-    for (let i = 0; i < x.length; i++) diff |= x.charCodeAt(i) ^ y.charCodeAt(i);
-    return diff === 0;
   }
 
   /* ---------- TOTP (authenticator app codes) ---------- */
@@ -225,147 +197,207 @@
     }
     return codes;
   }
-  async function consumeBackupCode(user, code) {
-    const normalized = normBackupCode(code);
-    if (normalized.length < 6) return false;
-    const hashes = Array.isArray(user.backupCodes) ? user.backupCodes : [];
-    const target = await sha256hex(normalized);
-    const idx = hashes.indexOf(target);
-    if (idx < 0) return false;
-    hashes.splice(idx, 1);
-    user.backupCodes = hashes;
-    return true;
-  }
 
-  /* ---------- IndexedDB files ---------- */
-  function idbOpen() {
-    return new Promise((resolve, reject) => {
-      if (!window.indexedDB) { reject(new Error('no indexeddb')); return; }
-      const req = indexedDB.open(FILE_DB, 1);
-      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('files')) req.result.createObjectStore('files'); };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error || new Error('indexeddb'));
-    });
-  }
-  async function idbPut(key, blob) {
+  /* ---------- Storage helpers ---------- */
+  function readJson(storage, key) {
     try {
-      const db = await idbOpen();
-      await new Promise((resolve, reject) => {
-        const tx = db.transaction('files', 'readwrite');
-        tx.objectStore('files').put(blob, key);
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => reject(tx.error);
-      });
-      db.close();
-      return true;
-    } catch (err) { return false; }
-  }
-  async function idbGet(key) {
-    try {
-      const db = await idbOpen();
-      const value = await new Promise((resolve, reject) => {
-        const tx = db.transaction('files', 'readonly');
-        const req = tx.objectStore('files').get(key);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => reject(req.error);
-      });
-      db.close();
-      return value;
+      const raw = storage.getItem(key);
+      if (!raw) return null;
+      const val = JSON.parse(raw);
+      return val && typeof val === 'object' ? val : null;
     } catch (err) { return null; }
   }
-  async function idbDel(key) {
+  function writeJson(storage, key, value) {
     try {
-      const db = await idbOpen();
-      await new Promise((resolve) => {
-        const tx = db.transaction('files', 'readwrite');
-        tx.objectStore('files').delete(key);
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
-      });
-      db.close();
-    } catch (err) { /* ignore */ }
+      if (value == null) storage.removeItem(key);
+      else storage.setItem(key, JSON.stringify(value));
+    } catch (err) { /* storage can be blocked */ }
   }
 
-  /* ---------- Local database ---------- */
-  let db = null;
-  function freshDb() {
-    return { v: 1, users: [], products: [], orders: [], payments: [], signups: [], challenges: [], session: null, seededCatalogIds: [], nextUserId: 1 };
+  /* ---------- Supabase session ---------- */
+  let session = readJson(localStorage, SESSION_KEY);
+  let pendingSignup = null;
+  let pendingTwoFactor = null;
+
+  function saveSession(data) {
+    if (!data || !data.access_token) return;
+    session = {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token || '',
+      expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000,
+      user: data.user || (session && session.user) || null
+    };
+    writeJson(localStorage, SESSION_KEY, session);
   }
-  function saveDb() {
-    try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (err) { /* storage can be full or blocked */ }
+  function clearSession() {
+    session = null;
+    writeJson(localStorage, SESSION_KEY, null);
   }
-  function loadDb() {
-    if (db) return db;
-    try {
-      const raw = localStorage.getItem(DB_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && parsed.v === 1 && Array.isArray(parsed.users) && Array.isArray(parsed.products)) db = parsed;
-      }
-    } catch (err) { db = null; }
-    if (!db) db = freshDb();
-    if (!Array.isArray(db.seededCatalogIds)) db.seededCatalogIds = [];
-    if (!db.nextUserId) db.nextUserId = db.users.reduce((m, u) => Math.max(m, Number(u.id) || 0), 0) + 1;
-    seedCatalog();
-    return db;
-  }
-  function seedCatalog() {
-    const catalog = Array.isArray(window.PDECatalog) ? window.PDECatalog : [];
-    const now = new Date().toISOString();
-    let changed = false;
-    catalog.forEach((item, index) => {
-      if (!item || typeof item.id !== 'string') return;
-      if (db.seededCatalogIds.indexOf(item.id) >= 0) return;
-      db.seededCatalogIds.push(item.id);
-      changed = true;
-      if (db.products.some((row) => row.id === item.id)) return;
-      const data = Object.assign({}, item, { status: 'published', createdAt: now, updatedAt: now });
-      db.products.push({ id: item.id, ownerEmail: SHOP_OWNER, status: 'published', sort: (index + 1) * 10, data: data, createdAt: now, updatedAt: now });
+  async function refreshSession() {
+    if (!session || !session.refresh_token) { clearSession(); return null; }
+    const res = await fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: session.refresh_token })
     });
-    if (changed) saveDb();
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || !data.access_token) { clearSession(); return null; }
+    saveSession(data);
+    return session;
   }
-  function findUserByEmail(email) { return db.users.find((u) => u.email === String(email || '').toLowerCase()) || null; }
-  function findUserById(id) { return db.users.find((u) => u.id === id) || null; }
-  function currentUser() {
-    const s = db.session;
-    if (!s || !s.userId) return null;
-    if (s.expiresAt && new Date(s.expiresAt).getTime() < Date.now()) { db.session = null; saveDb(); return null; }
-    const user = findUserById(s.userId);
-    if (!user || user.status !== 'active') return null;
-    return user;
+  async function ensureSession() {
+    if (!session) return null;
+    if (session.expires_at && session.expires_at - 30000 > Date.now()) return session;
+    return await refreshSession();
   }
-  function setSession(user) {
-    const now = Date.now();
-    db.session = { userId: user.id, token: randomToken(24), createdAt: new Date(now).toISOString(), expiresAt: new Date(now + SESSION_DAYS * 86400000).toISOString() };
-    saveDb();
+  async function authPost(path, body, token) {
+    const headers = { apikey: SB_KEY, 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = 'Bearer ' + token;
+    const res = await fetch(SB_URL + '/auth/v1/' + path, { method: 'POST', headers: headers, body: JSON.stringify(body || {}) });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      const err = new Error((data && (data.msg || data.message || data.error_description || data.error)) || 'Request failed.');
+      err.sb = { status: res.status, message: err.message, code: data && (data.error_code || data.code) };
+      throw err;
+    }
+    return data || {};
   }
-  function paymentMethodsFor(email) {
-    return db.payments.filter((p) => p.userEmail === email)
-      .sort((a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0))
-      .map((p) => ({ id: p.id, type: p.type, brand: p.brand, holder: p.holder, last4: p.last4, expiry: p.expiry, default: !!p.isDefault }));
+  async function authRequest(method, path, body) {
+    const s = await ensureSession();
+    if (!s) throw makeError(401, 'auth', 'Sign in first.');
+    const headers = { apikey: SB_KEY, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' };
+    let res = await fetch(SB_URL + '/auth/v1/' + path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    if (res.status === 401 && s.refresh_token) {
+      const ns = await refreshSession();
+      if (ns) {
+        headers.Authorization = 'Bearer ' + ns.access_token;
+        res = await fetch(SB_URL + '/auth/v1/' + path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      }
+    }
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (err) { data = null; }
+    if (!res.ok) {
+      const msg = (data && (data.msg || data.message || data.error_description)) || 'Request failed.';
+      const err = new Error(msg);
+      err.sb = { status: res.status, message: msg, code: data && (data.error_code || data.code) };
+      throw err;
+    }
+    return data || {};
   }
-  function userPayload(row) {
-    if (!row) return null;
+
+  /* ---------- Supabase REST helpers ---------- */
+  async function rest(method, path, body, opts) {
+    const s = await ensureSession();
+    const headers = {
+      apikey: SB_KEY,
+      Authorization: 'Bearer ' + (s ? s.access_token : SB_KEY),
+      'Content-Type': 'application/json'
+    };
+    if (opts && opts.prefer) headers.Prefer = opts.prefer;
+    let res = await fetch(SB_URL + '/rest/v1/' + path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    if (res.status === 401 && s && s.refresh_token) {
+      const ns = await refreshSession();
+      if (ns) {
+        headers.Authorization = 'Bearer ' + ns.access_token;
+        res = await fetch(SB_URL + '/rest/v1/' + path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      }
+    }
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (err) { data = null; }
+    if (!res.ok) {
+      const msg = (data && (data.message || data.msg || data.error_description || data.error)) || 'Something went wrong.';
+      const err = new Error(msg);
+      err.sb = { status: res.status, message: msg, code: data && data.code };
+      throw err;
+    }
+    return data;
+  }
+  async function rpc(name, args) { return await rest('POST', 'rpc/' + name, args || {}); }
+  async function storageUpload(bucket, path, file, contentType) {
+    const s = await ensureSession();
+    if (!s) throw makeError(401, 'auth', 'Sign in first.');
+    const res = await fetch(SB_URL + '/storage/v1/object/' + bucket + '/' + path, {
+      method: 'POST',
+      headers: {
+        apikey: SB_KEY,
+        Authorization: 'Bearer ' + s.access_token,
+        'Content-Type': contentType || 'application/octet-stream',
+        'x-upsert': 'true'
+      },
+      body: file
+    });
+    if (!res.ok) {
+      const t = await res.text().catch(() => '');
+      throw makeError(500, 'upload', 'The file could not be uploaded. Check your connection and try again.', null);
+    }
+  }
+  async function storageDelete(bucket, path) {
+    if (!path) return;
+    try {
+      const s = await ensureSession();
+      if (!s) return;
+      await fetch(SB_URL + '/storage/v1/object/' + bucket + '/' + path, {
+        method: 'DELETE',
+        headers: { apikey: SB_KEY, Authorization: 'Bearer ' + s.access_token }
+      });
+    } catch (err) { /* ignore cleanup errors */ }
+  }
+  async function storageSignedUrl(path) {
+    const s = await ensureSession();
+    if (!s) throw makeError(401, 'auth', 'Sign in first.');
+    const res = await fetch(SB_URL + '/storage/v1/object/sign/product-files/' + path, {
+      method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expiresIn: 120 })
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || !data.signedURL) throw makeError(404, 'missing', 'File not found.');
+    return SB_URL + '/storage/v1' + data.signedURL;
+  }
+  function publicUrl(bucket, path) { return SB_URL + '/storage/v1/object/public/' + bucket + '/' + path; }
+
+  /* ---------- Data helpers ---------- */
+  async function fetchProfile(uid) {
+    if (!uid) return null;
+    const rows = await rest('GET', 'profiles?id=eq.' + encodeURIComponent(uid) + '&select=*');
+    return (rows && rows[0]) || null;
+  }
+  async function fetchPayments(uid) {
+    if (!uid) return [];
+    const rows = await rest('GET', 'payment_methods?user_id=eq.' + encodeURIComponent(uid) + '&select=*&order=is_default.desc,added_at.asc');
+    return (rows || []).map((r) => ({ id: r.id, type: r.type, brand: r.brand, holder: r.holder, last4: r.last4, expiry: r.expiry || '', default: !!r.is_default }));
+  }
+  function userPayload(profile, payments) {
+    if (!profile) return null;
     return {
-      id: row.id, name: row.name, email: row.email, username: row.username,
-      role: row.role === 'seller' ? 'seller' : 'buyer', status: row.status,
-      joined: row.joined || '', lastLogin: row.lastLogin || '', passwordChanged: row.passwordChanged || '',
-      phone: row.phone || '', city: row.city || '', country: row.country || '',
-      currency: row.currency || currencyForCountry(row.country || ''), bio: row.bio || '',
-      website: row.website || '', instagram: row.instagram || '', x: row.x || '', avatar: row.avatar || '',
-      twoStep: !!row.twoStep, hasAuthenticator: !!row.totpSecret,
-      paymentMethods: paymentMethodsFor(row.email)
+      id: profile.id, name: profile.name, email: profile.email, username: profile.username,
+      role: profile.role === 'seller' ? 'seller' : 'buyer', status: profile.status,
+      joined: profile.joined || '', lastLogin: profile.last_login || '', passwordChanged: profile.password_changed || '',
+      phone: profile.phone || '', city: profile.city || '', country: profile.country || '',
+      currency: profile.currency || currencyForCountry(profile.country || ''), bio: profile.bio || '',
+      website: profile.website || '', instagram: profile.instagram || '', x: profile.x || '', avatar: profile.avatar || '',
+      twoStep: !!profile.two_step, hasAuthenticator: !!profile.totp_secret,
+      paymentMethods: payments || []
     };
   }
-  function addPaymentMethod(email, holderName, method, makeDefault) {
-    const existing = db.payments.filter((p) => p.userEmail === email);
-    if (existing.some((p) => p.type === method.type && p.brand === method.brand && p.last4 === method.last4)) return null;
-    const isDefault = makeDefault || existing.length === 0;
-    if (isDefault) existing.forEach((p) => { p.isDefault = false; });
-    const id = 'pm-' + randomHex(5);
-    db.payments.push({ id: id, userEmail: email, type: method.type, brand: method.brand, holder: holderName, last4: method.last4, expiry: method.expiry || '', isDefault: isDefault, addedAt: new Date().toISOString() });
-    saveDb();
-    return id;
+  async function mePayload(profile) {
+    if (!profile) return null;
+    return userPayload(profile, await fetchPayments(profile.id));
+  }
+  async function currentUser() {
+    const s = await ensureSession();
+    if (!s || !s.user || !s.user.id) return null;
+    let profile = null;
+    try { profile = await fetchProfile(s.user.id); } catch (err) { profile = null; }
+    if (!profile || profile.status !== 'active') return null;
+    return profile;
+  }
+  function pendingStorage(storage, key) {
+    const obj = readJson(storage, key);
+    if (!obj || !obj.expiresAt || obj.expiresAt < Date.now()) return null;
+    return obj;
   }
 
   /* ---------- Products ---------- */
@@ -377,7 +409,7 @@
     const price = Math.max(0, Math.round(Number(d.price) || 0));
     const includes = Array.isArray(d.includes) && d.includes.length ? d.includes.filter((x) => typeof x === 'string') : ['Digital download', d.format || 'File download'];
     const file = d.file && typeof d.file.name === 'string' ? { name: d.file.name, size: Number(d.file.size) || 0, type: d.file.type || '' } : null;
-    const hasFile = !!(d.file && d.file.name && (d.hasLocalFile || d.fileUrl));
+    const hasFile = !!(d.file && d.file.name && (d.filePath || d.fileUrl));
     return {
       id: row.id, code: d.code || codeFromTitle(d.title), title: d.title, category: category,
       cover: 'custom', theme: d.theme || themeForCategory(category),
@@ -391,9 +423,11 @@
       file: file, hasFile: hasFile, fileUrl: d.fileUrl || '', seller: true
     };
   }
-  function publishedCards() {
-    const rows = db.products.filter((row) => row.status === 'published')
-      .sort((a, b) => (a.sort || 0) - (b.sort || 0) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+  async function publishedRows() {
+    return (await rest('GET', 'products?status=eq.published&select=*&order=sort.asc,created_at.asc&limit=200')) || [];
+  }
+  async function publishedCards() {
+    const rows = await publishedRows();
     const cards = [];
     let idx = 0;
     rows.forEach((row) => {
@@ -408,9 +442,11 @@
       id: row.id, status: row.status, title: d.title || '', category: normalizeCategory(d.category) || 'Templates', format: d.format || '',
       price: Number(d.price) || 0, tagline: d.tagline || '', description: d.description || '',
       includes: Array.isArray(d.includes) ? d.includes : [], commercial: d.commercial === true,
-      image: d.image || '', file: d.file || null, createdAt: row.createdAt || '', updatedAt: row.updatedAt || ''
+      image: d.image || '', file: d.file || null,
+      createdAt: row.created_at || row.createdAt || '', updatedAt: row.updated_at || row.updatedAt || ''
     };
   }
+
   /* ---------- Orders ---------- */
   function normalizeLicense(p, license) {
     if (p.licenseIncluded) return 'commercial';
@@ -424,30 +460,27 @@
   }
   function orderPayload(row) {
     return {
-      id: row.id, date: row.dateLabel, createdAt: row.createdAt, name: row.name, email: row.email, phone: row.phone || '',
+      id: row.id, date: row.date_label || row.date || '', createdAt: row.created_at || row.createdAt || '', name: row.name, email: row.email, phone: row.phone || '',
       items: Array.isArray(row.items) ? row.items : [], subtotal: row.subtotal, total: row.total,
-      payment: row.paymentLabel, paymentType: row.paymentType, paymentRef: row.paymentRef || '', status: row.status
+      payment: row.payment_label || row.payment || '', paymentType: row.payment_type || row.paymentType || '', paymentRef: row.payment_ref || row.paymentRef || '', status: row.status
     };
   }
   function makeOrderId() {
-    for (let i = 0; i < 20; i++) {
-      const id = 'PDE-' + String(Math.floor(100000 + Math.random() * 900000));
-      if (!db.orders.some((o) => o.id === id)) return id;
-    }
-    return 'PDE-' + Date.now().toString(36).toUpperCase();
+    return 'PDE-' + String(Math.floor(100000 + Math.random() * 900000));
   }
 
-  /* ---------- Request handling ---------- */
-  async function readImageUpload(file) {
-    return await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ''));
-      reader.onerror = () => reject(new Error('read'));
-      reader.readAsDataURL(file);
-    });
+  /* ---------- Uploads & listings ---------- */
+  function dataUrlToBlob(dataUrl, mime) {
+    const bin = atob(dataUrl.split(',')[1] || '');
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: mime });
   }
-
-  async function parseListingForm(form, existing, productId) {
+  function safeFileName(name) {
+    const base = String(name || 'file').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+    return base || 'file';
+  }
+  async function parseListingForm(form, existing, productId, uid) {
     const fields = {};
     const get = (name) => { const v = form.get(name); return v == null ? '' : String(v); };
     const title = clean(get('title'), 80);
@@ -474,8 +507,10 @@
       else if (priceRaw !== '') price = Number(priceRaw);
     }
     const data = existing ? Object.assign({}, existing.data || {}) : {};
-    let pendingBlob = null;
-    let removeLocalFile = false;
+    let pendingImage = null;
+    let pendingFile = null;
+    let oldFilePath = existing && existing.data && existing.data.filePath ? existing.data.filePath : '';
+    let removeOldFile = false;
 
     const imageFile = form.get('imageFile');
     const imageRef = String(form.get('imageUrl') || '');
@@ -483,19 +518,17 @@
       if (ALLOWED_IMAGE[imageFile.type] === undefined || imageFile.size > IMAGE_MAX) {
         fields.image = 'Use a PNG, JPG or WebP image up to 2 MB.';
       } else {
-        try { data.image = await readImageUpload(imageFile); }
-        catch (err) { fields.image = 'Use a PNG, JPG or WebP image.'; }
+        pendingImage = { file: imageFile, ext: ALLOWED_IMAGE[imageFile.type] };
       }
     } else if (existing) {
-      if (imageRef && imageRef === data.image) { /* keep */ }
-      else if (imageRef && (imageRef.indexOf('data:image/') === 0 || imageRef.indexOf('uploads/') === 0 || imageRef.indexOf('/uploads/') === 0)) { data.image = imageRef; }
+      if (imageRef && (imageRef === data.image || imageRef.indexOf(SB_URL) === 0 || imageRef.indexOf('data:image/') === 0 || imageRef.indexOf('uploads/') === 0 || imageRef.indexOf('/uploads/') === 0)) { data.image = imageRef; }
       else { data.image = ''; }
-    } else if (imageRef && (imageRef.indexOf('data:image/') === 0 || imageRef.indexOf('uploads/') === 0 || imageRef.indexOf('/uploads/') === 0)) {
+    } else if (imageRef && (imageRef.indexOf('data:image/') === 0 || imageRef.indexOf(SB_URL) === 0 || imageRef.indexOf('uploads/') === 0 || imageRef.indexOf('/uploads/') === 0)) {
       data.image = imageRef;
     } else {
       data.image = '';
     }
-    if (fields.image) return { fields: fields, data: null, pendingBlob: null, removeLocalFile: false };
+    if (fields.image) return { fields: fields };
 
     const fileInput = form.get('file');
     const keepFile = get('keepFile') === '1';
@@ -505,38 +538,54 @@
       if (ALLOWED_FILE_EXT.indexOf(ext) < 0) fields.file = 'Use a PDF, ZIP, Office, design or media file.';
       else if (fileInput.size > FILE_MAX) fields.file = 'Use a file up to 50 MB.';
       else {
-        pendingBlob = fileInput;
+        pendingFile = fileInput;
         data.file = { name: originalName, size: fileInput.size, type: fileInput.type || ext };
-        data.hasLocalFile = true;
+        data.filePath = productId + '/' + Date.now().toString(36) + '-' + safeFileName(originalName);
         data.fileUrl = '';
+        data.hasLocalFile = false;
       }
     } else if (existing && keepFile) {
       /* keep current file */
     } else if (existing) {
       data.file = null;
+      data.filePath = '';
       data.fileUrl = '';
-      data.hasLocalFile = false;
-      removeLocalFile = true;
+      removeOldFile = true;
     } else {
       data.file = null;
+      data.filePath = '';
       data.fileUrl = '';
-      data.hasLocalFile = false;
     }
-    if (fields.file) return { fields: fields, data: null, pendingBlob: null, removeLocalFile: false };
+    if (fields.file) return { fields: fields };
     if (status === 'published' && isDigitalCategory(category) && !(data.file && data.file.name)) {
       fields.file = 'Add a digital file before you publish. You can save a draft without a file.';
     }
-    if (Object.keys(fields).length) return { fields: fields, data: null, pendingBlob: null, removeLocalFile: false };
+    if (Object.keys(fields).length) return { fields: fields };
     Object.assign(data, { title: title, category: category, format: format || 'Digital download', price: price, tagline: tagline, description: description, includes: includes, commercial: commercial });
-    return { fields: null, data: data, pendingBlob: pendingBlob, removeLocalFile: removeLocalFile };
+    return { fields: null, data: data, pendingImage: pendingImage, pendingFile: pendingFile, oldFilePath: oldFilePath, removeOldFile: removeOldFile, status: status, uid: uid };
   }
-
+  async function uploadCover(uid, pendingImage, data) {
+    if (!pendingImage) return;
+    const name = 'covers/' + uid + '/' + Date.now().toString(36) + '-' + randomHex(4) + '.' + pendingImage.ext;
+    await storageUpload('uploads', name, pendingImage.file, pendingImage.file.type);
+    data.image = publicUrl('uploads', name);
+  }
   function requireSeller(user) {
     if (!user) throw makeError(401, 'auth', 'Sign in to open the seller studio.');
     if (user.role !== 'seller') throw makeError(403, 'role', 'Your account is a buyer account. Become a seller first.');
     if (user.status !== 'active') throw makeError(403, 'suspended', 'This account is suspended.');
   }
+  function sbMessage(err) {
+    return (err && err.sb && err.sb.message) || (err && err.message) || 'Something went wrong.';
+  }
+  function listingError(err) {
+    const msg = sbMessage(err);
+    if (/Add a digital file/i.test(msg)) return makeError(422, 'invalid', 'Please check the marked fields.', { file: 'Add a digital file before publishing.' });
+    if (/duplicate key/i.test(msg)) return makeError(409, 'taken', 'That account detail is already in use. Try another.');
+    return makeError(400, 'error', msg);
+  }
 
+  /* ---------- Routes ---------- */
   const ROUTES = [];
   function on(method, pattern, handler) {
     const re = new RegExp('^' + pattern.replace(/:[a-zA-Z]+/g, (m) => '(?<' + m.slice(1) + '>[^/]+)') + '$');
@@ -544,13 +593,13 @@
   }
 
   on('GET', '/api/health', () => ({ ok: true }));
-  on('GET', '/api/products', () => ({ products: publishedCards() }));
-  on('GET', '/api/products/:id', (ctx, params, body, user) => {
-    const p = publishedCards().find((x) => x.id === params.id);
+  on('GET', '/api/products', async () => ({ products: await publishedCards() }));
+  on('GET', '/api/products/:id', async (ctx, params) => {
+    const p = (await publishedCards()).find((x) => x.id === params.id);
     if (!p) throw makeError(404, 'missing', 'Product not found.');
     return { product: p };
   });
-  on('GET', '/api/me', (ctx, params, body, user) => ({ user: userPayload(user) }));
+  on('GET', '/api/me', async (ctx, params, body, user) => ({ user: user ? await mePayload(user) : null }));
 
   on('POST', '/api/auth/signup/start', async (ctx, params, b) => {
     if (!b) throw makeError(400, 'bad_json', 'Invalid request.');
@@ -563,52 +612,26 @@
     if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) fields.password = 'Use 8 or more characters with a letter and a number.';
     if (password.length > 128) fields.password = 'Keep the password to 128 characters or less.';
     if (Object.keys(fields).length) throw makeError(422, 'invalid', 'Please check the marked fields.', fields);
-    if (findUserByEmail(email)) throw makeError(409, 'email_taken', 'An account with this email already exists. Sign in instead.', { email: 'An account with this email already exists. Sign in instead.' });
-    if (db.users.some((u) => u.username === username)) throw makeError(409, 'username_taken', 'That username is already taken. Try another.', { username: 'That username is already taken. Try another.' });
-    const salt = randomHex(12);
-    const passHash = await hashPassword(password, salt);
+    let check;
+    try { check = await rpc('pde_signup_check', { p_email: email, p_username: username }); }
+    catch (err) { throw makeError(500, 'server', 'Could not reach the account service. Check your connection and try again.'); }
+    if (check && check.email_taken) throw makeError(409, 'email_taken', 'An account with this email already exists. Sign in instead.', { email: 'An account with this email already exists. Sign in instead.' });
+    if (check && check.username_taken) throw makeError(409, 'username_taken', 'That username is already taken. Try another.', { username: 'That username is already taken. Try another.' });
     const token = randomToken(18);
-    const nowIso = new Date().toISOString();
-    db.signups = db.signups.filter((s) => s.email !== email && s.username !== username);
-    db.signups.push({ email: email, username: username, passHash: passHash, salt: salt, code: '', verified: true, token: token, expiresAt: new Date(Date.now() + 20 * 60 * 1000).toISOString(), attempts: 0, lastSentAt: nowIso, createdAt: nowIso });
-    saveDb();
+    const pending = { email: email, username: username, password: password, token: token, expiresAt: Date.now() + 20 * 60 * 1000 };
+    pendingSignup = pending;
+    writeJson(sessionStorage, SIGNUP_KEY, pending);
     return { step: 'profile', email: email, token: token, expiresIn: 1200 };
   });
 
   on('POST', '/api/auth/signup/resend', async (ctx, params, b) => {
-    if (!b) throw makeError(400, 'bad_json', 'Invalid request.');
-    const email = clean(b.email, 120).toLowerCase();
-    const row = db.signups.slice().reverse().find((s) => s.email === email);
-    if (!row) throw makeError(404, 'missing', 'Start the sign up again from step 1.', { email: 'Start the sign up again from step 1.' });
-    if (row.verified) throw makeError(409, 'verified', 'This email is already verified. Continue to step 3.');
-    row.code = randomCode6();
-    row.expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-    row.attempts = 0;
-    row.lastSentAt = new Date().toISOString();
-    saveDb();
-    return { step: 'verify', email: email, expiresIn: 600, devCode: row.code };
+    throw makeError(409, 'verified', 'Email codes are off. Continue to the next step.');
   });
 
   on('POST', '/api/auth/signup/verify', async (ctx, params, b) => {
-    if (!b) throw makeError(400, 'bad_json', 'Invalid request.');
-    const email = clean(b.email, 120).toLowerCase();
-    const code = String(b.code || '').replace(/\s+/g, '');
-    if (!EMAIL_RE.test(email)) throw makeError(422, 'invalid', 'Start the sign up again from step 1.');
-    if (!/^\d{6}$/.test(code)) throw makeError(422, 'invalid', 'Enter the 6 digit code from your email.', { code: 'Enter the 6 digit code from your email.' });
-    const row = db.signups.slice().reverse().find((s) => s.email === email);
-    if (!row) throw makeError(404, 'missing', 'Start the sign up again from step 1.', { code: 'Start the sign up again from step 1.' });
-    if (row.verified) throw makeError(409, 'verified', 'This email is already verified. Continue to step 3.');
-    if (new Date(row.expiresAt).getTime() < Date.now()) throw makeError(410, 'expired', 'That code has expired. Send a new code.', { code: 'That code has expired. Send a new code.' });
-    if (row.attempts >= 5) throw makeError(429, 'attempts', 'Too many wrong codes. Send a new code.', { code: 'Too many wrong codes. Send a new code.' });
-    if (row.code !== code) {
-      row.attempts += 1; saveDb();
-      throw makeError(422, 'bad_code', 'That code is not correct. Check the code and try again.', { code: 'That code is not correct. Check the code and try again.' });
-    }
-    row.verified = true;
-    row.token = randomToken(18);
-    row.expiresAt = new Date(Date.now() + 20 * 60 * 1000).toISOString();
-    saveDb();
-    return { step: 'profile', email: email, token: row.token };
+    const pending = pendingSignup || pendingStorage(sessionStorage, SIGNUP_KEY);
+    if (!pending) throw makeError(404, 'missing', 'Start the sign up again from step 1.');
+    return { step: 'profile', email: pending.email, token: pending.token };
   });
 
   on('POST', '/api/auth/signup/complete', async (ctx, params, b) => {
@@ -627,25 +650,30 @@
       if (!/^https?:\/\//i.test(website)) website = 'https://' + website;
       if (!/^https?:\/\/[^\s.]+\.[^\s]{2,}$/i.test(website)) fields.website = 'Enter a full website link, like https://example.com.';
     }
-    const row = db.signups.slice().reverse().find((s) => s.email === email);
-    if (!row || !row.verified || !token || row.token !== token) throw makeError(403, 'signup_token', 'Your email check expired. Start the sign up again.');
-    if (new Date(row.expiresAt).getTime() < Date.now()) throw makeError(410, 'signup_expired', 'Your email check expired. Start the sign up again.');
+    const pending = pendingSignup || pendingStorage(sessionStorage, SIGNUP_KEY);
+    if (!pending || !token || pending.token !== token || pending.email !== email) throw makeError(403, 'signup_token', 'Your sign up check expired. Start the sign up again.');
+    if (pending.expiresAt < Date.now()) throw makeError(410, 'signup_expired', 'Your sign up check expired. Start the sign up again.');
     if (Object.keys(fields).length) throw makeError(422, 'invalid', 'Please check the marked fields.', fields);
-    if (findUserByEmail(email)) throw makeError(409, 'email_taken', 'An account with this email already exists. Sign in instead.', { email: 'An account with this email already exists. Sign in instead.' });
-    if (db.users.some((u) => u.username === row.username)) throw makeError(409, 'username_taken', 'That username is already taken. Try another.', { username: 'That username is already taken. Try another.' });
-    const firstUser = db.users.length === 0;
-    const now = new Date().toISOString();
-    const role = firstUser || email === SHOP_OWNER ? 'seller' : 'buyer';
-    const user = {
-      id: db.nextUserId++, name: name, email: email, username: row.username, passHash: row.passHash, salt: row.salt,
-      role: role, status: 'active', joined: now, lastLogin: now, passwordChanged: now, phone: '', city: '',
-      country: country, currency: currencyForCountry(country), bio: bio, website: website, instagram: '', x: '', avatar: '',
-      twoStep: false, totpSecret: '', pendingSecret: '', backupCodes: [], failedLogins: 0, lockedUntil: ''
-    };
-    db.users.push(user);
-    db.signups = db.signups.filter((s) => s.email !== email);
-    setSession(user);
-    return { user: userPayload(user) };
+    let data;
+    try {
+      data = await authPost('signup', {
+        email: email, password: pending.password,
+        data: { username: pending.username, name: name, bio: bio, country: country, currency: currencyForCountry(country), website: website }
+      });
+    } catch (err) {
+      const msg = sbMessage(err);
+      if (/already registered|already exists|email.*exists/i.test(msg)) throw makeError(409, 'email_taken', 'An account with this email already exists. Sign in instead.', { email: 'An account with this email already exists. Sign in instead.' });
+      if (/username|profiles_username/i.test(msg)) throw makeError(409, 'username_taken', 'That username is already taken. Try another.', { username: 'That username is already taken. Try another.' });
+      if (/password/i.test(msg)) throw makeError(422, 'invalid', msg, { password: msg });
+      throw makeError(400, 'error', msg || 'Could not create the account. Try again.');
+    }
+    if (!data.access_token) throw makeError(500, 'confirm', 'The account was created but sign in is not ready. Turn on auto confirm in the account settings.');
+    saveSession(data);
+    const profile = await fetchProfile(data.user.id);
+    pendingSignup = null;
+    writeJson(sessionStorage, SIGNUP_KEY, null);
+    if (!profile) throw makeError(500, 'server', 'The account profile was not created. Try signing in.');
+    return { user: await mePayload(profile) };
   });
 
   on('POST', '/api/auth/login', async (ctx, params, b) => {
@@ -653,50 +681,98 @@
     const email = clean(b.email, 120).toLowerCase();
     const password = String(b.password || '');
     if (!EMAIL_RE.test(email) || !password) throw makeError(422, 'invalid', 'Enter your email and password.');
-    const user = findUserByEmail(email);
-    if (!user) throw makeError(401, 'invalid_credentials', 'That email and password do not match a saved account.');
-    const nowMs = Date.now();
-    if (user.lockedUntil && new Date(user.lockedUntil).getTime() > nowMs) throw makeError(429, 'locked', 'Too many wrong tries. Try again in a few minutes.');
-    const ok = await verifyPassword(password, user.salt, user.passHash);
-    if (!ok) {
-      user.failedLogins = (user.failedLogins || 0) + 1;
-      if (user.failedLogins >= 5) { user.failedLogins = 0; user.lockedUntil = new Date(nowMs + 10 * 60 * 1000).toISOString(); }
-      saveDb();
+    let data;
+    try {
+      data = await authPost('token?grant_type=password', { email: email, password: password });
+    } catch (err) {
       throw makeError(401, 'invalid_credentials', 'That email and password do not match a saved account.');
     }
-    if (user.status === 'suspended') throw makeError(403, 'suspended', 'This account is suspended. Contact support for help.');
-    user.failedLogins = 0; user.lockedUntil = '';
-    if (user.twoStep && user.totpSecret) {
-      const token = randomToken(18);
-      db.challenges.push({ token: token, userId: user.id, createdAt: new Date(nowMs).toISOString(), expiresAt: new Date(nowMs + 5 * 60 * 1000).toISOString(), attempts: 0 });
-      saveDb();
-      return { twoFactorRequired: true, challenge: token };
+    saveSession(data);
+    let profile = null;
+    try { profile = await fetchProfile(data.user.id); } catch (err) { profile = null; }
+    if (!profile) {
+      clearSession();
+      throw makeError(401, 'invalid_credentials', 'That email and password do not match a saved account.');
     }
-    user.lastLogin = new Date(nowMs).toISOString();
-    setSession(user);
-    return { user: userPayload(user) };
+    if (profile.status === 'suspended') {
+      try { await authPost('logout', {}, data.access_token); } catch (err) { /* ignore */ }
+      clearSession();
+      throw makeError(403, 'suspended', 'This account is suspended. Contact support for help.');
+    }
+    if (profile.two_step && profile.totp_secret) {
+      const challenge = randomToken(18);
+      pendingTwoFactor = {
+        token: challenge, email: email, password: password, userId: profile.id,
+        totpSecret: profile.totp_secret, backupCodes: Array.isArray(profile.backup_codes) ? profile.backup_codes.slice() : [],
+        expiresAt: Date.now() + 5 * 60 * 1000, attempts: 0
+      };
+      writeJson(sessionStorage, TWOFA_KEY, pendingTwoFactor);
+      try { await authPost('logout', {}, data.access_token); } catch (err) { /* ignore */ }
+      clearSession();
+      return { twoFactorRequired: true, challenge: challenge };
+    }
+    try { await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(profile.id), { last_login: new Date().toISOString() }); profile.last_login = new Date().toISOString(); } catch (err) { /* ignore */ }
+    return { user: await mePayload(profile) };
   });
 
   on('POST', '/api/auth/login/2fa', async (ctx, params, b) => {
     if (!b) throw makeError(400, 'bad_json', 'Invalid request.');
     const challenge = String(b.challenge || '');
     const code = String(b.code || '').trim();
-    const row = db.challenges.find((c) => c.token === challenge);
-    if (!row || new Date(row.expiresAt).getTime() < Date.now() || row.attempts >= 5) throw makeError(401, 'challenge', 'Your sign in check expired. Start again.');
+    const state = pendingTwoFactor || pendingStorage(sessionStorage, TWOFA_KEY);
+    if (!state || state.token !== challenge || state.expiresAt < Date.now() || state.attempts >= 5) throw makeError(401, 'challenge', 'Your sign in check expired. Start again.');
     if (!code) throw makeError(422, 'invalid', 'Enter the 6 digit code from your authenticator app.', { code: 'Enter the code from your authenticator app.' });
-    const user = findUserById(row.userId);
-    let ok = false;
-    if (user && user.twoStep && user.totpSecret) ok = (await verifyTotp(user.totpSecret, code)) || (await consumeBackupCode(user, code));
-    if (!ok) { row.attempts += 1; saveDb(); throw makeError(401, 'bad_code', 'That code is not correct. Try again.', { code: 'That code is not correct. Try again.' }); }
-    db.challenges = db.challenges.filter((c) => c.token !== challenge);
-    if (user.status === 'suspended') throw makeError(403, 'suspended', 'This account is suspended. Contact support for help.');
-    user.lastLogin = new Date().toISOString();
-    setSession(user);
-    return { user: userPayload(user) };
+    let ok = await verifyTotp(state.totpSecret, code);
+    let usedBackup = null;
+    if (!ok) {
+      const normalized = normBackupCode(code);
+      if (normalized.length >= 6) {
+        const target = await sha256hex(normalized);
+        const idx = state.backupCodes.indexOf(target);
+        if (idx >= 0) { ok = true; usedBackup = idx; }
+      }
+    }
+    if (!ok) {
+      state.attempts = (state.attempts || 0) + 1;
+      pendingTwoFactor = state;
+      writeJson(sessionStorage, TWOFA_KEY, state);
+      throw makeError(401, 'bad_code', 'That code is not correct. Try again.', { code: 'That code is not correct. Try again.' });
+    }
+    let data;
+    try { data = await authPost('token?grant_type=password', { email: state.email, password: state.password }); }
+    catch (err) { throw makeError(401, 'invalid_credentials', 'That email and password do not match a saved account.'); }
+    saveSession(data);
+    let profile = await fetchProfile(state.userId);
+    if (!profile) { clearSession(); throw makeError(401, 'challenge', 'Account not found. Start again.'); }
+    if (profile.status === 'suspended') {
+      try { await authPost('logout', {}, data.access_token); } catch (err) { /* ignore */ }
+      clearSession();
+      throw makeError(403, 'suspended', 'This account is suspended. Contact support for help.');
+    }
+    if (usedBackup !== null) {
+      const remaining = state.backupCodes.slice();
+      remaining.splice(usedBackup, 1);
+      try { await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(profile.id), { backup_codes: remaining }); profile.backup_codes = remaining; } catch (err) { /* ignore */ }
+    }
+    try { await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(profile.id), { last_login: new Date().toISOString() }); profile.last_login = new Date().toISOString(); } catch (err) { /* ignore */ }
+    pendingTwoFactor = null;
+    writeJson(sessionStorage, TWOFA_KEY, null);
+    return { user: await mePayload(profile) };
   });
 
-  on('POST', '/api/auth/logout', (ctx, params, b, user) => { db.session = null; saveDb(); return { ok: true }; });
-  on('POST', '/api/auth/logout-all', (ctx, params, b, user) => { if (!user) throw makeError(401, 'auth', 'Sign in first.'); db.session = null; saveDb(); return { ok: true }; });
+  on('POST', '/api/auth/logout', async () => {
+    const s = await ensureSession();
+    if (s) { try { await authPost('logout', {}, s.access_token); } catch (err) { /* ignore */ } }
+    clearSession(); pendingTwoFactor = null; writeJson(sessionStorage, TWOFA_KEY, null);
+    return { ok: true };
+  });
+  on('POST', '/api/auth/logout-all', async (ctx, params, b, user) => {
+    if (!user) throw makeError(401, 'auth', 'Sign in first.');
+    const s = await ensureSession();
+    if (s) { try { await authPost('logout', { scope: 'global' }, s.access_token); } catch (err) { /* ignore */ } }
+    clearSession(); pendingTwoFactor = null; writeJson(sessionStorage, TWOFA_KEY, null);
+    return { ok: true };
+  });
 
   on('PATCH', '/api/me', async (ctx, params, b, user) => {
     if (!user) throw makeError(401, 'auth', 'Sign in first.');
@@ -707,8 +783,13 @@
     if (b.username !== undefined) {
       const username = clean(b.username, 30).toLowerCase().replace(/^@+/, '');
       if (!USERNAME_RE.test(username)) fields.username = 'Use 3 to 20 letters, numbers, dots or underscores.';
-      else if (db.users.some((u) => u.username === username && u.id !== user.id)) fields.username = 'That username is already taken. Try another.';
-      else updates.username = username;
+      else if (username !== user.username) {
+        try {
+          const check = await rpc('pde_signup_check', { p_email: user.email, p_username: username, p_user: user.id });
+          if (check && check.username_taken) fields.username = 'That username is already taken. Try another.';
+          else updates.username = username;
+        } catch (err) { throw makeError(500, 'server', 'Could not check that username. Try again.'); }
+      }
     }
     if (b.bio !== undefined) { const bio = String(b.bio || '').trim(); if (bio.length > 180) fields.bio = 'Keep your bio to 180 characters or less.'; else updates.bio = bio; }
     if (b.website !== undefined) {
@@ -725,9 +806,12 @@
     if (b.city !== undefined) updates.city = clean(b.city, 60);
     if (b.country !== undefined) { const country = clean(b.country, 60); if (!COUNTRY_CURRENCY[country]) fields.country = 'Choose your country from the list.'; else { updates.country = country; updates.currency = currencyForCountry(country); } }
     if (Object.keys(fields).length) throw makeError(422, 'invalid', 'Please check the marked fields.', fields);
-    Object.assign(user, updates);
-    saveDb();
-    return { user: userPayload(user) };
+    if (Object.keys(updates).length) {
+      try { await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(user.id), updates, { prefer: 'return=representation' }); }
+      catch (err) { const msg = sbMessage(err); if (/username/i.test(msg)) throw makeError(409, 'username_taken', 'That username is already taken. Try another.', { username: 'That username is already taken. Try another.' }); throw makeError(400, 'error', msg); }
+      user = await fetchProfile(user.id);
+    }
+    return { user: await mePayload(user) };
   });
 
   on('POST', '/api/me/avatar', async (ctx, params, b, user) => {
@@ -736,17 +820,33 @@
     const dataUrl = String(b.avatar || '');
     const m = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/i.exec(dataUrl);
     if (!m) throw makeError(422, 'invalid', 'Use a PNG, JPG or WebP image.', { avatar: 'Use a PNG, JPG or WebP image.' });
+    const mime = m[1].toLowerCase() === 'jpg' ? 'image/jpeg' : 'image/' + m[1].toLowerCase();
     const size = Math.floor(m[2].replace(/\s+/g, '').length * 3 / 4);
     if (!size || size > AVATAR_MAX) throw makeError(422, 'invalid', 'Use an image up to 400 KB.', { avatar: 'Use an image up to 400 KB.' });
-    user.avatar = dataUrl;
-    saveDb();
-    return { user: userPayload(user) };
+    const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+    const oldAvatar = user.avatar || '';
+    try {
+      const path = 'avatars/' + user.id + '-' + Date.now().toString(36) + '.' + ext;
+      await storageUpload('uploads', path, dataUrlToBlob(dataUrl, mime), mime);
+      await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(user.id), { avatar: publicUrl('uploads', path) }, { prefer: 'return=representation' });
+      if (oldAvatar.indexOf('/storage/v1/object/public/uploads/') > 0) {
+        const oldPath = oldAvatar.split('/storage/v1/object/public/uploads/')[1];
+        if (oldPath) storageDelete('uploads', oldPath);
+      }
+    } catch (err) { throw listingError(err); }
+    user = await fetchProfile(user.id);
+    return { user: await mePayload(user) };
   });
-  on('DELETE', '/api/me/avatar', (ctx, params, b, user) => {
+  on('DELETE', '/api/me/avatar', async (ctx, params, b, user) => {
     if (!user) throw makeError(401, 'auth', 'Sign in first.');
-    user.avatar = '';
-    saveDb();
-    return { user: userPayload(user) };
+    const oldAvatar = user.avatar || '';
+    await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(user.id), { avatar: '' });
+    if (oldAvatar.indexOf('/storage/v1/object/public/uploads/') > 0) {
+      const oldPath = oldAvatar.split('/storage/v1/object/public/uploads/')[1];
+      if (oldPath) storageDelete('uploads', oldPath);
+    }
+    user = await fetchProfile(user.id);
+    return { user: await mePayload(user) };
   });
 
   on('POST', '/api/me/password', async (ctx, params, b, user) => {
@@ -763,24 +863,26 @@
     if (!confirm) fields.confirm = 'Enter your new password again.';
     else if (confirm !== next) fields.confirm = 'The passwords do not match.';
     if (Object.keys(fields).length) throw makeError(422, 'invalid', 'Please check the marked fields.', fields);
-    if (!(await verifyPassword(current, user.salt, user.passHash))) throw makeError(422, 'invalid', 'That password is not correct.', { current: 'That password is not correct.' });
-    const salt = randomHex(12);
-    user.passHash = await hashPassword(next, salt);
-    user.salt = salt;
-    user.passwordChanged = new Date().toISOString();
-    saveDb();
-    return { ok: true, user: userPayload(user) };
+    let data;
+    try { data = await authPost('token?grant_type=password', { email: user.email, password: current }); }
+    catch (err) { throw makeError(422, 'invalid', 'That password is not correct.', { current: 'That password is not correct.' }); }
+    saveSession(data);
+    try { await authRequest('PUT', 'user', { password: next }); }
+    catch (err) { throw makeError(422, 'invalid', sbMessage(err), { next: sbMessage(err) }); }
+    const nowIso = new Date().toISOString();
+    await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(user.id), { password_changed: nowIso });
+    user = await fetchProfile(user.id);
+    return { ok: true, user: await mePayload(user) };
   });
 
-  on('POST', '/api/me/2fa/setup', (ctx, params, b, user) => {
+  on('POST', '/api/me/2fa/setup', async (ctx, params, b, user) => {
     if (!user) throw makeError(401, 'auth', 'Sign in first.');
-    if (user.twoStep && user.totpSecret) throw makeError(409, 'already', 'Two step verification is already on. Turn it off first to set a new key.');
+    if (user.two_step && user.totp_secret) throw makeError(409, 'already', 'Two step verification is already on. Turn it off first to set a new key.');
     if (!hasSubtle()) throw makeError(500, 'server', 'Two step setup needs a secure https page.');
     const bytes = new Uint8Array(20);
     crypto.getRandomValues(bytes);
     const secret = base32Encode(bytes);
-    user.pendingSecret = secret;
-    saveDb();
+    await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(user.id), { pending_secret: secret });
     const issuer = 'Pak%20Digi%20Empire';
     const label = encodeURIComponent(user.email);
     return { secret: secret, otpauth: 'otpauth://totp/' + issuer + ':' + label + '?secret=' + secret + '&issuer=' + issuer + '&digits=6&period=30' };
@@ -788,17 +890,14 @@
   on('POST', '/api/me/2fa/enable', async (ctx, params, b, user) => {
     if (!user) throw makeError(401, 'auth', 'Sign in first.');
     const code = String((b && b.code) || '').trim();
-    if (!user.pendingSecret) throw makeError(409, 'no_setup', 'Start the two step setup again.');
-    if (!(await verifyTotp(user.pendingSecret, code))) throw makeError(422, 'invalid', 'That code is not correct. Check the time on your phone and try again.', { code: 'That code is not correct. Check the time on your phone and try again.' });
+    if (!user.pending_secret) throw makeError(409, 'no_setup', 'Start the two step setup again.');
+    if (!(await verifyTotp(user.pending_secret, code))) throw makeError(422, 'invalid', 'That code is not correct. Check the time on your phone and try again.', { code: 'That code is not correct. Check the time on your phone and try again.' });
     const backupCodes = makeBackupCodes(8);
     const hashes = [];
     for (const c of backupCodes) hashes.push(await sha256hex(normBackupCode(c)));
-    user.twoStep = true;
-    user.totpSecret = user.pendingSecret;
-    user.pendingSecret = '';
-    user.backupCodes = hashes;
-    saveDb();
-    return { ok: true, backupCodes: backupCodes, user: userPayload(user) };
+    await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(user.id), { two_step: true, totp_secret: user.pending_secret, pending_secret: '', backup_codes: hashes });
+    user = await fetchProfile(user.id);
+    return { ok: true, backupCodes: backupCodes, user: await mePayload(user) };
   });
   on('POST', '/api/me/2fa/disable', async (ctx, params, b, user) => {
     if (!user) throw makeError(401, 'auth', 'Sign in first.');
@@ -809,14 +908,34 @@
     if (!password) fields.password = 'Enter your password.';
     if (!code) fields.code = 'Enter a code from your authenticator app.';
     if (Object.keys(fields).length) throw makeError(422, 'invalid', 'Please check the marked fields.', fields);
-    if (!(await verifyPassword(password, user.salt, user.passHash))) throw makeError(422, 'invalid', 'That password is not correct.', { password: 'That password is not correct.' });
-    const okCode = user.twoStep && user.totpSecret && ((await verifyTotp(user.totpSecret, code)) || (await consumeBackupCode(user, code)));
+    let data;
+    try { data = await authPost('token?grant_type=password', { email: user.email, password: password }); }
+    catch (err) { throw makeError(422, 'invalid', 'That password is not correct.', { password: 'That password is not correct.' }); }
+    saveSession(data);
+    let okCode = user.two_step && user.totp_secret && (await verifyTotp(user.totp_secret, code));
+    if (!okCode && user.two_step) {
+      const normalized = normBackupCode(code);
+      const hashes = Array.isArray(user.backup_codes) ? user.backup_codes : [];
+      okCode = normalized.length >= 6 && hashes.indexOf(await sha256hex(normalized)) >= 0;
+    }
     if (!okCode) throw makeError(422, 'invalid', 'That code is not correct.', { code: 'That code is not correct.' });
-    user.twoStep = false; user.totpSecret = ''; user.pendingSecret = ''; user.backupCodes = [];
-    saveDb();
-    return { ok: true, user: userPayload(user) };
+    await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(user.id), { two_step: false, totp_secret: '', pending_secret: '', backup_codes: [] });
+    user = await fetchProfile(user.id);
+    return { ok: true, user: await mePayload(user) };
   });
 
+  async function addPaymentMethod(user, holderName, method, makeDefault) {
+    const existing = await fetchPayments(user.id);
+    if (existing.some((p) => p.type === method.type && p.brand === method.brand && p.last4 === method.last4)) return null;
+    const isDefault = makeDefault || existing.length === 0;
+    if (isDefault) await rest('PATCH', 'payment_methods?user_id=eq.' + encodeURIComponent(user.id), { is_default: false });
+    const id = 'pm-' + randomHex(5);
+    await rest('POST', 'payment_methods', {
+      id: id, user_id: user.id, user_email: user.email, type: method.type, brand: method.brand,
+      holder: holderName, last4: method.last4, expiry: method.expiry || '', is_default: isDefault, added_at: new Date().toISOString()
+    }, { prefer: 'return=minimal' });
+    return id;
+  }
   on('POST', '/api/me/payment-methods', async (ctx, params, b, user) => {
     if (!user) throw makeError(401, 'auth', 'Sign in first.');
     if (!b) throw makeError(400, 'bad_json', 'Invalid request.');
@@ -837,63 +956,78 @@
     } else {
       const digits = digitsOf(b.wallet || b.number);
       if (digits.length < 10 || digits.length > 13) throw makeError(422, 'invalid', 'Enter a valid mobile number, like 0300 1234567.', { wallet: 'Enter a valid mobile number, like 0300 1234567.' });
-      const brand = type === 'jazzcash' ? 'JazzCash' : 'EasyPaisa';
-      method = { type: type, brand: brand, holder: user.name, last4: digits.slice(-4), expiry: '' };
+      method = { type: type, brand: type === 'jazzcash' ? 'JazzCash' : 'EasyPaisa', holder: user.name, last4: digits.slice(-4), expiry: '' };
     }
-    if (db.payments.some((p) => p.userEmail === user.email && p.type === method.type && p.brand === method.brand && p.last4 === method.last4)) throw makeError(409, 'exists', 'This payment method is already in your account.');
-    addPaymentMethod(user.email, method.holder, method, false);
-    saveDb();
-    return { user: userPayload(user) };
+    const existing = await fetchPayments(user.id);
+    if (existing.some((p) => p.type === method.type && p.brand === method.brand && p.last4 === method.last4)) throw makeError(409, 'exists', 'This payment method is already in your account.');
+    try { await addPaymentMethod(user, method.holder, method, false); } catch (err) { throw listingError(err); }
+    user = await fetchProfile(user.id);
+    return { user: await mePayload(user) };
   });
-  on('POST', '/api/me/payment-methods/:id/default', (ctx, params, b, user) => {
+  on('POST', '/api/me/payment-methods/:id/default', async (ctx, params, b, user) => {
     if (!user) throw makeError(401, 'auth', 'Sign in first.');
-    const row = db.payments.find((p) => p.id === params.id && p.userEmail === user.email);
-    if (!row) throw makeError(404, 'missing', 'Payment method not found.');
-    db.payments.forEach((p) => { if (p.userEmail === user.email) p.isDefault = p.id === row.id; });
-    saveDb();
-    return { user: userPayload(user) };
+    const rows = await rest('GET', 'payment_methods?id=eq.' + encodeURIComponent(params.id) + '&user_id=eq.' + encodeURIComponent(user.id) + '&select=*');
+    if (!rows || !rows.length) throw makeError(404, 'missing', 'Payment method not found.');
+    await rest('PATCH', 'payment_methods?user_id=eq.' + encodeURIComponent(user.id), { is_default: false });
+    await rest('PATCH', 'payment_methods?id=eq.' + encodeURIComponent(params.id), { is_default: true });
+    user = await fetchProfile(user.id);
+    return { user: await mePayload(user) };
   });
-  on('DELETE', '/api/me/payment-methods/:id', (ctx, params, b, user) => {
+  on('DELETE', '/api/me/payment-methods/:id', async (ctx, params, b, user) => {
     if (!user) throw makeError(401, 'auth', 'Sign in first.');
-    const row = db.payments.find((p) => p.id === params.id && p.userEmail === user.email);
-    if (!row) throw makeError(404, 'missing', 'Payment method not found.');
-    db.payments = db.payments.filter((p) => p.id !== row.id);
-    if (row.isDefault) {
-      const next = db.payments.filter((p) => p.userEmail === user.email).sort((a, b) => String(a.addedAt).localeCompare(String(b.addedAt)))[0];
-      if (next) next.isDefault = true;
+    const rows = await rest('GET', 'payment_methods?id=eq.' + encodeURIComponent(params.id) + '&user_id=eq.' + encodeURIComponent(user.id) + '&select=*');
+    if (!rows || !rows.length) throw makeError(404, 'missing', 'Payment method not found.');
+    const row = rows[0];
+    await rest('DELETE', 'payment_methods?id=eq.' + encodeURIComponent(row.id));
+    if (row.is_default) {
+      const next = (await fetchPayments(user.id)).sort((a, b2) => String(a.addedAt || '').localeCompare(String(b2.addedAt || '')))[0];
+      if (next) await rest('PATCH', 'payment_methods?id=eq.' + encodeURIComponent(next.id), { is_default: true });
     }
-    saveDb();
-    return { user: userPayload(user) };
+    user = await fetchProfile(user.id);
+    return { user: await mePayload(user) };
   });
 
-  on('POST', '/api/me/become-seller', (ctx, params, b, user) => {
+  on('POST', '/api/me/become-seller', async (ctx, params, b, user) => {
     if (!user) throw makeError(401, 'auth', 'Sign in first.');
     if (user.status === 'suspended') throw makeError(403, 'suspended', 'This account is suspended.');
-    if (user.role !== 'seller') { user.role = 'seller'; user.status = 'active'; saveDb(); }
-    return { user: userPayload(user) };
+    if (user.role !== 'seller') {
+      try { await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(user.id), { role: 'seller', status: 'active' }, { prefer: 'return=representation' }); }
+      catch (err) { throw listingError(err); }
+      user = await fetchProfile(user.id);
+    }
+    return { user: await mePayload(user) };
   });
+
   on('DELETE', '/api/me', async (ctx, params, b, user) => {
     if (!user) throw makeError(401, 'auth', 'Sign in first.');
-    const owned = db.products.filter((row) => row.ownerEmail === user.email);
-    for (const row of owned) await idbDel(row.id);
-    db.products = db.products.filter((row) => row.ownerEmail !== user.email);
-    db.orders = db.orders.filter((o) => o.userEmail !== user.email);
-    db.payments = db.payments.filter((p) => p.userEmail !== user.email);
-    db.users = db.users.filter((u) => u.id !== user.id);
-    db.session = null;
-    saveDb();
+    const rows = await rest('GET', 'products?owner_id=eq.' + encodeURIComponent(user.id) + '&select=*');
+    for (const row of rows || []) {
+      if (row.data && row.data.filePath) await storageDelete('product-files', row.data.filePath);
+      if (row.data && row.data.image && row.data.image.indexOf('/storage/v1/object/public/uploads/') > 0) {
+        const p = row.data.image.split('/storage/v1/object/public/uploads/')[1];
+        if (p) await storageDelete('uploads', p);
+      }
+    }
+    if (user.avatar && user.avatar.indexOf('/storage/v1/object/public/uploads/') > 0) {
+      const p = user.avatar.split('/storage/v1/object/public/uploads/')[1];
+      if (p) await storageDelete('uploads', p);
+    }
+    try { await authRequest('DELETE', 'user'); }
+    catch (err) {
+      try { await rest('DELETE', 'products?owner_id=eq.' + encodeURIComponent(user.id)); await rest('DELETE', 'orders?user_id=eq.' + encodeURIComponent(user.id)); } catch (e2) { /* ignore */ }
+      clearSession();
+      throw makeError(500, 'delete', 'Your data was removed, but the sign in record could not be closed. Contact support for help.');
+    }
+    clearSession();
     return { ok: true };
   });
 
-  on('GET', '/api/seller/overview', (ctx, params, b, user) => {
+  on('GET', '/api/seller/overview', async (ctx, params, b, user) => {
     requireSeller(user);
-    const listings = db.products.filter((row) => row.ownerEmail === user.email)
-      .sort((a, b2) => String(b2.createdAt || '').localeCompare(String(a.createdAt || ''))).map(listingForClient);
-    const orders = db.orders.slice().sort((a, b2) => String(b2.createdAt || '').localeCompare(String(a.createdAt || '')))
-      .map((row) => ({ email: row.email, name: row.name, order: orderPayload(row), userEmail: row.userEmail || '' }));
-    const buyers = db.users.slice().sort((a, b2) => String(a.name).localeCompare(String(b2.name)))
-      .map((u) => ({ name: u.name, email: u.email, username: u.username, role: u.role === 'seller' ? 'seller' : 'buyer', status: u.status, joined: u.joined }));
-    return { listings: listings, orders: orders, buyers: buyers };
+    try {
+      const data = await rpc('pde_seller_overview', {});
+      return data || { listings: [], orders: [], buyers: [] };
+    } catch (err) { throw listingError(err); }
   });
 
   on('POST', '/api/seller/products', async (ctx, params, form, user) => {
@@ -901,99 +1035,140 @@
     if (!form || typeof form.get !== 'function') throw makeError(400, 'bad_form', 'Invalid upload.');
     const status = String(form.get('status') || '') === 'published' ? 'published' : 'draft';
     const id = 'seller-' + Date.now().toString(36) + randomHex(4);
-    const parsed = await parseListingForm(form, null, id);
+    const parsed = await parseListingForm(form, null, id, user.id);
     if (parsed.fields) throw makeError(422, 'invalid', 'Please check the marked fields.', parsed.fields);
-    if (parsed.pendingBlob) {
-      const stored = await idbPut(id, parsed.pendingBlob);
-      if (!stored) throw makeError(422, 'invalid', 'The file could not be saved in this browser. Use a smaller file or a browser with free space.', { file: 'The file could not be saved in this browser. Use a smaller file.' });
-      parsed.data.hasLocalFile = true;
+    if (parsed.pendingImage) {
+      try { await uploadCover(user.id, parsed.pendingImage, parsed.data); }
+      catch (err) { throw makeError(422, 'invalid', 'The cover image could not be uploaded. Try a smaller image.', { image: 'The cover image could not be uploaded. Try a smaller image.' }); }
     }
     const now = new Date().toISOString();
-    const row = { id: id, ownerEmail: user.email, status: status, sort: 2000, data: Object.assign({}, parsed.data, { status: status, createdAt: now, updatedAt: now }), createdAt: now, updatedAt: now };
-    db.products.push(row);
-    saveDb();
-    return { listing: listingForClient(row) };
+    if (parsed.data.file && parsed.data.file.name) parsed.data.hasLocalFile = false;
+    const rowData = Object.assign({}, parsed.data, { status: status, createdAt: now, updatedAt: now });
+    let row;
+    try {
+      const rows = await rest('POST', 'products', {
+        id: id, owner_id: user.id, owner_email: user.email, status: status, sort: 2000, data: rowData,
+        created_at: now, updated_at: now
+      }, { prefer: 'return=representation' });
+      row = rows && rows[0];
+    } catch (err) { throw listingError(err); }
+    if (parsed.pendingFile) {
+      try { await storageUpload('product-files', parsed.data.filePath, parsed.pendingFile, parsed.data.file.type); }
+      catch (err) {
+        try { await rest('DELETE', 'products?id=eq.' + encodeURIComponent(id)); } catch (e2) { /* ignore */ }
+        if (parsed.data.image) { const ip = parsed.data.image.split('/storage/v1/object/public/uploads/')[1]; if (ip) storageDelete('uploads', ip); }
+        throw makeError(422, 'invalid', 'The file could not be uploaded. Try a smaller file or check your connection.', { file: 'The file could not be uploaded. Try a smaller file or check your connection.' });
+      }
+    }
+    return { listing: listingForClient(row || { id: id, status: status, data: rowData, created_at: now, updated_at: now }) };
   });
 
   on('PATCH', '/api/seller/products/:id', async (ctx, params, form, user) => {
     requireSeller(user);
-    const row = db.products.find((r) => r.id === params.id && r.ownerEmail === user.email);
-    if (!row) throw makeError(404, 'missing', 'Listing not found.');
     if (!form || typeof form.get !== 'function') throw makeError(400, 'bad_form', 'Invalid upload.');
+    const rows = await rest('GET', 'products?id=eq.' + encodeURIComponent(params.id) + '&owner_id=eq.' + encodeURIComponent(user.id) + '&select=*');
+    if (!rows || !rows.length) throw makeError(404, 'missing', 'Listing not found.');
+    const row = rows[0];
     const status = String(form.get('status') || '') === 'published' ? 'published' : 'draft';
-    const parsed = await parseListingForm(form, row, row.id);
+    const parsed = await parseListingForm(form, row, row.id, user.id);
     if (parsed.fields) throw makeError(422, 'invalid', 'Please check the marked fields.', parsed.fields);
-    if (parsed.pendingBlob) {
-      const stored = await idbPut(row.id, parsed.pendingBlob);
-      if (!stored) throw makeError(422, 'invalid', 'The file could not be saved in this browser. Use a smaller file or a browser with free space.', { file: 'The file could not be saved in this browser. Use a smaller file.' });
-      parsed.data.hasLocalFile = true;
-    } else if (parsed.removeLocalFile) {
-      await idbDel(row.id);
+    if (parsed.pendingImage) {
+      try { await uploadCover(user.id, parsed.pendingImage, parsed.data); }
+      catch (err) { throw makeError(422, 'invalid', 'The cover image could not be uploaded. Try a smaller image.', { image: 'The cover image could not be uploaded. Try a smaller image.' }); }
     }
     const now = new Date().toISOString();
-    row.data = Object.assign({}, parsed.data, { status: status, updatedAt: now });
-    row.status = status;
-    row.updatedAt = now;
-    saveDb();
-    return { listing: listingForClient(row) };
+    const rowData = Object.assign({}, parsed.data, { status: status, createdAt: (row.data && row.data.createdAt) || row.created_at, updatedAt: now });
+    let updated;
+    try {
+      const res = await rest('PATCH', 'products?id=eq.' + encodeURIComponent(row.id), { status: status, data: rowData, updated_at: now }, { prefer: 'return=representation' });
+      updated = res && res[0];
+    } catch (err) { throw listingError(err); }
+    if (parsed.pendingFile) {
+      try { await storageUpload('product-files', parsed.data.filePath, parsed.pendingFile, parsed.data.file.type); }
+      catch (err) {
+        try { await rest('PATCH', 'products?id=eq.' + encodeURIComponent(row.id), { status: row.status, data: row.data, updated_at: now }); } catch (e2) { /* ignore */ }
+        throw makeError(422, 'invalid', 'The file could not be uploaded. Try a smaller file or check your connection.', { file: 'The file could not be uploaded. Try a smaller file or check your connection.' });
+      }
+      if (parsed.oldFilePath && parsed.oldFilePath !== parsed.data.filePath) await storageDelete('product-files', parsed.oldFilePath);
+    } else if (parsed.removeOldFile && parsed.oldFilePath) {
+      await storageDelete('product-files', parsed.oldFilePath);
+    }
+    if (!parsed.pendingImage && row.data && row.data.image && row.data.image !== parsed.data.image && row.data.image.indexOf('/storage/v1/object/public/uploads/') > 0) {
+      const oldPath = row.data.image.split('/storage/v1/object/public/uploads/')[1];
+      if (oldPath && row.data.image !== updated?.data?.image) storageDelete('uploads', oldPath);
+    }
+    return { listing: listingForClient(updated || Object.assign({}, row, { status: status, data: rowData, updated_at: now })) };
   });
 
   on('DELETE', '/api/seller/products/:id', async (ctx, params, b, user) => {
     requireSeller(user);
-    const row = db.products.find((r) => r.id === params.id && r.ownerEmail === user.email);
-    if (!row) throw makeError(404, 'missing', 'Listing not found.');
-    db.products = db.products.filter((r) => r.id !== row.id);
-    await idbDel(row.id);
-    saveDb();
+    const rows = await rest('GET', 'products?id=eq.' + encodeURIComponent(params.id) + '&owner_id=eq.' + encodeURIComponent(user.id) + '&select=*');
+    if (!rows || !rows.length) throw makeError(404, 'missing', 'Listing not found.');
+    const row = rows[0];
+    await rest('DELETE', 'products?id=eq.' + encodeURIComponent(row.id));
+    if (row.data && row.data.filePath) await storageDelete('product-files', row.data.filePath);
+    if (row.data && row.data.image && row.data.image.indexOf('/storage/v1/object/public/uploads/') > 0) {
+      const p = row.data.image.split('/storage/v1/object/public/uploads/')[1];
+      if (p) await storageDelete('uploads', p);
+    }
     return { ok: true };
   });
 
-  on('PATCH', '/api/seller/products/:id/status', (ctx, params, b, user) => {
+  on('PATCH', '/api/seller/products/:id/status', async (ctx, params, b, user) => {
     requireSeller(user);
-    const row = db.products.find((r) => r.id === params.id && r.ownerEmail === user.email);
-    if (!row) throw makeError(404, 'missing', 'Listing not found.');
+    const rows = await rest('GET', 'products?id=eq.' + encodeURIComponent(params.id) + '&owner_id=eq.' + encodeURIComponent(user.id) + '&select=*');
+    if (!rows || !rows.length) throw makeError(404, 'missing', 'Listing not found.');
+    const row = rows[0];
     const status = b && b.status === 'published' ? 'published' : 'draft';
-    const d = row.data || {};
+    const d = Object.assign({}, row.data || {});
     if (status === 'published' && isDigitalCategory(d.category) && !(d.file && d.file.name)) throw makeError(422, 'invalid', 'Add a digital file before publishing.', { file: 'Add a digital file before publishing.' });
     const now = new Date().toISOString();
     d.status = status; d.updatedAt = now;
-    row.status = status; row.updatedAt = now;
-    saveDb();
-    return { listing: listingForClient(row) };
+    let updated;
+    try {
+      const res = await rest('PATCH', 'products?id=eq.' + encodeURIComponent(row.id), { status: status, data: d, updated_at: now }, { prefer: 'return=representation' });
+      updated = res && res[0];
+    } catch (err) { throw listingError(err); }
+    return { listing: listingForClient(updated || Object.assign({}, row, { status: status, data: d, updated_at: now })) };
   });
 
-  on('PATCH', '/api/seller/orders/:id/status', (ctx, params, b, user) => {
+  on('PATCH', '/api/seller/orders/:id/status', async (ctx, params, b, user) => {
     requireSeller(user);
-    const row = db.orders.find((o) => o.id === params.id);
-    if (!row) throw makeError(404, 'missing', 'Order not found.');
     const next = b && b.status;
     if (next !== 'paid' && next !== 'refunded' && next !== 'cancelled') throw makeError(422, 'invalid', 'Unknown order status.');
-    if (next === 'paid' && row.status !== 'pending') throw makeError(409, 'state', 'Only pending orders can be marked as paid.');
-    if (next === 'refunded' && row.status !== 'paid') throw makeError(409, 'state', 'Only paid orders can be refunded.');
-    row.status = next;
-    saveDb();
-    return { order: orderPayload(row) };
+    try {
+      const order = await rpc('pde_seller_order_status', { p_id: params.id, p_status: next });
+      return { order: orderPayload(order) };
+    } catch (err) {
+      const msg = sbMessage(err);
+      if (/not found/i.test(msg)) throw makeError(404, 'missing', 'Order not found.');
+      if (/Only pending|Only paid/i.test(msg)) throw makeError(409, 'state', msg);
+      throw listingError(err);
+    }
   });
 
-  on('POST', '/api/seller/buyers/:email/suspend', (ctx, params, b, user) => {
+  on('POST', '/api/seller/buyers/:email/suspend', async (ctx, params, b, user) => {
     requireSeller(user);
     const email = decodeURIComponent(String(params.email || '')).toLowerCase();
-    const target = findUserByEmail(email);
-    if (!target) throw makeError(404, 'missing', 'Account not found.');
-    if (target.role === 'seller' || target.email === user.email) throw makeError(403, 'forbidden', 'Seller accounts cannot be suspended here.');
-    target.status = 'suspended';
-    if (db.session && db.session.userId === target.id) db.session = null;
-    saveDb();
+    try { await rpc('pde_seller_buyer_status', { p_email: email, p_status: 'suspended' }); }
+    catch (err) {
+      const msg = sbMessage(err);
+      if (/not found/i.test(msg)) throw makeError(404, 'missing', 'Account not found.');
+      if (/cannot be/i.test(msg)) throw makeError(403, 'forbidden', msg);
+      throw listingError(err);
+    }
     return { ok: true };
   });
-  on('POST', '/api/seller/buyers/:email/reactivate', (ctx, params, b, user) => {
+  on('POST', '/api/seller/buyers/:email/reactivate', async (ctx, params, b, user) => {
     requireSeller(user);
     const email = decodeURIComponent(String(params.email || '')).toLowerCase();
-    const target = findUserByEmail(email);
-    if (!target) throw makeError(404, 'missing', 'Account not found.');
-    if (target.role === 'seller') throw makeError(403, 'forbidden', 'Seller accounts cannot be changed here.');
-    target.status = 'active';
-    saveDb();
+    try { await rpc('pde_seller_buyer_status', { p_email: email, p_status: 'active' }); }
+    catch (err) {
+      const msg = sbMessage(err);
+      if (/not found/i.test(msg)) throw makeError(404, 'missing', 'Account not found.');
+      if (/cannot be/i.test(msg)) throw makeError(403, 'forbidden', msg);
+      throw listingError(err);
+    }
     return { ok: true };
   });
 
@@ -1008,7 +1183,7 @@
     const rawItems = Array.isArray(b.items) ? b.items.slice(0, 30) : [];
     if (!rawItems.length) throw makeError(422, 'empty', 'Your cart is empty.');
     if (Object.keys(fields).length) throw makeError(422, 'invalid', 'Please check the marked fields.', fields);
-    const cards = publishedCards();
+    const cards = await publishedCards();
     const byId = new Map(cards.map((p) => [p.id, p]));
     const lines = [];
     rawItems.forEach((entry) => {
@@ -1035,7 +1210,8 @@
     if (payValue === 'saved' || payValue.indexOf('saved:') === 0) {
       if (!user) throw makeError(401, 'auth', 'Sign in to use a saved payment method.');
       const id = payValue.indexOf('saved:') === 0 ? payValue.slice(6) : String(b.savedMethodId || '');
-      const pm = db.payments.find((p) => p.id === id && p.userEmail === user.email);
+      const rows = await rest('GET', 'payment_methods?id=eq.' + encodeURIComponent(id) + '&user_id=eq.' + encodeURIComponent(user.id) + '&select=*');
+      const pm = rows && rows[0];
       if (!pm) throw makeError(422, 'invalid', 'That saved payment method is no longer available. Choose another method.');
       payType = pm.type;
       payLabel = pm.brand + ' ending ' + pm.last4;
@@ -1062,39 +1238,59 @@
       payLabel = brand + ' ending ' + digits.slice(-4);
       if (user && b.saveMethod) newMethod = { type: 'card', brand: brand, holder: holder, last4: digits.slice(-4), expiry: expiry };
     }
-    const orderUserEmail = user && user.email === email ? user.email : null;
-    const id = makeOrderId();
+    const orderUser = user && user.email === email ? user : null;
     const now = new Date();
     const dateLabel = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
     const items = lines.map((l) => ({ id: l.id, title: l.title, meta: l.meta, price: l.line, license: l.license, qty: l.qty, hasFile: l.hasFile }));
-    const order = { id: id, userEmail: orderUserEmail, name: name, email: email, phone: phone, items: items, subtotal: subtotal, discount: 0, promo: '', total: total, paymentType: payType, paymentLabel: payLabel, paymentRef: payRef, status: 'pending', createdAt: now.toISOString(), dateLabel: dateLabel };
-    db.orders.push(order);
-    if (user && b.saveMethod && newMethod) addPaymentMethod(user.email, newMethod.holder || user.name, newMethod, false);
-    saveDb();
-    return { order: orderPayload(order), user: user ? userPayload(user) : null };
+    let row = null;
+    for (let attempt = 0; attempt < 20 && !row; attempt++) {
+      const id = makeOrderId();
+      try {
+        const res = await rest('POST', 'orders', {
+          id: id, user_id: orderUser ? orderUser.id : null, user_email: orderUser ? orderUser.email : null,
+          name: name, email: email, phone: phone, items: items, subtotal: subtotal, discount: 0, promo: '',
+          total: total, payment_type: payType, payment_label: payLabel, payment_ref: payRef, status: 'pending',
+          date_label: dateLabel, created_at: now.toISOString(), updated_at: now.toISOString()
+        }, { prefer: 'return=representation' });
+        row = res && res[0];
+      } catch (err) {
+        const code = err && err.sb && err.sb.code;
+        if (code === '23505') continue;
+        const msg = sbMessage(err);
+        if (/row-level security|permission/i.test(msg)) throw makeError(500, 'server', 'The order could not be saved. Check your connection and try again.');
+        throw makeError(500, 'server', msg);
+      }
+    }
+    if (!row) throw makeError(500, 'server', 'Could not create an order number. Try again.');
+    let freshUser = user;
+    if (orderUser && b.saveMethod && newMethod) {
+      try { await addPaymentMethod(orderUser, newMethod.holder || orderUser.name, newMethod, false); } catch (err) { /* order is saved */ }
+      try { freshUser = await fetchProfile(orderUser.id); } catch (err) { freshUser = user; }
+    }
+    return { order: orderPayload(row), user: freshUser ? await mePayload(freshUser) : null };
   });
 
-  on('GET', '/api/orders', (ctx, params, b, user) => {
+  on('GET', '/api/orders', async (ctx, params, b, user) => {
     if (!user) throw makeError(401, 'auth', 'Sign in first.');
-    const rows = db.orders.filter((o) => o.userEmail === user.email).sort((a, b2) => String(b2.createdAt || '').localeCompare(String(a.createdAt || '')));
+    const rows = (await rest('GET', 'orders?user_id=eq.' + encodeURIComponent(user.id) + '&select=*&order=created_at.desc')) || [];
     return { orders: rows.map(orderPayload) };
   });
 
   async function handle(method, path, body) {
-    const d = loadDb();
     const url = String(path || '').split('?')[0];
+    let user = null;
+    try { user = await currentUser(); } catch (err) { user = null; }
     for (const route of ROUTES) {
       if (route.method !== method) continue;
       const m = route.re.exec(url);
       if (!m) continue;
-      const user = currentUser();
       const result = await route.handler({}, m.groups || {}, body, user);
       return result || {};
     }
     throw makeError(404, 'missing', 'API route not found.');
   }
 
-  /* ---------- Downloads and data export (links point at /api paths) ---------- */
+  /* ---------- Downloads and data export ---------- */
   function notify(text) {
     const el = document.createElement('div');
     el.textContent = text;
@@ -1114,39 +1310,48 @@
     window.setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
   async function downloadOrderFile(orderId, itemId) {
-    const d = loadDb();
-    const user = currentUser();
+    const user = await currentUser();
     if (!user) { notify('Sign in to download your file.'); return; }
-    const order = d.orders.find((o) => o.id === orderId);
-    if (!order || order.userEmail !== user.email) { notify('Order not found.'); return; }
+    let orders;
+    try { orders = await rest('GET', 'orders?id=eq.' + encodeURIComponent(orderId) + '&user_id=eq.' + encodeURIComponent(user.id) + '&select=*'); }
+    catch (err) { notify('The order could not be loaded. Check your connection and try again.'); return; }
+    const order = orders && orders[0];
+    if (!order) { notify('Order not found.'); return; }
     if (order.status !== 'paid') { notify('This file unlocks after the seller verifies your payment.'); return; }
-    const item = (order.items || []).find((it) => it && it.id === itemId && it.hasFile);
+    const item = (Array.isArray(order.items) ? order.items : []).find((it) => it && it.id === itemId && it.hasFile);
     if (!item) { notify('This item has no downloadable file.'); return; }
-    const row = d.products.find((r) => r.id === item.id && r.ownerEmail);
+    let rows;
+    try { rows = await rest('GET', 'products?id=eq.' + encodeURIComponent(item.id) + '&select=*&limit=1'); }
+    catch (err) { notify('The file could not be loaded. Check your connection and try again.'); return; }
+    const row = rows && rows[0];
     if (!row) { notify('File not found.'); return; }
     const data = row.data || {};
     const fileName = (data.file && data.file.name) ? data.file.name : (item.title || 'download');
-    if (data.hasLocalFile) {
-      const blob = await idbGet(row.id);
-      if (blob) { saveBlob(blob, fileName); return; }
-    }
-    if (data.fileUrl) {
-      try {
+    try {
+      if (data.filePath) {
+        const signed = await storageSignedUrl(data.filePath);
+        const res = await fetch(signed);
+        if (!res.ok) throw new Error('missing');
+        saveBlob(await res.blob(), fileName);
+        return;
+      }
+      if (data.fileUrl) {
         const res = await fetch(data.fileUrl);
         if (!res.ok) throw new Error('missing');
         saveBlob(await res.blob(), fileName);
         return;
-      } catch (err) { notify('The file could not be loaded. Check your connection and try again.'); return; }
-    }
+      }
+    } catch (err) { notify('The file could not be loaded. Check your connection and try again.'); return; }
     notify('File not found.');
   }
-  function exportAccount() {
-    const d = loadDb();
-    const user = currentUser();
+  async function exportAccount() {
+    const user = await currentUser();
     if (!user) { notify('Sign in first.'); return; }
-    const account = userPayload(user);
+    const account = await mePayload(user);
     delete account.paymentMethods;
-    const orders = d.orders.filter((o) => o.userEmail === user.email).map(orderPayload);
+    let rows = [];
+    try { rows = await rest('GET', 'orders?user_id=eq.' + encodeURIComponent(user.id) + '&select=*&order=created_at.desc'); } catch (err) { rows = []; }
+    const orders = (rows || []).map(orderPayload);
     const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), account: account, orders: orders }, null, 2)], { type: 'application/json' });
     saveBlob(blob, 'pak-digi-empire-account.json');
   }
@@ -1171,16 +1376,18 @@
 
   function activate() {
     window.PDEIsLocalMode = true;
+    try { localStorage.removeItem('pde_local_db_v1'); } catch (err) { /* ignore */ }
+    try { if (window.indexedDB) indexedDB.deleteDatabase('pde_local_files_v1'); } catch (err) { /* ignore */ }
     const foot = document.querySelector('.footer-bottom');
     if (foot && !document.getElementById('pdeLocalNotice')) {
       const p = document.createElement('p');
       p.id = 'pdeLocalNotice';
       p.className = 'footer-note';
-      p.textContent = 'Static site mode: accounts, orders and uploads are saved in this browser only.';
+      p.textContent = 'Accounts, orders and files are stored in our secure cloud.';
       foot.appendChild(p);
     }
   }
 
   window.PDELocalBackend = { handle: handle, activate: activate };
-  loadDb();
+  activate();
 })();

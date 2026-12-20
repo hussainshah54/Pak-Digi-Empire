@@ -10,28 +10,9 @@
     return err;
   }
 
-  /* Pick the site server when it answers, or browser mode on a static page. */
-  let modePromise = null;
-  function localMode() {
-    if (modePromise) return modePromise;
-    modePromise = (async () => {
-      if (window.PDE_API_BASE) return false;
-      if (!window.PDELocalBackend) return false;
-      try {
-        const res = await fetch('/api/health', { method: 'GET', cache: 'no-store', headers: { Accept: 'application/json' } });
-        if (res.ok) {
-          const data = await res.json().catch(() => null);
-          if (data && data.ok === true) return false;
-        }
-      } catch (err) { /* no server reachable */ }
-      window.PDELocalBackend.activate();
-      return true;
-    })();
-    return modePromise;
-  }
-
+  /* The site uses the hosted Supabase backend on every page. */
   async function request(method, path, body, options) {
-    if (await localMode()) {
+    if (window.PDELocalBackend) {
       try {
         return await window.PDELocalBackend.handle(method, path, body);
       } catch (err) {
@@ -116,5 +97,5 @@
 
   /* Local site check: opened from a plain file, the shared server is not there. */
   window.PDEIsFilePage = window.location.protocol === 'file:';
-  window.PDEIsLocalMode = false;
+  window.PDEIsLocalMode = !!window.PDELocalBackend;
 })();
