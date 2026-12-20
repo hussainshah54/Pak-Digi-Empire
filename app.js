@@ -356,11 +356,12 @@
     const subtotal = lines.reduce((sum, l) => sum + l.unit * l.qty, 0);
     const percent = state.promo && PROMO_CODES[state.promo] ? PROMO_CODES[state.promo] : 0;
     const discount = percent ? Math.round(subtotal * percent / 100) : 0;
+    const giftProduct = byId(GIFT_ID);
     const hasCalendar = lines.some((l) => l.id === GIFT_ID);
-    const freeGift = subtotal >= GIFT_THRESHOLD && !hasCalendar && lines.length > 0;
+    const freeGift = !!giftProduct && subtotal >= GIFT_THRESHOLD && !hasCalendar && lines.length > 0;
     return {
       lines, subtotal, discount, total: subtotal - discount, percent,
-      freeGift, hasCalendar, giftProduct: byId(GIFT_ID),
+      freeGift, hasCalendar, giftProduct,
       remaining: Math.max(0, GIFT_THRESHOLD - subtotal),
       count: lines.reduce((sum, l) => sum + l.qty, 0)
     };
@@ -1051,8 +1052,8 @@
       giftHtml = '<div class="gift-progress is-unlocked"><p class="pg-text"><strong>Free gift unlocked!</strong> Content Calendar 2027 is in your bag, on us.</p><div class="pg-track"><div class="pg-fill" style="width:100%"></div></div></div>';
     } else if (pricing.hasCalendar && pricing.subtotal >= GIFT_THRESHOLD) {
       giftHtml = '<div class="gift-progress is-unlocked"><p class="pg-text"><strong>Free gift unlocked.</strong> Your Content Calendar 2027 is already in the bag.</p><div class="pg-track"><div class="pg-fill" style="width:100%"></div></div></div>';
-    } else {
-      giftHtml = '<div class="gift-progress"><p class="pg-text">Add <strong>' + formatPKR(pricing.remaining) + '</strong> more to get <strong>Content Calendar 2027</strong> free.</p><div class="pg-track"><div class="pg-fill" style="width:' + percent + '%"></div></div></div>';
+    } else if (pricing.giftProduct) {
+      giftHtml = '<div class="gift-progress"><p class="pg-text">Add <strong>' + formatPKR(pricing.remaining) + '</strong> more to get <strong>' + esc(pricing.giftProduct.title) + '</strong> free.</p><div class="pg-track"><div class="pg-fill" style="width:' + percent + '%"></div></div></div>';
     }
 
     let html = giftHtml;
@@ -1357,7 +1358,7 @@
     const pricing = buildPricing();
     let html = '<h3 class="co-summary-title">Order summary <span>' + pricing.count + ' item' + (pricing.count === 1 ? '' : 's') + '</span></h3><div class="co-sum-list">';
     pricing.lines.forEach((l) => { html += summaryItem(l.product, l.license, l.qty, formatPKR(l.line), false); });
-    if (pricing.freeGift) html += summaryItem(pricing.giftProduct, 'personal', 1, 'FREE', true);
+    if (pricing.freeGift && pricing.giftProduct) html += summaryItem(pricing.giftProduct, 'personal', 1, 'FREE', true);
     html += '</div><div class="co-sum-totals">' +
       '<div class="summary-row"><span>Subtotal</span><strong>' + formatPKR(pricing.subtotal) + '</strong></div>' +
       (pricing.discount ? '<div class="summary-row"><span>Discount (' + esc(state.promo) + ')</span><span class="discount">-' + formatPKR(pricing.discount) + '</span></div>' : '') +
