@@ -31,11 +31,11 @@
     try {
       res = await fetch(path, opts);
     } catch (err) {
-      throw ApiError('The site server did not answer. Make sure it is running, then try again.', 'network', {}, 0);
+      throw ApiError('The site did not answer. Check your connection, then try again.', 'network', {}, 0);
     }
     const type = res.headers.get('content-type') || '';
     if (res.status === 404 && type.indexOf('application/json') < 0) {
-      throw ApiError('This page is not connected to the site server. Reload the page to try again.', 'network', {}, 0);
+      throw ApiError('This page is not connected to the site. Reload the page to try again.', 'network', {}, 0);
     }
     let data = null;
     try { data = await res.json(); } catch (err) { data = null; }
@@ -55,7 +55,7 @@
     ApiError: ApiError
   };
 
-  /* Country list and currency formatting. Product prices are stored in PKR. */
+  /* Country list and currency formatting. Prices use the country you select. */
   const COUNTRIES = [
     'Pakistan', 'United States', 'United Kingdom', 'Canada', 'Australia',
     'United Arab Emirates', 'Saudi Arabia', 'Qatar', 'Kuwait', 'Oman',
@@ -64,8 +64,8 @@
     'Turkey', 'Germany', 'France', 'Spain', 'Italy',
     'Netherlands', 'Ireland', 'Portugal', 'Sweden', 'Norway',
     'Switzerland', 'Poland', 'South Africa', 'Nigeria', 'Kenya',
-    'Egypt', 'Brazil', 'Mexico', 'Argentina', 'New Zealand', 'Other'
-  ];
+    'Egypt', 'Brazil', 'Mexico', 'Argentina', 'New Zealand'
+  ].sort((a, b) => a.localeCompare(b, 'en')).concat(['Other']);
   const COUNTRY_CURRENCY = {
     'Pakistan': 'PKR', 'United States': 'USD', 'United Kingdom': 'GBP', 'Canada': 'CAD', 'Australia': 'AUD',
     'United Arab Emirates': 'AED', 'Saudi Arabia': 'SAR', 'Qatar': 'QAR', 'Kuwait': 'KWD', 'Oman': 'OMR',
@@ -85,9 +85,10 @@
   };
   const SYMBOLS = { PKR: 'Rs ', USD: '$', GBP: 'GBP ', EUR: 'EUR ', CAD: 'CA$', AUD: 'A$', AED: 'AED ', SAR: 'SAR ', QAR: 'QAR ', KWD: 'KWD ', OMR: 'OMR ', INR: 'INR ', BDT: 'BDT ', LKR: 'LKR ', NPR: 'NPR ', CNY: 'CNY ', JPY: 'JPY ', KRW: 'KRW ', SGD: 'S$', MYR: 'RM ', IDR: 'IDR ', TRY: 'TRY ', SEK: 'SEK ', NOK: 'NOK ', CHF: 'CHF ', PLN: 'PLN ', ZAR: 'ZAR ', NGN: 'NGN ', KES: 'KES ', EGP: 'EGP ', BRL: 'R$', MXN: 'MX$', ARS: 'ARS ', NZD: 'NZ$' };
   const ZERO_DECIMAL = ['PKR', 'JPY', 'KRW', 'IDR', 'INR', 'BDT', 'LKR', 'NPR', 'NGN', 'KES', 'EGP', 'ARS'];
-  function currencyFor(country) { return COUNTRY_CURRENCY[country] || 'PKR'; }
+  function currencyFor(country) { return COUNTRY_CURRENCY[country] || ''; }
   function format(amountPKR, currency) {
-    const code = RATES_FROM_PKR[currency] ? currency : 'PKR';
+    const code = currency && RATES_FROM_PKR[currency] ? currency : '';
+    if (!code) return 'Select country';
     const value = (Number(amountPKR) || 0) * RATES_FROM_PKR[code];
     const decimals = ZERO_DECIMAL.includes(code) ? 0 : 2;
     const number = value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });

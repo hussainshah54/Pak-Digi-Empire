@@ -97,7 +97,11 @@
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const formatPKR = (n) => window.PDECurrency ? window.PDECurrency.format(n, state.user ? state.user.currency : 'PKR') : 'Rs ' + Math.round(Number(n) || 0).toLocaleString('en-US');
+  const formatPKR = (n) => {
+    if (!window.PDECurrency || !state.user) return 'Select country';
+    const code = state.user.currency || (state.user.country ? window.PDECurrency.currencyFor(state.user.country) : '');
+    return window.PDECurrency.format(n, code);
+  };
   const setText = (sel, value) => { const el = $(sel); if (el) el.textContent = value; };
 
   const api = window.PDEApi;
@@ -463,12 +467,12 @@
     if (status === 'published') {
       if (format.length < 2) fail('listingFormat', 'listingFormatError', 'Enter the product format, like PDF guide.');
       const price = Number(priceRaw);
-      if (priceRaw === '' || !Number.isFinite(price) || price < 0 || price > 1000000 || Math.round(price) !== price) fail('listingPrice', 'listingPriceError', 'Enter a whole number price in PKR, from 0 to 1,000,000.');
+              if (priceRaw === '' || !Number.isFinite(price) || price < 0 || price > 1000000 || Math.round(price) !== price) fail('listingPrice', 'listingPriceError', 'Enter a whole number price, from 0 to 1,000,000.');
       if (tagline.length < 8) fail('listingTagline', 'listingTaglineError', 'Add a short tagline with at least 8 characters.');
       if (description.length < 20) fail('listingDescription', 'listingDescriptionError', 'Add a description with at least 20 characters.');
       if (isDigitalCategory(category) && !state.editor.file) fail('listingFile', 'listingFileError', 'Add a digital file before you publish. You can save a draft without a file.');
     } else {
-      if (priceRaw !== '' && (!Number.isFinite(Number(priceRaw)) || Number(priceRaw) < 0 || Math.round(Number(priceRaw)) !== Number(priceRaw))) fail('listingPrice', 'listingPriceError', 'Enter a whole number price in PKR.');
+              if (priceRaw !== '' && (!Number.isFinite(Number(priceRaw)) || Number(priceRaw) < 0 || Math.round(Number(priceRaw)) !== Number(priceRaw))) fail('listingPrice', 'listingPriceError', 'Enter a whole number price.');
     }
 
     if (firstInvalid) { firstInvalid.focus(); return null; }

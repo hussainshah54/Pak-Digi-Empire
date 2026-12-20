@@ -7,6 +7,7 @@
   const INITIAL_VISIBLE = 8;
   const CART_KEY = 'pde_cart_v1';
   const WISHLIST_KEY = 'pde_wishlist_v1';
+  const COUNTRY_KEY = 'pde_country_v1';
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SALE_PAGE = document.body.classList.contains('sale-page');
@@ -102,7 +103,15 @@
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const byId = (id) => PRODUCTS.find((p) => p.id === id);
   const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const formatPKR = (n) => window.PDECurrency ? window.PDECurrency.format(n, state.user ? state.user.currency : 'PKR') : 'Rs ' + Math.round(Number(n) || 0).toLocaleString('en-US');
+  const formatPKR = (n) => {
+    if (!window.PDECurrency) return 'Select country';
+    if (state.user) {
+      const code = state.user.currency || (state.user.country ? window.PDECurrency.currencyFor(state.user.country) : '');
+      return window.PDECurrency.format(n, code);
+    }
+    const guest = state.visitorCountry ? window.PDECurrency.currencyFor(state.visitorCountry) : '';
+    return window.PDECurrency.format(n, guest);
+  };
   const readStore = (key, fallback) => { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (err) { return fallback; } };
   const writeStore = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) { /* storage can be blocked */ } };
   const itemKey = (item) => item.id + '::' + item.license;
@@ -160,7 +169,8 @@
     wishlist: [],
     category: 'All',
     openGroup: '',
-    sort: 'featured',
+    sort: 'rating',
+    visitorCountry: readStore(COUNTRY_KEY, '') || '',
     search: '',
     showAll: true,
     modal: { id: null, view: 0, license: 'personal', qty: 1 },
@@ -439,11 +449,14 @@
       }
     }
     const sorted = list.slice();
+    const byRating = (a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) ||
+      (Number(b.reviewsCount) || 0) - (Number(a.reviewsCount) || 0) ||
+      String(a.title || '').localeCompare(String(b.title || ''), 'en', { sensitivity: 'base' });
     switch (state.sort) {
       case 'price-asc': sorted.sort((a, b) => a.price - b.price); break;
       case 'price-desc': sorted.sort((a, b) => b.price - a.price); break;
       case 'newest': sorted.sort((a, b) => b.date - a.date); break;
-      default: sorted.sort((a, b) => a.featured - b.featured);
+      default: sorted.sort(byRating);
     }
     return sorted;
   }
@@ -468,6 +481,23 @@
     filterChips.innerHTML = chip('All') + groups;
   }
 
+  function ratingInner(p) {
+    const count = Number(p.reviewsCount) || 0;
+    const rating = Number(p.rating) || 0;
+    if (!count) return '<span>No reviews yet</span>';
+    return '<i>★</i> ' + rating.toFixed(1) + ' <span>(' + count + ')</span>';
+  }
+  function starsText(rating) {
+    const full = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
+    return '★'.repeat(full) + '☆'.repeat(5 - full);
+  }
+  function updateRatingBadges(p) {
+    if (!p) return;
+    $$('[data-rating-for]').forEach((el) => {
+      if (el.dataset.ratingFor === p.id) el.innerHTML = ratingInner(p);
+    });
+  }
+
   function productCard(p, index) {
     const saved = state.wishlist.includes(p.id);
     return '<article class="product-card reveal" style="--delay:' + ((index % 3) * 60) + 'ms">' +
@@ -477,7 +507,7 @@
         '<button class="quick-view-btn" type="button" data-quickview="' + p.id + '">View product</button>' +
       '</div>' +
       '<div class="product-info">' +
-        '<div class="product-meta"><span>' + esc(p.category) + '</span></div>' +
+        '<div class="product-meta"><span>' + esc(p.category) + '</span><span class="rating" data-rating-for="' + esc(p.id) + '">' + ratingInner(p) + '</span></div>' +
         '<h3 class="product-title"><button class="product-title-btn" type="button" data-quickview="' + p.id + '">' + esc(p.title) + '</button></h3>' +
         '<p class="product-tagline">' + esc(p.tagline) + '</p>' +
         '<div class="product-bottom">' +
@@ -495,7 +525,7 @@
     renderChips();
     if (sortSelect) sortSelect.value = state.sort;
 
-    const hasFilters = state.category !== 'All' || state.search.trim() !== '' || state.sort !== 'featured';
+    const hasFilters = state.category !== 'All' || state.search.trim() !== '' || state.sort !== 'rating';
     if (clearFiltersBtn) clearFiltersBtn.hidden = !hasFilters;
 
     if (!filtered.length) {
@@ -515,13 +545,13 @@
     state.category = 'All';
     state.openGroup = '';
     state.search = '';
-    state.sort = 'featured';
+    state.sort = 'rating';
     state.showAll = true;
     const searchInput = $('#searchInput');
     const searchClear = $('#searchClear');
     if (searchInput) searchInput.value = '';
     if (searchClear) searchClear.hidden = true;
-    if (sortSelect) sortSelect.value = 'featured';
+    if (sortSelect) sortSelect.value = 'rating';
     renderShop();
   }
 
@@ -614,16 +644,42 @@
     const select = $('#signupCountry');
     if (!select || !window.PDECurrency) return;
     if (select.options.length <= 1) {
-      window.PDECurrency.countries.forEach((country) => {
+      window.PDECurrency.countries.slice().sort((a, b) => (a === 'Other' ? 1 : b === 'Other' ? -1 : a.localeCompare(b, 'en'))).forEach((country) => {
         const opt = document.createElement('option');
         opt.value = country; opt.textContent = country; select.appendChild(opt);
       });
     }
-    const label = $('#signupCurrencyLabel');
-    if (label) {
-      const update = () => { label.textContent = window.PDECurrency.currencyFor(select.value); };
+    const hint = $('#signupCurrencyHint');
+    if (hint) {
+      const update = () => {
+        const code = window.PDECurrency.currencyFor(select.value);
+        hint.textContent = code ? 'Prices show in ' + code + '.' : 'Select a country to see its currency.';
+      };
       if (!select.dataset.currencyBound) { select.dataset.currencyBound = '1'; select.addEventListener('change', update); }
       update();
+    }
+  }
+
+  function fillVisitorCountry() {
+    const select = $('#visitorCountry');
+    if (!select || !window.PDECurrency) return;
+    const wrap = select.closest('.visitor-country');
+    if (select.options.length <= 1) {
+      window.PDECurrency.countries.slice().sort((a, b) => (a === 'Other' ? 1 : b === 'Other' ? -1 : a.localeCompare(b, 'en'))).forEach((country) => {
+        const opt = document.createElement('option');
+        opt.value = country; opt.textContent = country; select.appendChild(opt);
+      });
+    }
+    if (wrap) wrap.hidden = !!state.user;
+    if (state.user) return;
+    select.value = state.visitorCountry || '';
+    if (!select.dataset.countryBound) {
+      select.dataset.countryBound = '1';
+      select.addEventListener('change', () => {
+        state.visitorCountry = select.value;
+        writeStore(COUNTRY_KEY, select.value);
+        refreshMoneyViews();
+      });
     }
   }
 
@@ -726,6 +782,7 @@
   }
 
   function refreshMoneyViews() {
+    fillVisitorCountry();
     renderShop();
     renderCart();
     renderWishlist();
@@ -1102,7 +1159,7 @@
 
   function productDetailContent(p, isPage) {
     const titleTag = isPage ? 'h1' : 'h2';
-    const metaLine = '<div class="pm-rating"><span>' + esc(p.category) + '</span><span aria-hidden="true">·</span><span>' + esc(p.format) + '</span></div>';
+    const metaLine = '<div class="pm-rating"><span>' + esc(p.category) + '</span><span aria-hidden="true">·</span><span>' + esc(p.format) + '</span><span class="rating" data-rating-for="' + esc(p.id) + '">' + ratingInner(p) + '</span></div>';
     const licenseHtml = p.licenseIncluded
       ? '<div class="license-included"><span aria-hidden="true">✓</span><span><strong>Commercial use license included.</strong> Use it for your own brand or for client work.</span></div>'
       : (p.commercialExtra > 0
@@ -1142,7 +1199,10 @@
           '<li>' + ICON.shield + ' Pay by card, JazzCash or EasyPaisa. The seller checks each payment.</li>' +
           extraTrust +
         '</ul>' +
-      '</div>';
+      '</div>' +
+      '<section class="pdp-reviews" id="pdpReviews" data-product-id="' + esc(p.id) + '" aria-label="Reviews and ratings">' +
+        '<p class="pdp-reviews-empty">Loading reviews...</p>' +
+      '</section>';
   }
 
   function renderProductModal() {
@@ -1150,6 +1210,7 @@
     if (!p || !productModalBody) return;
     productModalBody.innerHTML = productDetailContent(p, false);
     updateModalPrice();
+    loadProductReviews(p.id);
   }
 
   function renderProductPage() {
@@ -1162,6 +1223,105 @@
     if (meta) meta.setAttribute('content', p.title + ' from Pak Digi Empire. ' + p.tagline);
     const crumb = $('#productCrumb');
     if (crumb) crumb.textContent = p.title;
+    loadProductReviews(p.id);
+  }
+
+  function reviewDate(value) {
+    const d = new Date(value || '');
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function renderProductReviews(productId, data) {
+    const host = document.getElementById('pdpReviews');
+    if (!host || host.dataset.productId !== productId) return;
+    const reviews = Array.isArray(data.reviews) ? data.reviews : [];
+    const count = Number(data.count) || reviews.length;
+    const avg = Number(data.rating) || 0;
+    let html = '<div class="pdp-reviews-head"><div><p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Reviews</p><h3>Ratings and reviews</h3></div>' +
+      '<div class="pdp-rating-summary"><strong>' + (count ? avg.toFixed(1) : '0.0') + '</strong><span class="stars" aria-hidden="true">' + starsText(avg) + '</span><span>' + count + ' review' + (count === 1 ? '' : 's') + '</span></div></div>';
+    if (data.canReview) {
+      const mine = data.myReview;
+      const current = mine ? Number(mine.rating) || 5 : 5;
+      let options = '';
+      for (let n = 5; n >= 1; n -= 1) options += '<option value="' + n + '"' + (n === current ? ' selected' : '') + '>' + n + ' star' + (n === 1 ? '' : 's') + '</option>';
+      html += '<form class="review-form" id="reviewForm" data-product-id="' + esc(productId) + '" data-editing="' + (mine ? '1' : '0') + '" novalidate>' +
+        '<h4>' + (mine ? 'Update your review' : 'Write a review') + '</h4>' +
+        '<div class="review-form-row"><div class="field"><label for="reviewRating">Rating</label><div class="select-shell review-select"><select id="reviewRating" name="rating">' + options + '</select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></div><span class="field-error" id="reviewRatingError" hidden></span></div></div>' +
+        '<div class="field"><label for="reviewBody">Your review <em>(optional)</em></label><textarea id="reviewBody" name="body" rows="3" maxlength="600" placeholder="Share what you liked about this product.">' + esc(mine && mine.body ? mine.body : '') + '</textarea><span class="field-error" id="reviewBodyError" hidden></span></div>' +
+        '<span class="field-error" id="reviewError" hidden></span>' +
+        '<div class="review-form-actions"><button class="btn btn-primary" type="submit">' + (mine ? 'Update review' : 'Submit review') + '</button></div>' +
+      '</form>';
+    } else if (state.user) {
+      html += '<p class="pdp-reviews-note">Only buyers with a paid order can leave a review.</p>';
+    } else {
+      html += '<p class="pdp-reviews-note">Sign in to review this product after you buy it.</p>';
+    }
+    if (!reviews.length) {
+      html += '<p class="pdp-reviews-empty">No reviews yet.</p>';
+    } else {
+      html += '<div class="pdp-review-list">' + reviews.map((r) =>
+        '<article class="pdp-review-card"><header><div><strong>' + esc(r.name || 'Buyer') + (r.mine ? ' · Your review' : '') + '</strong><span>' + esc(reviewDate(r.createdAt)) + '</span></div>' +
+        '<span class="stars" aria-label="Rated ' + (Number(r.rating) || 0) + ' out of 5">' + starsText(r.rating) + '</span></header>' +
+        (r.body ? '<p>' + esc(r.body) + '</p>' : '') + '</article>'
+      ).join('') + '</div>';
+    }
+    host.innerHTML = html;
+  }
+
+  async function loadProductReviews(productId) {
+    const host = document.getElementById('pdpReviews');
+    if (!host || host.dataset.productId !== productId) return;
+    try {
+      const data = await api.get('/api/products/' + encodeURIComponent(productId) + '/reviews');
+      if (state.modal.id !== productId) return;
+      renderProductReviews(productId, data);
+    } catch (err) {
+      const fallback = document.getElementById('pdpReviews');
+      if (fallback && fallback.dataset.productId === productId) {
+        fallback.innerHTML = '<div class="pdp-reviews-head"><div><p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Reviews</p><h3>Ratings and reviews</h3></div></div><p class="pdp-reviews-empty">Reviews could not load. Reload the page to try again.</p>';
+      }
+    }
+  }
+
+  async function handleReviewSubmit(event) {
+    event.preventDefault();
+    const form = event.target;
+    if (!form || form.id !== 'reviewForm') return;
+    const productId = form.dataset.productId;
+    const ratingEl = $('#reviewRating', form);
+    const bodyEl = $('#reviewBody', form);
+    const errEl = $('#reviewError', form);
+    const rating = Number(ratingEl ? ratingEl.value : 0);
+    const body = bodyEl ? bodyEl.value.trim() : '';
+    if (errEl) { errEl.hidden = true; errEl.textContent = ''; }
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      if (errEl) { errEl.textContent = 'Choose a rating from 1 to 5 stars.'; errEl.hidden = false; }
+      if (ratingEl) ratingEl.focus();
+      return;
+    }
+    if (body.length > 600) {
+      if (errEl) { errEl.textContent = 'Keep your review to 600 characters or less.'; errEl.hidden = false; }
+      if (bodyEl) bodyEl.focus();
+      return;
+    }
+    const btn = form.querySelector('button[type="submit"]');
+    const editing = form.dataset.editing === '1';
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+    try {
+      const data = await api.post('/api/products/' + encodeURIComponent(productId) + '/reviews', { rating: rating, body: body });
+      const p = byId(productId);
+      if (p) {
+        p.rating = Number(data.rating) || 0;
+        p.reviewsCount = Number(data.count) || 0;
+        updateRatingBadges(p);
+      }
+      renderProductReviews(productId, data);
+      toast(editing ? 'Review updated' : 'Review posted', 'Thanks for sharing your rating and review.', 'success');
+    } catch (err) {
+      if (btn) { btn.disabled = false; btn.textContent = editing ? 'Update review' : 'Submit review'; }
+      if (errEl) { errEl.textContent = err.message || 'Could not save your review. Try again.'; errEl.hidden = false; }
+    }
   }
 
   function showProductPage(id) {
@@ -1773,6 +1933,10 @@
     checkoutModal.addEventListener('close', () => { resetCheckout(); if (coMain) coMain.innerHTML = ''; });
   }
 
+  document.addEventListener('submit', (event) => {
+    if (event.target && event.target.id === 'reviewForm') handleReviewSubmit(event);
+  });
+
   // Accounts
   if (signinForm) signinForm.addEventListener('submit', handleSignin);
   if (signupForm) signupForm.addEventListener('submit', handleSignup);
@@ -1895,6 +2059,7 @@
     state.wishlist = loadWishlist();
 
     fillCountryOptions();
+    fillVisitorCountry();
     renderHero();
     renderBundleStage();
     renderTicker();

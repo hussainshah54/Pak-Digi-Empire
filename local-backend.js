@@ -63,7 +63,7 @@
     for (let i = 0; i < text.length; i += 1) sum += text.charCodeAt(i);
     return THEME_NAMES[sum % THEME_NAMES.length];
   }
-  function currencyForCountry(country) { return COUNTRY_CURRENCY[country] || 'PKR'; }
+  function currencyForCountry(country) { return COUNTRY_CURRENCY[country] || ''; }
   function clean(value, max) { return String(value == null ? '' : value).trim().replace(/\s+/g, ' ').slice(0, max); }
   function digitsOf(value) { return String(value || '').replace(/\D/g, ''); }
   function codeFromTitle(title) {
@@ -428,12 +428,30 @@
   }
   async function publishedCards() {
     const rows = await publishedRows();
+    const totals = {};
+    try {
+      const ratings = (await rest('GET', 'reviews?select=product_id,rating&limit=5000')) || [];
+      ratings.forEach((r) => {
+        const key = r.product_id;
+        if (!totals[key]) totals[key] = { sum: 0, count: 0 };
+        totals[key].sum += Number(r.rating) || 0;
+        totals[key].count += 1;
+      });
+    } catch (err) { /* ratings stay empty */ }
     const cards = [];
     let idx = 0;
     rows.forEach((row) => {
       const card = listingToCard(row, idx);
-      if (card) { cards.push(card); idx += 1; }
+      if (!card) return;
+      const t = totals[card.id];
+      card.reviewsCount = t ? t.count : 0;
+      card.rating = t && t.count ? Math.round((t.sum / t.count) * 10) / 10 : 0;
+      cards.push(card);
+      idx += 1;
     });
+    cards.sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) ||
+      (Number(b.reviewsCount) || 0) - (Number(a.reviewsCount) || 0) ||
+      String(a.title || '').localeCompare(String(b.title || ''), 'en', { sensitivity: 'base' }));
     return cards;
   }
   function listingForClient(row) {
@@ -498,12 +516,12 @@
     let price = 0;
     if (status === 'published') {
       if (format.length < 2) fields.format = 'Enter the product format, like PDF guide.';
-      if (priceRaw === '' || !/^\d+$/.test(priceRaw) || Number(priceRaw) > 1000000) fields.price = 'Enter a whole number price in PKR, from 0 to 1,000,000.';
+      if (priceRaw === '' || !/^\d+$/.test(priceRaw) || Number(priceRaw) > 1000000) fields.price = 'Enter a whole number price, from 0 to 1,000,000.';
       else price = Number(priceRaw);
       if (tagline.length < 8) fields.tagline = 'Add a short tagline with at least 8 characters.';
       if (description.length < 20) fields.description = 'Add a description with at least 20 characters.';
     } else {
-      if (priceRaw !== '' && (!/^\d+$/.test(priceRaw) || Number(priceRaw) > 1000000)) fields.price = 'Enter a whole number price in PKR.';
+      if (priceRaw !== '' && (!/^\d+$/.test(priceRaw) || Number(priceRaw) > 1000000)) fields.price = 'Enter a whole number price.';
       else if (priceRaw !== '') price = Number(priceRaw);
     }
     const data = existing ? Object.assign({}, existing.data || {}) : {};
@@ -598,6 +616,51 @@
     const p = (await publishedCards()).find((x) => x.id === params.id);
     if (!p) throw makeError(404, 'missing', 'Product not found.');
     return { product: p };
+  });
+  async function reviewsPayload(productId, user) {
+    const rows = (await rest('GET', 'reviews?product_id=eq.' + encodeURIComponent(productId) + '&select=*&order=created_at.desc')) || [];
+    const reviews = rows.map((r) => ({
+      id: r.id, rating: Number(r.rating) || 0, body: r.body || '', name: r.user_name || 'Buyer',
+      createdAt: r.created_at || '', mine: !!(user && r.user_id === user.id)
+    }));
+    const count = reviews.length;
+    const rating = count ? Math.round((reviews.reduce((sum, r) => sum + r.rating, 0) / count) * 10) / 10 : 0;
+    let canReview = false;
+    const myReview = reviews.find((r) => r.mine) || null;
+    if (user) {
+      try {
+        const productRows = await rest('GET', 'products?id=eq.' + encodeURIComponent(productId) + '&select=id,owner_id,status');
+        const product = productRows && productRows[0];
+        if (product && product.status === 'published' && product.owner_id !== user.id) {
+          const orders = (await rest('GET', 'orders?user_id=eq.' + encodeURIComponent(user.id) + '&status=eq.paid&select=items')) || [];
+          canReview = orders.some((o) => Array.isArray(o.items) && o.items.some((it) => it && it.id === productId));
+        }
+      } catch (err) { canReview = false; }
+    }
+    return { reviews: reviews, count: count, rating: rating, canReview: canReview, myReview: myReview };
+  }
+  on('GET', '/api/products/:id/reviews', async (ctx, params, b, user) => {
+    try { return await reviewsPayload(params.id, user); }
+    catch (err) { throw makeError(500, 'server', 'Reviews could not load. Try again.'); }
+  });
+  on('POST', '/api/products/:id/reviews', async (ctx, params, b, user) => {
+    if (!user) throw makeError(401, 'auth', 'Sign in to review this product.');
+    if (!b) throw makeError(400, 'bad_json', 'Invalid request.');
+    const rating = Number(b.rating);
+    const body = String(b.body || '').trim();
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw makeError(422, 'invalid', 'Choose a rating from 1 to 5 stars.', { rating: 'Choose a rating from 1 to 5 stars.' });
+    if (body.length > 600) throw makeError(422, 'invalid', 'Keep your review to 600 characters or less.', { body: 'Keep your review to 600 characters or less.' });
+    try { await rpc('pde_submit_review', { p_product_id: params.id, p_rating: rating, p_body: body }); }
+    catch (err) {
+      const msg = sbMessage(err);
+      if (/Sign in/i.test(msg)) throw makeError(401, 'auth', msg);
+      if (/own product/i.test(msg)) throw makeError(403, 'forbidden', msg);
+      if (/paid order/i.test(msg)) throw makeError(403, 'paid', msg);
+      if (/Product not found/i.test(msg)) throw makeError(404, 'missing', msg);
+      if (/rating/i.test(msg)) throw makeError(422, 'invalid', msg, { rating: msg });
+      throw makeError(400, 'error', msg);
+    }
+    return await reviewsPayload(params.id, user);
   });
   on('GET', '/api/me', async (ctx, params, body, user) => ({ user: user ? await mePayload(user) : null }));
 

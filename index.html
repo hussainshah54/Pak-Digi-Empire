@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pak Digi Empire: Shop digital products</title>
-  <meta name="description" content="Pak Digi Empire sells digital art, ebooks, templates, fonts, tools, bundles and more. Prices in PKR." />
+  <meta name="description" content="Pak Digi Empire sells digital art, ebooks, templates, fonts, tools, bundles and more. Prices show in your country currency." />
   <meta name="theme-color" content="#D3202F" />
   <link rel="icon" href="Logo.jpeg" type="image/jpeg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -39,6 +39,10 @@
       </nav>
 
       <div class="header-actions">
+        <label class="visitor-country">
+          <span class="sr-only">Country</span>
+          <select id="visitorCountry" aria-label="Country for prices"><option value="">Country</option></select>
+        </label>
         <a class="account-btn" id="accountBtn" href="profile.html" aria-label="Sign in or create an account">
           <span class="account-avatar" id="accountAvatar" aria-hidden="true">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.8" /><path d="M4.6 20c1.2-3.5 3.9-5.4 7.4-5.4s6.2 1.9 7.4 5.4" /></svg>
@@ -90,7 +94,7 @@
                 <label class="sr-only" for="sortSelect">Sort products</label>
                 <div class="select-shell">
                   <select id="sortSelect">
-                    <option value="featured">Default</option>
+                    <option value="rating">Top rated</option>
                     <option value="price-asc">Price: low to high</option>
                     <option value="price-desc">Price: high to low</option>
                     <option value="newest">Newest</option>
@@ -262,7 +266,7 @@
           <li><span class="list-check" aria-hidden="true">✓</span> Save your payment methods</li>
           <li><span class="list-check" aria-hidden="true">✓</span> Manage two step verification</li>
         </ul>
-        <p class="auth-aside-note">Your details are kept private on the site server.</p>
+        <p class="auth-aside-note">Your details are kept private in our secure cloud.</p>
       </aside>
       <div class="auth-main">
         <div class="auth-tabs" role="tablist" aria-label="Account options">
@@ -348,7 +352,7 @@
               <select id="signupCountry" name="country" required>
                 <option value="">Choose your country</option>
               </select>
-              <p class="field-hint">Your prices show in <strong id="signupCurrencyLabel">PKR</strong>.</p>
+              <p class="field-hint" id="signupCurrencyHint">Select a country to see its currency.</p>
               <span class="field-error" id="signupCountryError" hidden></span>
             </div>
             <div class="field">

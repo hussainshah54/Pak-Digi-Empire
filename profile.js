@@ -29,7 +29,12 @@
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const formatPKR = (n) => window.PDECurrency ? window.PDECurrency.format(n, state.user ? state.user.currency : 'PKR') : 'Rs ' + Math.round(Number(n) || 0).toLocaleString('en-US');
+  const formatPKR = (n) => {
+    if (!window.PDECurrency) return 'Select country';
+    if (!state.user) return 'Select country';
+    const code = state.user.currency || (state.user.country ? window.PDECurrency.currencyFor(state.user.country) : '');
+    return window.PDECurrency.format(n, code);
+  };
   const readStore = (key, fallback) => { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (err) { return fallback; } };
   const writeStore = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) { /* storage can be blocked */ } };
   const setText = (sel, value) => { const el = $(sel); if (el) el.textContent = value; };
@@ -316,7 +321,7 @@
     const select = $('#editCountry');
     if (!select || !window.PDECurrency) return;
     if (select.options.length <= 1) {
-      window.PDECurrency.countries.forEach((country) => {
+      window.PDECurrency.countries.slice().sort((a, b) => (a === 'Other' ? 1 : b === 'Other' ? -1 : a.localeCompare(b, 'en'))).forEach((country) => {
         const opt = document.createElement('option');
         opt.value = country; opt.textContent = country; select.appendChild(opt);
       });
@@ -900,7 +905,7 @@
       tone: 'info',
       icon: ICON.trash,
       title: 'Delete your account?',
-      text: 'This removes your profile, photo, saved payment methods, listings and order history from the site server. This cannot be undone.',
+      text: 'This removes your profile, photo, saved payment methods, listings and order history from the site. This cannot be undone.',
       actions: [
         {
           label: 'Delete account', primary: true, onClick: async () => {
@@ -910,7 +915,7 @@
               state.orders = [];
               renderProfileAccount();
               renderProfile();
-              toast('Account deleted', 'Your account was removed from the site server.', 'success');
+              toast('Account deleted', 'Your account was removed from the site.', 'success');
             } catch (err) {
               toast('Could not delete account', err.message || 'Try again.', 'info');
             }
@@ -1005,7 +1010,7 @@
     setText('#detailName', user.name);
     setText('#detailEmail', user.email);
     setText('#detailUsername', '@' + username);
-    setText('#detailCountry', user.country ? user.country + ' (' + (user.currency || 'PKR') + ')' : 'Not set');
+    setText('#detailCountry', user.country ? (user.currency ? user.country + ' (' + user.currency + ')' : user.country) : 'Not set');
     setText('#detailSince', since);
     const detailBio = $('#detailBio');
     if (detailBio) {
