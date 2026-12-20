@@ -2,13 +2,11 @@
 (function () {
   'use strict';
 
-  const PROMO_CODES = { EMPIRE30: 30 };
   const GIFT_ID = 'content-calendar-2027';
   const GIFT_THRESHOLD = 5000;
   const INITIAL_VISIBLE = 8;
   const CART_KEY = 'pde_cart_v1';
   const WISHLIST_KEY = 'pde_wishlist_v1';
-  const PROMO_KEY = 'pde_promo_v1';
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SALE_PAGE = document.body.classList.contains('sale-page');
@@ -37,91 +35,29 @@
   let PRODUCTS = [];
 
   const CATEGORY_TREE = [
-    { name: 'Accessories', digital: false, subcategories: [
-      { name: 'Hats & Caps', digital: false }, { name: 'Belts & Suspenders', digital: false }, { name: 'Hair Accessories', digital: false },
-      { name: 'Scarves & Wraps', digital: false }, { name: 'Sunglasses & Eyewear', digital: false }, { name: 'Gloves & Mittens', digital: false },
-      { name: 'Keychains & Lanyards', digital: false }, { name: 'Umbrellas', digital: false }
+    { name: 'Art & Design', digital: true, subcategories: [
+      { name: 'Digital Art', digital: true }, { name: 'Graphics & Design', digital: true }, { name: 'Photos & Videos', digital: true }
     ] },
-    { name: 'Art & Collectibles', digital: false, subcategories: [
-      { name: 'Digital Art', digital: true }, { name: 'Graphics & Design', digital: true }, { name: 'Photos & Videos', digital: true },
-      { name: 'Art & Crafts', digital: false }, { name: 'Prints', digital: false }, { name: 'Painting', digital: false },
-      { name: 'Sculpture', digital: false }, { name: 'Collectibles', digital: false }, { name: 'Artist Trading Cards', digital: false }
+    { name: 'Books & Learning', digital: true, subcategories: [
+      { name: 'Ebooks', digital: true }, { name: 'Courses', digital: true }, { name: 'Music & Audio', digital: true }
     ] },
-    { name: 'Bags & Purses', digital: false, subcategories: [
-      { name: 'Bags', digital: false }, { name: 'Handbags', digital: false }, { name: 'Tote Bags', digital: false },
-      { name: 'Backpacks', digital: false }, { name: 'Purses & Wallets', digital: false }, { name: 'Travel Bags', digital: false }
+    { name: 'Templates & Printables', digital: true, subcategories: [
+      { name: 'Templates', digital: true }, { name: 'Invitations & Cards', digital: true }, { name: 'Wedding Invitations', digital: true }
     ] },
-    { name: 'Bath & Beauty', digital: false, subcategories: [
-      { name: 'Makeup', digital: false }, { name: 'Beauty & Care', digital: false }, { name: 'Skincare', digital: false },
-      { name: 'Hair Care', digital: false }, { name: 'Bath Products', digital: false }, { name: 'Fragrance', digital: false },
-      { name: 'Nail Care', digital: false }, { name: 'Beauty Tools', digital: false }
+    { name: 'Software & Tools', digital: true, subcategories: [
+      { name: 'Digital Tools', digital: true }, { name: 'Apps', digital: true }, { name: 'Websites', digital: true }, { name: 'Fonts', digital: true }
     ] },
-    { name: 'Books, Films & Music', digital: false, subcategories: [
-      { name: 'Ebooks', digital: true }, { name: 'Courses', digital: true }, { name: 'Music & Audio', digital: true },
-      { name: 'Books', digital: false }, { name: 'Movies', digital: false }, { name: 'Sheet Music', digital: false }, { name: 'Vinyl & CDs', digital: false }
-    ] },
-    { name: 'Clothing', digital: false, subcategories: [
-      { name: 'Tops & Tees', digital: false }, { name: 'Dresses', digital: false }, { name: 'Pants & Shorts', digital: false },
-      { name: 'Outerwear', digital: false }, { name: 'Activewear', digital: false }, { name: 'Underwear & Sleepwear', digital: false },
-      { name: 'Swimwear', digital: false }, { name: 'Formal Wear', digital: false }, { name: 'Costumes', digital: false }
-    ] },
-    { name: 'Craft Supplies & Tools', digital: false, subcategories: [
-      { name: 'Fonts', digital: true }, { name: 'Craft Supplies', digital: false }, { name: 'Craft Tools', digital: false },
-      { name: 'Fabric & Sewing', digital: false }, { name: 'Paper Crafts', digital: false }, { name: 'Beads & Jewellery Making', digital: false },
-      { name: 'Yarn & Fibre', digital: false }
-    ] },
-    { name: 'Electronics & Accessories', digital: false, subcategories: [
-      { name: 'Digital Tools', digital: true }, { name: 'Apps', digital: true }, { name: 'Websites', digital: true },
-      { name: 'Electronics', digital: false }, { name: 'Phone Accessories', digital: false }, { name: 'Computer Accessories', digital: false },
-      { name: 'Audio & Video Equipment', digital: false }
-    ] },
-    { name: 'Gifts', digital: false, subcategories: [
-      { name: 'Bundles', digital: true }, { name: 'Gift Cards', digital: true }, { name: 'Gift Sets', digital: false },
-      { name: 'Gift Boxes', digital: false }, { name: 'Occasion Gifts', digital: false }
-    ] },
-    { name: 'Home & Living', digital: false, subcategories: [
-      { name: 'Home & Decor', digital: false }, { name: 'Furniture', digital: false }, { name: 'Kitchen & Dining', digital: false },
-      { name: 'Bedding & Bath', digital: false }, { name: 'Lighting', digital: false }, { name: 'Wall Decor', digital: false },
-      { name: 'Storage & Organisation', digital: false }
-    ] },
-    { name: 'Jewellery', digital: false, subcategories: [
-      { name: 'Necklaces', digital: false }, { name: 'Rings', digital: false }, { name: 'Earrings', digital: false },
-      { name: 'Bracelets & Anklets', digital: false }, { name: 'Brooches & Pins', digital: false }, { name: 'Jewellery Sets', digital: false },
-      { name: 'Hair Jewellery', digital: false }
-    ] },
-    { name: 'Kids & Baby', digital: false, subcategories: [
-      { name: 'Baby Clothing', digital: false }, { name: 'Kids Clothing', digital: false }, { name: 'Baby Accessories', digital: false },
-      { name: 'Nursery Decor', digital: false }, { name: 'Toys for Kids', digital: false }, { name: 'Educational Toys', digital: false }
-    ] },
-    { name: 'Paper & Party Supplies', digital: false, subcategories: [
-      { name: 'Templates', digital: true }, { name: 'Invitations & Cards', digital: true }, { name: 'Party Decor', digital: false },
-      { name: 'Wrapping & Packaging', digital: false }, { name: 'Stationery', digital: false }, { name: 'Calendars & Planners', digital: false }
-    ] },
-    { name: 'Pet Supplies', digital: false, subcategories: [
-      { name: 'Pet Clothing', digital: false }, { name: 'Pet Toys', digital: false }, { name: 'Pet Beds & Furniture', digital: false },
-      { name: 'Pet Feeding', digital: false }, { name: 'Pet Accessories', digital: false }, { name: 'Pet Care', digital: false }
-    ] },
-    { name: 'Shoes', digital: false, subcategories: [
-      { name: 'Sneakers', digital: false }, { name: 'Boots', digital: false }, { name: 'Sandals', digital: false },
-      { name: 'Heels', digital: false }, { name: 'Flats', digital: false }, { name: "Men's Shoes", digital: false },
-      { name: "Women's Shoes", digital: false }, { name: 'Shoe Care', digital: false }
-    ] },
-    { name: 'Toys & Games', digital: false, subcategories: [
-      { name: 'Toys', digital: false }, { name: 'Board Games & Puzzles', digital: false }, { name: 'Dolls & Miniatures', digital: false },
-      { name: 'Learning Toys', digital: false }, { name: 'Outdoor Play', digital: false }, { name: 'Sports & Fitness', digital: false }
-    ] },
-    { name: 'Weddings', digital: false, subcategories: [
-      { name: 'Wedding Clothing', digital: false }, { name: 'Wedding Jewellery', digital: false }, { name: 'Wedding Decor', digital: false },
-      { name: 'Wedding Invitations', digital: true }, { name: 'Bridal Accessories', digital: false }, { name: 'Wedding Favours', digital: false }
+    { name: 'Bundles & Gifts', digital: true, subcategories: [
+      { name: 'Bundles', digital: true }, { name: 'Gift Cards', digital: true }
     ] }
   ];
-  const CATEGORY_ALIASES = { Clothes: 'Clothing', Fashion: 'Clothing', Tools: 'Digital Tools' };
+  const CATEGORY_ALIASES = { Tools: 'Digital Tools' };
   const CATEGORIES = ['All'];
   CATEGORY_TREE.forEach((group) => {
     if (CATEGORIES.indexOf(group.name) < 0) CATEGORIES.push(group.name);
     group.subcategories.forEach((sub) => { if (CATEGORIES.indexOf(sub.name) < 0) CATEGORIES.push(sub.name); });
   });
-  const MINI_TAG = { Templates: 'Template', Courses: 'Course', 'Ebooks': 'Ebook', 'Digital Tools': 'Tools', Tools: 'Tool', Apps: 'App', Websites: 'Website', 'Graphics & Design': 'Design', 'Photos & Videos': 'Media', 'Music & Audio': 'Audio', Fonts: 'Font', 'Digital Art': 'Art', Bundles: 'Bundle', Clothing: 'Clothes', Makeup: 'Makeup', Shoes: 'Shoes', Bags: 'Bag', Jewellery: 'Jewellery', 'Beauty & Care': 'Beauty', Electronics: 'Tech', 'Home & Decor': 'Home', 'Toys & Games': 'Toys', 'Sports & Fitness': 'Sports', 'Art & Crafts': 'Craft' };
+  const MINI_TAG = { Templates: 'Template', Courses: 'Course', 'Ebooks': 'Ebook', 'Digital Tools': 'Tools', Tools: 'Tool', Apps: 'App', Websites: 'Website', 'Graphics & Design': 'Design', 'Photos & Videos': 'Media', 'Music & Audio': 'Audio', Fonts: 'Font', 'Digital Art': 'Art', Bundles: 'Bundle', 'Invitations & Cards': 'Invites', 'Wedding Invitations': 'Invites', 'Gift Cards': 'Gift Card' };
   function normalizeCategory(value) {
     const raw = String(value == null ? '' : value).trim();
     return CATEGORY_ALIASES[raw] || raw;
@@ -218,12 +154,10 @@
     return Array.from(new Set(raw.filter((id) => byId(id))));
   }
 
-  const initialPromo = readStore(PROMO_KEY, null);
   const state = {
     user: null,
     cart: [],
     wishlist: [],
-    promo: typeof initialPromo === 'string' && PROMO_CODES[initialPromo] ? initialPromo : null,
     category: 'All',
     openGroup: '',
     sort: 'featured',
@@ -232,7 +166,6 @@
     modal: { id: null, view: 0, license: 'personal', qty: 1 },
     checkout: null
   };
-  let promoFeedback = null;
 
   /* ---------- Account helpers (server sessions) ---------- */
   const api = window.PDEApi;
@@ -354,13 +287,11 @@
       lines.push({ key: p.id + '::' + license, id: p.id, license, qty, product: p, unit, line: unit * qty });
     });
     const subtotal = lines.reduce((sum, l) => sum + l.unit * l.qty, 0);
-    const percent = state.promo && PROMO_CODES[state.promo] ? PROMO_CODES[state.promo] : 0;
-    const discount = percent ? Math.round(subtotal * percent / 100) : 0;
     const giftProduct = byId(GIFT_ID);
     const hasCalendar = lines.some((l) => l.id === GIFT_ID);
     const freeGift = !!giftProduct && subtotal >= GIFT_THRESHOLD && !hasCalendar && lines.length > 0;
     return {
-      lines, subtotal, discount, total: subtotal - discount, percent,
+      lines, subtotal, total: subtotal,
       freeGift, hasCalendar, giftProduct,
       remaining: Math.max(0, GIFT_THRESHOLD - subtotal),
       count: lines.reduce((sum, l) => sum + l.qty, 0)
@@ -1011,9 +942,6 @@
   const cartCount = $('#cartCount');
   const cartTitleCount = $('#cartTitleCount');
   const cartToggle = $('#cartToggle');
-  const promoForm = $('#promoForm');
-  const promoInput = $('#promoInput');
-  const promoMessage = $('#promoMessage');
   const checkoutBtn = $('#checkoutBtn');
 
   function saveCart() { writeStore(CART_KEY, state.cart); }
@@ -1034,17 +962,12 @@
     if (!cartItems || !cartSummary) return;
     syncCartCount();
     const pricing = buildPricing();
-    if (promoMessage) {
-      promoMessage.textContent = promoFeedback ? promoFeedback.text : '';
-      promoMessage.className = 'form-note' + (promoFeedback ? ' ' + promoFeedback.type : '');
-    }
     if (!pricing.lines.length) {
       cartSummary.hidden = true;
       cartItems.innerHTML = emptyStateHtml(ICON.emptyBag, 'Your cart is empty', 'Your next launch starts with one good tool. Explore the shop and find your first step.', 'Explore products');
       return;
     }
     cartSummary.hidden = false;
-    if (promoInput) promoInput.value = state.promo || '';
 
     const percent = Math.min(100, Math.round((pricing.subtotal / GIFT_THRESHOLD) * 100));
     let giftHtml = '';
@@ -1084,12 +1007,8 @@
     }
     cartItems.innerHTML = html;
 
-    const discountRow = pricing.discount
-      ? '<div class="summary-row"><span>Discount (' + esc(state.promo) + ') <button type="button" class="promo-remove" data-remove-promo>Remove</button></span><span class="discount">-' + formatPKR(pricing.discount) + '</span></div>'
-      : '';
     cartTotals.innerHTML =
       '<div class="summary-row"><span>Subtotal</span><strong>' + formatPKR(pricing.subtotal) + '</strong></div>' +
-      discountRow +
       '<div class="summary-row"><span>Delivery</span><strong>Digital</strong></div>' +
       (pricing.freeGift ? '<div class="summary-row"><span>Free gift</span><span class="discount">Included</span></div>' : '') +
       '<div class="summary-row total"><span>Total</span><strong>' + formatPKR(pricing.total) + '</strong></div>' +
@@ -1106,7 +1025,6 @@
     if (existing) existing.qty = Math.min(9, existing.qty + amount);
     else state.cart.push({ id, license: safeLicense, qty: amount });
     saveCart();
-    promoFeedback = null;
     renderCart();
     toast('Added to cart', '“' + p.title + '” is in your bag.', 'success');
   }
@@ -1193,13 +1111,8 @@
           '</div></fieldset>'
         : '<div class="license-included"><span aria-hidden="true">✓</span><span><strong>Personal use license.</strong> Use it for your own projects.</span></div>');
 
-    const isPhysical = !isDigitalCategory(p.category);
-    const deliveryTrust = isPhysical
-      ? '<li>' + ICON.bolt + ' The seller arranges delivery after checking your payment</li>'
-      : '<li>' + ICON.bolt + ' Download from your orders after the seller checks your payment</li>';
-    const extraTrust = isPhysical
-      ? '<li>' + ICON.file + ' The seller confirms delivery details with you</li>'
-      : '<li>' + ICON.file + ' Works with ' + esc(p.tools) + '</li>';
+    const deliveryTrust = '<li>' + ICON.bolt + ' Download from your orders after the seller checks your payment</li>';
+    const extraTrust = '<li>' + ICON.file + ' Works with ' + esc(p.tools) + '</li>';
     return (isPage ? '' : '<button class="icon-btn pm-close" type="button" data-close-dialog aria-label="Close product details">' + ICON.close + '</button>') +
       '<div class="pm-gallery">' +
         '<div class="pm-main-art" id="pmMainArt">' + coverArt(p, state.modal.view) + '</div>' +
@@ -1361,7 +1274,6 @@
     if (pricing.freeGift && pricing.giftProduct) html += summaryItem(pricing.giftProduct, 'personal', 1, 'FREE', true);
     html += '</div><div class="co-sum-totals">' +
       '<div class="summary-row"><span>Subtotal</span><strong>' + formatPKR(pricing.subtotal) + '</strong></div>' +
-      (pricing.discount ? '<div class="summary-row"><span>Discount (' + esc(state.promo) + ')</span><span class="discount">-' + formatPKR(pricing.discount) + '</span></div>' : '') +
       '<div class="summary-row"><span>Delivery</span><strong>Digital</strong></div>' +
       '<div class="summary-row total"><span>Total</span><strong>' + formatPKR(pricing.total) + '</strong></div></div>' +
       '<p class="co-sum-note">' + ICON.shield + '<span>Secure checkout. Your download links stay in your account.</span></p>';
@@ -1544,7 +1456,6 @@
     const payload = {
       email: d.email, name: d.name, phone: d.phone,
       items: state.cart.map((entry) => ({ id: entry.id, license: entry.license, qty: entry.qty })),
-      promo: state.promo || '',
       payment: isSaved ? 'saved' : d.payment,
       savedMethodId: isSaved ? d.payment.slice(6) : undefined,
       cardName: d.cardName, cardNumber: d.cardNumber, expiry: d.expiry, cvc: d.cvc,
@@ -1554,10 +1465,7 @@
       const data = await api.post('/api/orders', payload);
       if (data.user) applyUser(data.user);
       state.cart = [];
-      state.promo = null;
-      promoFeedback = null;
       saveCart();
-      writeStore(PROMO_KEY, null);
       renderCart();
       state.checkout.order = data.order;
       state.checkout.step = 3;
@@ -1631,16 +1539,6 @@
       if (scrollTarget) {
         window.setTimeout(() => { const el = $(scrollTarget); if (el) el.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); }, 80);
       }
-      return;
-    }
-
-    const copyEl = target.closest('[data-copy]');
-    if (copyEl) {
-      const code = copyEl.getAttribute('data-copy');
-      const done = () => toast('Code copied', 'Paste ' + code + ' at checkout.', 'success');
-      const fallback = () => toast('Discount code', 'Use ' + code + ' at checkout.', 'info');
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done).catch(fallback);
-      else fallback();
       return;
     }
 
@@ -1753,15 +1651,6 @@
     const cartAction = target.closest('[data-cart-action]');
     if (cartAction) { handleCartAction(cartAction.dataset.cartAction, cartAction.dataset.key); return; }
 
-    if (target.closest('[data-remove-promo]')) {
-      state.promo = null;
-      promoFeedback = { type: 'ok', text: 'Discount code removed.' };
-      saveCart();
-      writeStore(PROMO_KEY, null);
-      renderCart();
-      return;
-    }
-
     const pmView = target.closest('[data-pm-view]');
     if (pmView) { setModalView(Number(pmView.dataset.pmView)); return; }
 
@@ -1831,22 +1720,6 @@
       closeSearchPanel();
       const shop = $('#shop');
       if (shop) shop.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
-    });
-  }
-
-  // Promo form
-  if (promoForm) {
-    promoForm.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const code = (promoInput.value || '').trim().toUpperCase();
-      if (!code) { promoFeedback = { type: 'error', text: 'Enter a discount code first.' }; renderCart(); if (promoInput) promoInput.focus(); return; }
-      if (!PROMO_CODES[code]) { promoFeedback = { type: 'error', text: '“' + code + '” is not a valid code. Try EMPIRE30.' }; renderCart(); if (promoInput) promoInput.focus(); return; }
-      if (state.promo === code) { promoFeedback = { type: 'ok', text: code + ' is already applied: ' + PROMO_CODES[code] + '% off.' }; renderCart(); return; }
-      state.promo = code;
-      promoFeedback = { type: 'ok', text: code + ' applied: ' + PROMO_CODES[code] + '% off your order.' };
-      writeStore(PROMO_KEY, code);
-      renderCart();
-      toast('Discount applied', code + ' gives ' + PROMO_CODES[code] + '% off your order.', 'success');
     });
   }
 
@@ -1969,7 +1842,7 @@
       newsletterForm.hidden = true;
       newsletterNote.hidden = true;
       newsletterSuccess.hidden = false;
-      toast('You’re subscribed', 'Use code EMPIRE30 at checkout for 30% off.', 'success');
+      toast('You’re subscribed', 'Thanks for joining the list.', 'success');
     });
     if (newsletterEmail) {
       newsletterEmail.addEventListener('input', () => {

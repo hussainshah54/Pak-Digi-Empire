@@ -8,7 +8,6 @@
   const FILE_DB = 'pde_local_files_v1';
   const SHOP_OWNER = 'hussainshah54676@gmail.com';
   const SESSION_DAYS = 30;
-  const PROMO_CODES = { EMPIRE30: 30 };
   const GIFT_ID = 'content-calendar-2027';
   const GIFT_THRESHOLD = 5000;
   const COUNTRY_CURRENCY = {
@@ -23,26 +22,14 @@
   };
   const CURRENCY_COUNTRY = { PKR: 'Pakistan', USD: 'United States', GBP: 'United Kingdom', CAD: 'Canada', AUD: 'Australia', AED: 'United Arab Emirates', SAR: 'Saudi Arabia', QAR: 'Qatar', KWD: 'Kuwait', OMR: 'Oman', INR: 'India', BDT: 'Bangladesh', LKR: 'Sri Lanka', NPR: 'Nepal', CNY: 'China', JPY: 'Japan', KRW: 'South Korea', SGD: 'Singapore', MYR: 'Malaysia', IDR: 'Indonesia', TRY: 'Turkey', EUR: 'Germany', SEK: 'Sweden', NOK: 'Norway', CHF: 'Switzerland', PLN: 'Poland', ZAR: 'South Africa', NGN: 'Nigeria', KES: 'Kenya', EGP: 'Egypt', BRL: 'Brazil', MXN: 'Mexico', ARS: 'Argentina', NZD: 'New Zealand' };
   const CATEGORY_GROUPS = {
-    'Accessories': ['Hats & Caps', 'Belts & Suspenders', 'Hair Accessories', 'Scarves & Wraps', 'Sunglasses & Eyewear', 'Gloves & Mittens', 'Keychains & Lanyards', 'Umbrellas'],
-    'Art & Collectibles': ['Digital Art', 'Graphics & Design', 'Photos & Videos', 'Art & Crafts', 'Prints', 'Painting', 'Sculpture', 'Collectibles', 'Artist Trading Cards'],
-    'Bags & Purses': ['Bags', 'Handbags', 'Tote Bags', 'Backpacks', 'Purses & Wallets', 'Travel Bags'],
-    'Bath & Beauty': ['Makeup', 'Beauty & Care', 'Skincare', 'Hair Care', 'Bath Products', 'Fragrance', 'Nail Care', 'Beauty Tools'],
-    'Books, Films & Music': ['Ebooks', 'Courses', 'Music & Audio', 'Books', 'Movies', 'Sheet Music', 'Vinyl & CDs'],
-    'Clothing': ['Tops & Tees', 'Dresses', 'Pants & Shorts', 'Outerwear', 'Activewear', 'Underwear & Sleepwear', 'Swimwear', 'Formal Wear', 'Costumes'],
-    'Craft Supplies & Tools': ['Fonts', 'Craft Supplies', 'Craft Tools', 'Fabric & Sewing', 'Paper Crafts', 'Beads & Jewellery Making', 'Yarn & Fibre'],
-    'Electronics & Accessories': ['Digital Tools', 'Apps', 'Websites', 'Electronics', 'Phone Accessories', 'Computer Accessories', 'Audio & Video Equipment'],
-    'Gifts': ['Bundles', 'Gift Cards', 'Gift Sets', 'Gift Boxes', 'Occasion Gifts'],
-    'Home & Living': ['Home & Decor', 'Furniture', 'Kitchen & Dining', 'Bedding & Bath', 'Lighting', 'Wall Decor', 'Storage & Organisation'],
-    'Jewellery': ['Necklaces', 'Rings', 'Earrings', 'Bracelets & Anklets', 'Brooches & Pins', 'Jewellery Sets', 'Hair Jewellery'],
-    'Kids & Baby': ['Baby Clothing', 'Kids Clothing', 'Baby Accessories', 'Nursery Decor', 'Toys for Kids', 'Educational Toys'],
-    'Paper & Party Supplies': ['Templates', 'Invitations & Cards', 'Party Decor', 'Wrapping & Packaging', 'Stationery', 'Calendars & Planners'],
-    'Pet Supplies': ['Pet Clothing', 'Pet Toys', 'Pet Beds & Furniture', 'Pet Feeding', 'Pet Accessories', 'Pet Care'],
-    'Shoes': ['Sneakers', 'Boots', 'Sandals', 'Heels', 'Flats', "Men's Shoes", "Women's Shoes", 'Shoe Care'],
-    'Toys & Games': ['Toys', 'Board Games & Puzzles', 'Dolls & Miniatures', 'Learning Toys', 'Outdoor Play', 'Sports & Fitness'],
-    'Weddings': ['Wedding Clothing', 'Wedding Jewellery', 'Wedding Decor', 'Wedding Invitations', 'Bridal Accessories', 'Wedding Favours']
+    'Art & Design': ['Digital Art', 'Graphics & Design', 'Photos & Videos'],
+    'Books & Learning': ['Ebooks', 'Courses', 'Music & Audio'],
+    'Templates & Printables': ['Templates', 'Invitations & Cards', 'Wedding Invitations'],
+    'Software & Tools': ['Digital Tools', 'Apps', 'Websites', 'Fonts'],
+    'Bundles & Gifts': ['Bundles', 'Gift Cards']
   };
   const DIGITAL_CATEGORIES = ['Digital Art', 'Graphics & Design', 'Photos & Videos', 'Ebooks', 'Courses', 'Music & Audio', 'Fonts', 'Digital Tools', 'Apps', 'Websites', 'Bundles', 'Gift Cards', 'Templates', 'Invitations & Cards', 'Wedding Invitations'];
-  const CATEGORY_ALIASES = { Clothes: 'Clothing', Fashion: 'Clothing', Tools: 'Digital Tools' };
+  const CATEGORY_ALIASES = { Tools: 'Digital Tools' };
   const ALL_CATEGORIES = (function () {
     const list = [];
     Object.keys(CATEGORY_GROUPS).forEach((group) => {
@@ -66,7 +53,10 @@
     const raw = String(value == null ? '' : value).trim();
     return CATEGORY_ALIASES[raw] || raw;
   }
-  function isDigitalCategory(value) { return DIGITAL_CATEGORIES.indexOf(normalizeCategory(value)) >= 0; }
+  function isDigitalCategory(value) {
+    const name = normalizeCategory(value);
+    return DIGITAL_CATEGORIES.indexOf(name) >= 0 || Object.prototype.hasOwnProperty.call(CATEGORY_GROUPS, name);
+  }
   function themeForCategory(category) {
     const text = String(category || '');
     let sum = 0;
@@ -435,7 +425,7 @@
   function orderPayload(row) {
     return {
       id: row.id, date: row.dateLabel, createdAt: row.createdAt, name: row.name, email: row.email, phone: row.phone || '',
-      items: Array.isArray(row.items) ? row.items : [], subtotal: row.subtotal, discount: row.discount, promo: row.promo || '', total: row.total,
+      items: Array.isArray(row.items) ? row.items : [], subtotal: row.subtotal, total: row.total,
       payment: row.paymentLabel, paymentType: row.paymentType, paymentRef: row.paymentRef || '', status: row.status
     };
   }
@@ -1032,14 +1022,11 @@
     });
     if (!lines.length) throw makeError(422, 'empty', 'Your cart has no available products.');
     const subtotal = lines.reduce((sum, l) => sum + l.line, 0);
-    const promo = String(b.promo || '').trim().toUpperCase();
-    const percent = PROMO_CODES[promo] || 0;
-    const discount = percent ? Math.round(subtotal * percent / 100) : 0;
     if (subtotal >= GIFT_THRESHOLD && !lines.some((l) => l.id === GIFT_ID) && byId.has(GIFT_ID)) {
       const gift = byId.get(GIFT_ID);
       lines.push({ id: gift.id, title: gift.title, license: 'personal', qty: 1, unit: 0, line: 0, meta: 'Free gift · Personal license × 1', hasFile: !!gift.hasFile });
     }
-    const total = subtotal - discount;
+    const total = subtotal;
     let payType = 'card';
     let payLabel = '';
     const payRef = clean(b.reference, 60);
@@ -1080,7 +1067,7 @@
     const now = new Date();
     const dateLabel = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
     const items = lines.map((l) => ({ id: l.id, title: l.title, meta: l.meta, price: l.line, license: l.license, qty: l.qty, hasFile: l.hasFile }));
-    const order = { id: id, userEmail: orderUserEmail, name: name, email: email, phone: phone, items: items, subtotal: subtotal, discount: discount, promo: percent ? promo : '', total: total, paymentType: payType, paymentLabel: payLabel, paymentRef: payRef, status: 'pending', createdAt: now.toISOString(), dateLabel: dateLabel };
+    const order = { id: id, userEmail: orderUserEmail, name: name, email: email, phone: phone, items: items, subtotal: subtotal, discount: 0, promo: '', total: total, paymentType: payType, paymentLabel: payLabel, paymentRef: payRef, status: 'pending', createdAt: now.toISOString(), dateLabel: dateLabel };
     db.orders.push(order);
     if (user && b.saveMethod && newMethod) addPaymentMethod(user.email, newMethod.holder || user.name, newMethod, false);
     saveDb();

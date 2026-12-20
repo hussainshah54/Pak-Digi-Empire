@@ -521,18 +521,12 @@ dialog[open]{animation:dialogIn .28s var(--ease)}
 .title-count{color:var(--red);font-family:var(--f-body);font-size:14px;font-weight:600;letter-spacing:0;vertical-align:middle;margin-left:4px}
 .drawer-body{flex:1;overflow-y:auto;padding:8px 24px 18px;overscroll-behavior:contain}
 .drawer-summary{flex:none;border-top:1px solid var(--line);background:#fff;padding:16px 24px max(20px,env(safe-area-inset-bottom))}
-.promo-form{display:flex;gap:8px}
-.promo-form input{flex:1;min-width:0;height:42px;border:1.5px solid var(--line);border-radius:12px;padding:0 13px;font-size:13.5px;outline:0;background:var(--cream);transition:border-color .2s,box-shadow .2s}
-.promo-form input::placeholder{color:#9A8A8D}
-.promo-form input:focus{border-color:var(--red);background:#fff;box-shadow:0 0 0 3px var(--red-wash)}
 #cartTotals{margin-top:6px}
 .summary-row{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13.5px;color:var(--muted);padding:4px 0}
 .summary-row strong{color:var(--ink);font-weight:600}
 .summary-row .discount{color:var(--red);font-weight:700}
 .summary-row.total{border-top:1px solid var(--line);margin-top:8px;padding-top:12px;font-size:16px;color:var(--ink);font-weight:700}
 .summary-row.total strong{font-family:var(--f-display);font-size:23px;font-weight:800;letter-spacing:-.02em}
-.summary-row .promo-remove{font-size:11.5px;color:var(--muted);text-decoration:underline;margin-left:6px}
-.summary-row .promo-remove:hover{color:var(--red)}
 .summary-note{font-size:11.5px;color:var(--muted);margin:2px 0 12px}
 #checkoutBtn{margin-top:10px}
 .secure-line{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;color:var(--muted);margin-top:10px;text-align:center}

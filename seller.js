@@ -3,85 +3,23 @@
   'use strict';
 
   const CATEGORY_TREE = [
-    { name: 'Accessories', digital: false, subcategories: [
-      { name: 'Hats & Caps', digital: false }, { name: 'Belts & Suspenders', digital: false }, { name: 'Hair Accessories', digital: false },
-      { name: 'Scarves & Wraps', digital: false }, { name: 'Sunglasses & Eyewear', digital: false }, { name: 'Gloves & Mittens', digital: false },
-      { name: 'Keychains & Lanyards', digital: false }, { name: 'Umbrellas', digital: false }
+    { name: 'Art & Design', digital: true, subcategories: [
+      { name: 'Digital Art', digital: true }, { name: 'Graphics & Design', digital: true }, { name: 'Photos & Videos', digital: true }
     ] },
-    { name: 'Art & Collectibles', digital: false, subcategories: [
-      { name: 'Digital Art', digital: true }, { name: 'Graphics & Design', digital: true }, { name: 'Photos & Videos', digital: true },
-      { name: 'Art & Crafts', digital: false }, { name: 'Prints', digital: false }, { name: 'Painting', digital: false },
-      { name: 'Sculpture', digital: false }, { name: 'Collectibles', digital: false }, { name: 'Artist Trading Cards', digital: false }
+    { name: 'Books & Learning', digital: true, subcategories: [
+      { name: 'Ebooks', digital: true }, { name: 'Courses', digital: true }, { name: 'Music & Audio', digital: true }
     ] },
-    { name: 'Bags & Purses', digital: false, subcategories: [
-      { name: 'Bags', digital: false }, { name: 'Handbags', digital: false }, { name: 'Tote Bags', digital: false },
-      { name: 'Backpacks', digital: false }, { name: 'Purses & Wallets', digital: false }, { name: 'Travel Bags', digital: false }
+    { name: 'Templates & Printables', digital: true, subcategories: [
+      { name: 'Templates', digital: true }, { name: 'Invitations & Cards', digital: true }, { name: 'Wedding Invitations', digital: true }
     ] },
-    { name: 'Bath & Beauty', digital: false, subcategories: [
-      { name: 'Makeup', digital: false }, { name: 'Beauty & Care', digital: false }, { name: 'Skincare', digital: false },
-      { name: 'Hair Care', digital: false }, { name: 'Bath Products', digital: false }, { name: 'Fragrance', digital: false },
-      { name: 'Nail Care', digital: false }, { name: 'Beauty Tools', digital: false }
+    { name: 'Software & Tools', digital: true, subcategories: [
+      { name: 'Digital Tools', digital: true }, { name: 'Apps', digital: true }, { name: 'Websites', digital: true }, { name: 'Fonts', digital: true }
     ] },
-    { name: 'Books, Films & Music', digital: false, subcategories: [
-      { name: 'Ebooks', digital: true }, { name: 'Courses', digital: true }, { name: 'Music & Audio', digital: true },
-      { name: 'Books', digital: false }, { name: 'Movies', digital: false }, { name: 'Sheet Music', digital: false }, { name: 'Vinyl & CDs', digital: false }
-    ] },
-    { name: 'Clothing', digital: false, subcategories: [
-      { name: 'Tops & Tees', digital: false }, { name: 'Dresses', digital: false }, { name: 'Pants & Shorts', digital: false },
-      { name: 'Outerwear', digital: false }, { name: 'Activewear', digital: false }, { name: 'Underwear & Sleepwear', digital: false },
-      { name: 'Swimwear', digital: false }, { name: 'Formal Wear', digital: false }, { name: 'Costumes', digital: false }
-    ] },
-    { name: 'Craft Supplies & Tools', digital: false, subcategories: [
-      { name: 'Fonts', digital: true }, { name: 'Craft Supplies', digital: false }, { name: 'Craft Tools', digital: false },
-      { name: 'Fabric & Sewing', digital: false }, { name: 'Paper Crafts', digital: false }, { name: 'Beads & Jewellery Making', digital: false },
-      { name: 'Yarn & Fibre', digital: false }
-    ] },
-    { name: 'Electronics & Accessories', digital: false, subcategories: [
-      { name: 'Digital Tools', digital: true }, { name: 'Apps', digital: true }, { name: 'Websites', digital: true },
-      { name: 'Electronics', digital: false }, { name: 'Phone Accessories', digital: false }, { name: 'Computer Accessories', digital: false },
-      { name: 'Audio & Video Equipment', digital: false }
-    ] },
-    { name: 'Gifts', digital: false, subcategories: [
-      { name: 'Bundles', digital: true }, { name: 'Gift Cards', digital: true }, { name: 'Gift Sets', digital: false },
-      { name: 'Gift Boxes', digital: false }, { name: 'Occasion Gifts', digital: false }
-    ] },
-    { name: 'Home & Living', digital: false, subcategories: [
-      { name: 'Home & Decor', digital: false }, { name: 'Furniture', digital: false }, { name: 'Kitchen & Dining', digital: false },
-      { name: 'Bedding & Bath', digital: false }, { name: 'Lighting', digital: false }, { name: 'Wall Decor', digital: false },
-      { name: 'Storage & Organisation', digital: false }
-    ] },
-    { name: 'Jewellery', digital: false, subcategories: [
-      { name: 'Necklaces', digital: false }, { name: 'Rings', digital: false }, { name: 'Earrings', digital: false },
-      { name: 'Bracelets & Anklets', digital: false }, { name: 'Brooches & Pins', digital: false }, { name: 'Jewellery Sets', digital: false },
-      { name: 'Hair Jewellery', digital: false }
-    ] },
-    { name: 'Kids & Baby', digital: false, subcategories: [
-      { name: 'Baby Clothing', digital: false }, { name: 'Kids Clothing', digital: false }, { name: 'Baby Accessories', digital: false },
-      { name: 'Nursery Decor', digital: false }, { name: 'Toys for Kids', digital: false }, { name: 'Educational Toys', digital: false }
-    ] },
-    { name: 'Paper & Party Supplies', digital: false, subcategories: [
-      { name: 'Templates', digital: true }, { name: 'Invitations & Cards', digital: true }, { name: 'Party Decor', digital: false },
-      { name: 'Wrapping & Packaging', digital: false }, { name: 'Stationery', digital: false }, { name: 'Calendars & Planners', digital: false }
-    ] },
-    { name: 'Pet Supplies', digital: false, subcategories: [
-      { name: 'Pet Clothing', digital: false }, { name: 'Pet Toys', digital: false }, { name: 'Pet Beds & Furniture', digital: false },
-      { name: 'Pet Feeding', digital: false }, { name: 'Pet Accessories', digital: false }, { name: 'Pet Care', digital: false }
-    ] },
-    { name: 'Shoes', digital: false, subcategories: [
-      { name: 'Sneakers', digital: false }, { name: 'Boots', digital: false }, { name: 'Sandals', digital: false },
-      { name: 'Heels', digital: false }, { name: 'Flats', digital: false }, { name: "Men's Shoes", digital: false },
-      { name: "Women's Shoes", digital: false }, { name: 'Shoe Care', digital: false }
-    ] },
-    { name: 'Toys & Games', digital: false, subcategories: [
-      { name: 'Toys', digital: false }, { name: 'Board Games & Puzzles', digital: false }, { name: 'Dolls & Miniatures', digital: false },
-      { name: 'Learning Toys', digital: false }, { name: 'Outdoor Play', digital: false }, { name: 'Sports & Fitness', digital: false }
-    ] },
-    { name: 'Weddings', digital: false, subcategories: [
-      { name: 'Wedding Clothing', digital: false }, { name: 'Wedding Jewellery', digital: false }, { name: 'Wedding Decor', digital: false },
-      { name: 'Wedding Invitations', digital: true }, { name: 'Bridal Accessories', digital: false }, { name: 'Wedding Favours', digital: false }
+    { name: 'Bundles & Gifts', digital: true, subcategories: [
+      { name: 'Bundles', digital: true }, { name: 'Gift Cards', digital: true }
     ] }
   ];
-  const CATEGORY_ALIASES = { Clothes: 'Clothing', Fashion: 'Clothing', Tools: 'Digital Tools' };
+  const CATEGORY_ALIASES = { Tools: 'Digital Tools' };
   const CATEGORIES = [];
   CATEGORY_TREE.forEach((group) => {
     if (CATEGORIES.indexOf(group.name) < 0) CATEGORIES.push(group.name);
@@ -536,7 +474,7 @@
     if (firstInvalid) { firstInvalid.focus(); return null; }
     const price = priceRaw === '' ? 0 : Math.round(Number(priceRaw));
     return {
-      title, category, format: format || (isDigitalCategory(category) ? 'Digital download' : 'Physical item'), price, tagline, description,
+      title, category, format: format || 'Digital download', price, tagline, description,
       includes, commercial, image: state.editor.image || '',
       file: state.editor.file ? { name: state.editor.file.name, size: state.editor.file.size, type: state.editor.file.type || '' } : null
     };
