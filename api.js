@@ -10,7 +10,35 @@
     return err;
   }
 
+  /* Pick the site server when it answers, or browser mode on a static page. */
+  let modePromise = null;
+  function localMode() {
+    if (modePromise) return modePromise;
+    modePromise = (async () => {
+      if (window.PDE_API_BASE) return false;
+      if (!window.PDELocalBackend) return false;
+      try {
+        const res = await fetch('/api/health', { method: 'GET', cache: 'no-store', headers: { Accept: 'application/json' } });
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          if (data && data.ok === true) return false;
+        }
+      } catch (err) { /* no server reachable */ }
+      window.PDELocalBackend.activate();
+      return true;
+    })();
+    return modePromise;
+  }
+
   async function request(method, path, body, options) {
+    if (await localMode()) {
+      try {
+        return await window.PDELocalBackend.handle(method, path, body);
+      } catch (err) {
+        const info = err && err.pde ? err.pde : {};
+        throw ApiError(info.message || (err && err.message) || 'Something went wrong. Try again.', info.code, info.fields, info.status || 0);
+      }
+    }
     const opts = Object.assign({ method: method, credentials: 'same-origin', headers: {} }, options || {});
     if (body instanceof FormData) {
       opts.body = body;
@@ -23,6 +51,10 @@
       res = await fetch(path, opts);
     } catch (err) {
       throw ApiError('The site server did not answer. Make sure it is running, then try again.', 'network', {}, 0);
+    }
+    const type = res.headers.get('content-type') || '';
+    if (res.status === 404 && type.indexOf('application/json') < 0) {
+      throw ApiError('This page is not connected to the site server. Reload the page to try again.', 'network', {}, 0);
     }
     let data = null;
     try { data = await res.json(); } catch (err) { data = null; }
@@ -84,4 +116,5 @@
 
   /* Local site check: opened from a plain file, the shared server is not there. */
   window.PDEIsFilePage = window.location.protocol === 'file:';
+  window.PDEIsLocalMode = false;
 })();
