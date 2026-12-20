@@ -567,12 +567,12 @@
     if (db.users.some((u) => u.username === username)) throw makeError(409, 'username_taken', 'That username is already taken. Try another.', { username: 'That username is already taken. Try another.' });
     const salt = randomHex(12);
     const passHash = await hashPassword(password, salt);
-    const code = randomCode6();
+    const token = randomToken(18);
     const nowIso = new Date().toISOString();
     db.signups = db.signups.filter((s) => s.email !== email && s.username !== username);
-    db.signups.push({ email: email, username: username, passHash: passHash, salt: salt, code: code, verified: false, token: '', expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(), attempts: 0, lastSentAt: nowIso, createdAt: nowIso });
+    db.signups.push({ email: email, username: username, passHash: passHash, salt: salt, code: '', verified: true, token: token, expiresAt: new Date(Date.now() + 20 * 60 * 1000).toISOString(), attempts: 0, lastSentAt: nowIso, createdAt: nowIso });
     saveDb();
-    return { step: 'verify', email: email, expiresIn: 600, devCode: code };
+    return { step: 'profile', email: email, token: token, expiresIn: 1200 };
   });
 
   on('POST', '/api/auth/signup/resend', async (ctx, params, b) => {

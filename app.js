@@ -664,7 +664,7 @@
     if (signupForm) { signupForm.hidden = !isSignup; clearErrors(signupForm); }
     if (isSignup) resetSignupWizard();
     if (authTitle) authTitle.textContent = isSignup ? 'Create your account' : 'Welcome back';
-    if (authSub) authSub.textContent = isSignup ? 'Step 1: enter your email, username and password. We send a code to check your email.' : 'Sign in to see your saved items, orders and payment methods.';
+    if (authSub) authSub.textContent = isSignup ? 'Step 1: enter your email, username and password. Step 2: add your name and country.' : 'Sign in to see your saved items, orders and payment methods.';
     resetPasswordToggles();
   }
 
@@ -833,18 +833,19 @@
     if (firstInvalid) { firstInvalid.focus(); return; }
     const btn = $('#signupStartBtn');
     if (btn && !btn.dataset.label) btn.dataset.label = btn.textContent;
-    setSignupBusy(btn, true, 'Sending code...');
+    setSignupBusy(btn, true, 'Continuing...');
     try {
       const data = await api.post('/api/auth/signup/start', { email, username, password });
       setSignupBusy(btn, false);
-      signupFlow.email = email;
-      signupFlow.token = '';
+      signupFlow.email = data.email || email;
+      signupFlow.token = data.token || '';
       signupFlow.devCode = data.devCode || '';
-      showSignupStep(2);
+      if (data.step === 'profile' || signupFlow.token) showSignupStep(3);
+      else showSignupStep(2);
     } catch (err) {
       setSignupBusy(btn, false);
       if (err.fields && Object.keys(err.fields).length) showSignupErrors(err.fields);
-      else { setError('signupEmail', 'signupEmailError', err.message || 'Could not send the code. Try again.'); const em = $('#signupEmail'); if (em) em.focus(); }
+      else { setError('signupEmail', 'signupEmailError', err.message || 'Could not create the account. Try again.'); const em = $('#signupEmail'); if (em) em.focus(); }
     }
   }
 

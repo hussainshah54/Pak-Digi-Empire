@@ -138,6 +138,9 @@ const HANDLE_RE = /^[A-Za-z0-9._]{1,30}$/;
 const X_HANDLE_RE = /^[A-Za-z0-9._]{1,15}$/;
 const GIFT_ID = 'content-calendar-2027';
 const GIFT_THRESHOLD = 5000;
+/* Email verification stays off until a sending domain is verified in Resend.
+   Set EMAIL_VERIFICATION=on in .env to turn the code step back on. */
+const EMAIL_VERIFICATION = /^(1|true|on|yes)$/i.test(String(process.env.EMAIL_VERIFICATION || '').trim());
 const CATEGORY_TREE = [
   { name: 'Art & Design', digital: true, subcategories: [
     { name: 'Digital Art', digital: true }, { name: 'Graphics & Design', digital: true }, { name: 'Photos & Videos', digital: true }
@@ -635,11 +638,18 @@ on('POST', '/api/auth/signup/start', async (req) => {
     return fail(409, 'username_taken', 'That username is already taken. Try another.', { username: 'That username is already taken. Try another.' });
   }
   const hash = await Bun.password.hash(password);
-  const code = String(randomInt(100000, 1000000));
   const now = Date.now();
   const nowIso = new Date(now).toISOString();
   db.query('DELETE FROM signup_verifications WHERE expires_at < ?').run(nowIso);
   db.query('DELETE FROM signup_verifications WHERE email = ? OR username = ?').run(email, username);
+  if (!EMAIL_VERIFICATION) {
+    const token = randomBytes(24).toString('base64url');
+    db.query('INSERT INTO signup_verifications (email, username, pass_hash, code_hash, verified_at, token_hash, expires_at, attempts, created_at, resend_count, last_sent_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, 0, ?)').run(
+      email, username, hash, '', nowIso, sha256(token), new Date(now + 20 * 60 * 1000).toISOString(), nowIso, nowIso
+    );
+    return json({ step: 'profile', email, token, expiresIn: 1200 }, 201);
+  }
+  const code = String(randomInt(100000, 1000000));
   db.query('INSERT INTO signup_verifications (email, username, pass_hash, code_hash, expires_at, attempts, created_at, resend_count, last_sent_at) VALUES (?, ?, ?, ?, ?, 0, ?, 0, ?)').run(
     email, username, hash, sha256(code), new Date(now + 10 * 60 * 1000).toISOString(), nowIso, nowIso
   );
