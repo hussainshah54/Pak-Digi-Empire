@@ -311,5 +311,301 @@ window.PDECatalog = [
     "hasFile": true,
     "seller": true,
     "fileUrl": "files/creator-starter-bundle.zip"
+  },
+  {
+    "id": "seller-mxvuwt4c746c99a6",
+    "code": "3D",
+    "title": "30-Day Glow Up Journal",
+    "category": "Ebooks",
+    "cover": "custom",
+    "theme": "lavender",
+    "price": 699,
+    "featured": -992,
+    "date": 108,
+    "tagline": "A 30 day guided journal to reflect, build better habits and feel your best.",
+    "description": "Take one day at a time with a pastel guided journal. Over 30 days you get simple prompts to reflect, build better habits, improve your mindset and check in with yourself. Fill in one page each day on your tablet or print the pages at home. The book includes 34 pages and works as a gentle reset whenever you need one.",
+    "includes": [
+      "PDF journal with 34 pages",
+      "A page for each of the 30 days",
+      "Print at home or fill in on a tablet"
+    ],
+    "highlights": [
+      "PDF journal with 34 pages",
+      "A page for each of the 30 days",
+      "Print at home or fill in on a tablet"
+    ],
+    "audience": "creators and small teams",
+    "format": "PDF journal, 34 pages",
+    "tools": "any device",
+    "licenseIncluded": false,
+    "commercialExtra": 0,
+    "image": "uploads/glow-up-journal.jpg",
+    "file": {
+      "name": "30-day-glow-up-journal.pdf",
+      "size": 3594431,
+      "type": "application/pdf"
+    },
+    "hasFile": true,
+    "seller": true,
+    "fileUrl": "files/30-day-glow-up-journal.pdf"
+  },
+  {
+    "id": "seller-mxvuwt567f679c0c",
+    "code": "SG",
+    "title": "Soft Girl Wallpaper Pack",
+    "category": "Digital Art",
+    "cover": "custom",
+    "theme": "ink",
+    "price": 399,
+    "featured": -991,
+    "date": 109,
+    "tagline": "Twenty soft pastel phone wallpapers for a calm and dreamy screen.",
+    "description": "Give your phone a fresh look with 20 soft girl wallpapers. Each image is made for a vertical phone screen at 1080 x 1920 pixels. The set mixes dreamy pastel scenes, cute characters and cozy details. Download the ZIP folder, unzip it and set any image as your lock screen or home screen.",
+    "includes": [
+      "20 phone wallpapers in JPG format",
+      "1080 x 1920 pixels for phone screens",
+      "ZIP folder for easy download"
+    ],
+    "highlights": [
+      "20 phone wallpapers in JPG format",
+      "1080 x 1920 pixels for phone screens",
+      "ZIP folder for easy download"
+    ],
+    "audience": "creators and small teams",
+    "format": "ZIP with 20 phone wallpapers, JPG, 1080 x 1920",
+    "tools": "any device",
+    "licenseIncluded": false,
+    "commercialExtra": 0,
+    "image": "uploads/wallpaper-pack.jpg",
+    "file": {
+      "name": "soft-girl-wallpaper-pack.zip",
+      "size": 3850760,
+      "type": "application/zip"
+    },
+    "hasFile": true,
+    "seller": true,
+    "fileUrl": "files/soft-girl-wallpaper-pack.zip"
+  },
+  {
+    "id": "seller-mxvuwt694302415f",
+    "code": "TT",
+    "title": "Tiny Tails Coloring Book",
+    "category": "Ebooks",
+    "cover": "custom",
+    "theme": "lavender",
+    "price": 499,
+    "featured": -990,
+    "date": 110,
+    "tagline": "A printable coloring book full of cute cartoon animals for kids.",
+    "description": "Keep kids busy with Tiny Tails, a coloring book of 51 pages filled with friendly cartoon animals and bold lines that are easy to color. Pages come in US Letter size, so they print cleanly on standard paper at home. Use it for quiet time, rainy days, parties or classroom activities. Print the whole book or only the pages you need.",
+    "includes": [
+      "51 page PDF coloring book",
+      "US Letter size pages for easy printing",
+      "Cute animal designs for kids"
+    ],
+    "highlights": [
+      "51 page PDF coloring book",
+      "US Letter size pages for easy printing",
+      "Cute animal designs for kids"
+    ],
+    "audience": "creators and small teams",
+    "format": "Printable PDF coloring book, 51 pages",
+    "tools": "any device",
+    "licenseIncluded": false,
+    "commercialExtra": 0,
+    "image": "uploads/tiny-tails.jpg",
+    "file": {
+      "name": "tiny-tails-coloring-book.pdf",
+      "size": 5801588,
+      "type": "application/pdf"
+    },
+    "hasFile": true,
+    "seller": true,
+    "fileUrl": "files/tiny-tails-coloring-book.pdf"
+  },
+  {
+    "id": "seller-mxvuwtbc23352243",
+    "code": "AF",
+    "title": "Anime Fantasy Sticker Pack",
+    "category": "Graphics & Design",
+    "cover": "custom",
+    "theme": "lavender",
+    "price": 499,
+    "featured": -989,
+    "date": 111,
+    "tagline": "Twenty anime fantasy stickers for chats, planners and digital projects.",
+    "description": "Add a touch of magic to your chats, planners and digital projects. This pack includes 20 anime fantasy stickers as PNG files on white backgrounds. Use them in messaging apps as image stickers, on digital planners, in presentations or in your own designs. Download the ZIP folder and open it on your phone or computer to start using the stickers.",
+    "includes": [
+      "20 anime fantasy stickers in PNG format",
+      "White backgrounds, ready to use as image stickers",
+      "Works in chats, planners and design apps"
+    ],
+    "highlights": [
+      "20 anime fantasy stickers in PNG format",
+      "White backgrounds, ready to use as image stickers",
+      "Works in chats, planners and design apps"
+    ],
+    "audience": "creators and small teams",
+    "format": "ZIP with 20 PNG stickers",
+    "tools": "any device",
+    "licenseIncluded": false,
+    "commercialExtra": 0,
+    "image": "uploads/sticker-pack.jpg",
+    "file": {
+      "name": "anime-fantasy-sticker-pack.zip",
+      "size": 9742756,
+      "type": "application/zip"
+    },
+    "hasFile": true,
+    "seller": true,
+    "fileUrl": "files/anime-fantasy-sticker-pack.zip"
+  },
+  {
+    "id": "seller-mxvuwtcf7bccda4b",
+    "code": "CC",
+    "title": "Cozy Cafe Recipe Book",
+    "category": "Ebooks",
+    "cover": "custom",
+    "theme": "lavender",
+    "price": 599,
+    "featured": -988,
+    "date": 112,
+    "tagline": "Cafe style recipes and sweet treats in one cozy PDF book.",
+    "description": "Bring the cozy cafe feeling home. This 30 page recipe book collects easy recipes for drinks, breakfasts, snacks and desserts, from iced matcha latte and strawberry milk to fluffy pancakes, brownies and tiramisu cups. Each recipe page lists the ingredients, simple steps, prep time and servings. Keep it on your tablet in the kitchen or print the pages you love.",
+    "includes": [
+      "30 page PDF recipe book",
+      "Drinks, breakfasts, snacks and desserts",
+      "Ingredients, steps, prep time and servings on each recipe page"
+    ],
+    "highlights": [
+      "30 page PDF recipe book",
+      "Drinks, breakfasts, snacks and desserts",
+      "Ingredients, steps, prep time and servings on each recipe page"
+    ],
+    "audience": "creators and small teams",
+    "format": "PDF recipe book, 30 pages",
+    "tools": "any device",
+    "licenseIncluded": false,
+    "commercialExtra": 0,
+    "image": "uploads/cozy-cafe.jpg",
+    "file": {
+      "name": "cozy-cafe-recipe-book.pdf",
+      "size": 5572789,
+      "type": "application/pdf"
+    },
+    "hasFile": true,
+    "seller": true,
+    "fileUrl": "files/cozy-cafe-recipe-book.pdf"
+  },
+  {
+    "id": "seller-mxvuwtdja9e9a643",
+    "code": "TS",
+    "title": "The Sleepy Little Moon Storybook",
+    "category": "Ebooks",
+    "cover": "custom",
+    "theme": "lavender",
+    "price": 399,
+    "featured": -987,
+    "date": 113,
+    "tagline": "A gentle bedtime story about a little moon who wants to shine.",
+    "description": "Snuggle up for a magical bedtime adventure. When Luna the little moon shines too bright, the sleepy animals cannot rest, so Ollie Owl takes her to a dream garden where dreams help flowers grow. This 13 page storybook pairs a sweet tale with dreamy full color illustrations. Read it together on a tablet or print it as a keepsake for bedtime.",
+    "includes": [
+      "13 page PDF storybook",
+      "Full color illustrated pages",
+      "A gentle bedtime story for kids"
+    ],
+    "highlights": [
+      "13 page PDF storybook",
+      "Full color illustrated pages",
+      "A gentle bedtime story for kids"
+    ],
+    "audience": "creators and small teams",
+    "format": "PDF storybook, 13 pages",
+    "tools": "any device",
+    "licenseIncluded": false,
+    "commercialExtra": 0,
+    "image": "uploads/sleepy-moon.jpg",
+    "file": {
+      "name": "sleepy-little-moon-storybook.pdf",
+      "size": 5000154,
+      "type": "application/pdf"
+    },
+    "hasFile": true,
+    "seller": true,
+    "fileUrl": "files/sleepy-little-moon-storybook.pdf"
+  },
+  {
+    "id": "seller-mxvuwteqda346ee5",
+    "code": "SG",
+    "title": "Soft Girl Fashion Guide",
+    "category": "Ebooks",
+    "cover": "custom",
+    "theme": "lavender",
+    "price": 699,
+    "featured": -986,
+    "date": 114,
+    "tagline": "Outfit ideas, color palettes and styling tips in one dreamy guide.",
+    "description": "Plan cute outfits without the guesswork. This 35 page fashion guide covers soft girl style with outfit ideas for spring, winter, school, nights out and lazy days. You also get color palettes, hair accessory ideas, bag and shoe pairings, makeup tips and room inspiration. Flip through it on your phone for quick outfit ideas or print the pages you like.",
+    "includes": [
+      "35 page PDF fashion guide",
+      "Outfit ideas for every season",
+      "Color palettes, accessories and makeup tips"
+    ],
+    "highlights": [
+      "35 page PDF fashion guide",
+      "Outfit ideas for every season",
+      "Color palettes, accessories and makeup tips"
+    ],
+    "audience": "creators and small teams",
+    "format": "PDF fashion guide, 35 pages",
+    "tools": "any device",
+    "licenseIncluded": false,
+    "commercialExtra": 0,
+    "image": "uploads/fashion-guide.jpg",
+    "file": {
+      "name": "soft-girl-fashion-guide.pdf",
+      "size": 6450273,
+      "type": "application/pdf"
+    },
+    "hasFile": true,
+    "seller": true,
+    "fileUrl": "files/soft-girl-fashion-guide.pdf"
+  },
+  {
+    "id": "seller-mxvuwtfnd0bc7c71",
+    "code": "AS",
+    "title": "Anime Study Room Virtual Background Pack",
+    "category": "Digital Art",
+    "cover": "custom",
+    "theme": "ink",
+    "price": 349,
+    "featured": -985,
+    "date": 115,
+    "tagline": "Cozy anime study rooms as virtual backgrounds for calls and streams.",
+    "description": "Make your next video call or stream feel cozy and fun. This pack includes 20 anime style virtual backgrounds in JPG format at 1672 x 941 pixels. The set includes study rooms, bedrooms and workspaces with warm, relaxing details. Upload any image as your virtual background in your video app, or use it as a desktop wallpaper.",
+    "includes": [
+      "20 JPG virtual backgrounds",
+      "1672 x 941 pixels for widescreen calls",
+      "Study rooms, bedrooms and cozy workspaces"
+    ],
+    "highlights": [
+      "20 JPG virtual backgrounds",
+      "1672 x 941 pixels for widescreen calls",
+      "Study rooms, bedrooms and cozy workspaces"
+    ],
+    "audience": "creators and small teams",
+    "format": "ZIP with 20 JPG backgrounds, 1672 x 941",
+    "tools": "any device",
+    "licenseIncluded": false,
+    "commercialExtra": 0,
+    "image": "uploads/study-room-backgrounds.jpg",
+    "file": {
+      "name": "anime-study-room-backgrounds.zip",
+      "size": 4046687,
+      "type": "application/zip"
+    },
+    "hasFile": true,
+    "seller": true,
+    "fileUrl": "files/anime-study-room-backgrounds.zip"
   }
 ];
