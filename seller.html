@@ -97,7 +97,7 @@
             <section class="pcard seller-side-card">
               <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Seller studio</p>
               <h2 class="seller-side-title">Your shop</h2>
-              <p class="seller-side-lead">Upload products, publish listings and look after buyers and orders.</p>
+              <p class="seller-side-lead">Upload products, send listings for admin review and look after buyers and orders.</p>
               <div class="seller-side-actions">
                 <a class="btn btn-ghost btn-small" href="profile.html">Back to profile</a>
                 <a class="btn btn-ghost btn-small" href="sale.html">Sale page</a>
@@ -114,7 +114,7 @@
           <div class="seller-main">
           <div class="seller-stats" aria-label="Shop overview">
             <div class="pcard stat-card reveal"><span>Published</span><strong id="statPublished">0</strong><small>Live in the shop</small></div>
-            <div class="pcard stat-card reveal"><span>Drafts</span><strong id="statDrafts">0</strong><small>Hidden from buyers</small></div>
+            <div class="pcard stat-card reveal"><span>Not live</span><strong id="statDrafts">0</strong><small>Draft, review or rejected</small></div>
             <div class="pcard stat-card reveal"><span>Buyers</span><strong id="statBuyers">0</strong><small>Buyer accounts</small></div>
             <div class="pcard stat-card reveal"><span>Orders</span><strong id="statOrders">0</strong><small>All orders</small></div>
             <div class="pcard stat-card reveal"><span>Sales</span><strong id="statSales">0</strong><small>After refunds</small></div>
@@ -225,8 +225,9 @@
                 </label>
               </div>
 
+              <p class="field-hint listing-review-hint">Every product is checked by an admin before it goes live in the shop.</p>
               <div class="listing-form-actions">
-                <button class="btn btn-primary" type="submit" id="listingSavePublish">Publish listing</button>
+                <button class="btn btn-primary" type="submit" id="listingSavePublish">Submit for review</button>
                 <button class="btn btn-ghost" type="button" id="listingSaveDraft">Save draft</button>
                 <button class="btn btn-ghost" type="button" id="listingCancelBtn">Cancel</button>
               </div>
@@ -293,6 +294,7 @@
           <a href="sale.html">Sale page</a>
           <a href="profile.html">Your profile</a>
           <a href="seller.html">Seller studio</a>
+          <a href="admin.html">Admin panel</a>
           <a href="index.html#details">Shop details</a>
         </div>
 

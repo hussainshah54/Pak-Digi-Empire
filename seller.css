@@ -199,3 +199,9 @@
   .listing-media-grid{grid-template-columns:1fr}
   .media-previews{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 }
+
+/* Product review states */
+.status-pending{background:#FFF6E5;color:#8A5A00;border:1px solid #F1D9A6}
+.listing-review-hint{margin:0 0 10px!important;color:var(--muted)}
+.listing-review-note{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}
+.listing-review-note.is-rejected{color:var(--red);font-weight:600}

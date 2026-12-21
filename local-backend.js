@@ -431,7 +431,7 @@
     };
   }
   async function publishedRows() {
-    return (await rest('GET', 'products?status=eq.published&select=*&order=sort.asc,created_at.asc&limit=200')) || [];
+    return (await rest('GET', 'products?status=eq.published&review_status=eq.approved&select=*&order=sort.asc,created_at.asc&limit=200')) || [];
   }
   async function publishedCards() {
     const rows = await publishedRows();
@@ -467,7 +467,8 @@
     if (!images.length && typeof d.image === 'string' && d.image) images.push(d.image);
     const videos = (Array.isArray(d.videos) ? d.videos.filter((x) => typeof x === 'string' && x) : []);
     return {
-      id: row.id, status: row.status, title: d.title || '', category: normalizeCategory(d.category) || 'Templates', format: d.format || '',
+      id: row.id, status: row.status, reviewStatus: row.review_status || 'pending', reviewNote: row.review_note || '', reviewedAt: row.reviewed_at || null,
+      title: d.title || '', category: normalizeCategory(d.category) || 'Templates', format: d.format || '',
       price: Number(d.price) || 0, tagline: d.tagline || '', description: d.description || '',
       includes: Array.isArray(d.includes) ? d.includes : [], commercial: d.commercial === true,
       image: images[0] || '', images: images, videos: videos, file: d.file || null,
@@ -651,7 +652,7 @@
     }
     if (fields.file) return { fields: fields };
     if (status === 'published' && isDigitalCategory(category) && !(data.file && data.file.name)) {
-      fields.file = 'Add a digital file before you publish. You can save a draft without a file.';
+      fields.file = 'Add a digital file before you send it for review. You can save a draft without a file.';
     }
     if (Object.keys(fields).length) return { fields: fields };
     Object.assign(data, { title: title, category: category, format: format || 'Digital download', price: price, tagline: tagline, description: description, includes: includes, commercial: commercial });
@@ -715,8 +716,15 @@
   }
   function listingError(err) {
     const msg = sbMessage(err);
-    if (/Add a digital file/i.test(msg)) return makeError(422, 'invalid', 'Please check the marked fields.', { file: 'Add a digital file before publishing.' });
+    if (/Add a digital file/i.test(msg)) return makeError(422, 'invalid', 'Please check the marked fields.', { file: 'Add a digital file before sending for review.' });
     if (/duplicate key/i.test(msg)) return makeError(409, 'taken', 'That account detail is already in use. Try another.');
+    return makeError(400, 'error', msg);
+  }
+  function adminError(err) {
+    const msg = sbMessage(err);
+    if (/Sign in/i.test(msg)) return makeError(401, 'auth', msg);
+    if (/Admin access/i.test(msg)) return makeError(403, 'forbidden', msg);
+    if (/not found/i.test(msg)) return makeError(404, 'missing', msg);
     return makeError(400, 'error', msg);
   }
 
@@ -747,9 +755,9 @@
     const myReview = reviews.find((r) => r.mine) || null;
     if (user) {
       try {
-        const productRows = await rest('GET', 'products?id=eq.' + encodeURIComponent(productId) + '&select=id,owner_id,status');
+        const productRows = await rest('GET', 'products?id=eq.' + encodeURIComponent(productId) + '&select=id,owner_id,status,review_status');
         const product = productRows && productRows[0];
-        if (product && product.status === 'published' && product.owner_id !== user.id) {
+        if (product && product.status === 'published' && product.review_status === 'approved' && product.owner_id !== user.id) {
           const orders = (await rest('GET', 'orders?user_id=eq.' + encodeURIComponent(user.id) + '&status=eq.paid&select=items')) || [];
           isBuyer = orders.some((o) => Array.isArray(o.items) && o.items.some((it) => it && it.id === productId));
           canReview = isBuyer;
@@ -1217,7 +1225,7 @@
   on('POST', '/api/seller/products', async (ctx, params, form, user) => {
     requireSeller(user);
     if (!form || typeof form.get !== 'function') throw makeError(400, 'bad_form', 'Invalid upload.');
-    const status = String(form.get('status') || '') === 'published' ? 'published' : 'draft';
+    const status = String(form.get('status') || '') === 'published' ? 'pending' : 'draft';
     const id = 'seller-' + Date.now().toString(36) + randomHex(4);
     const parsed = await parseListingForm(form, null, id, user.id);
     if (parsed.fields) throw makeError(422, 'invalid', 'Please check the marked fields.', parsed.fields);
@@ -1235,7 +1243,7 @@
     let row;
     try {
       const rows = await rest('POST', 'products', {
-        id: id, owner_id: user.id, owner_email: user.email, status: status, sort: 2000, data: rowData,
+        id: id, owner_id: user.id, owner_email: user.email, status: status, review_status: 'pending', review_note: '', sort: 2000, data: rowData,
         created_at: now, updated_at: now
       }, { prefer: 'return=representation' });
       row = rows && rows[0];
@@ -1257,7 +1265,7 @@
     const rows = await rest('GET', 'products?id=eq.' + encodeURIComponent(params.id) + '&owner_id=eq.' + encodeURIComponent(user.id) + '&select=*');
     if (!rows || !rows.length) throw makeError(404, 'missing', 'Listing not found.');
     const row = rows[0];
-    const status = String(form.get('status') || '') === 'published' ? 'published' : 'draft';
+    const status = String(form.get('status') || '') === 'published' ? 'pending' : 'draft';
     const parsed = await parseListingForm(form, row, row.id, user.id);
     if (parsed.fields) throw makeError(422, 'invalid', 'Please check the marked fields.', parsed.fields);
     let uploadedMedia = [];
@@ -1272,13 +1280,13 @@
     const rowData = Object.assign({}, parsed.data, { status: status, createdAt: (row.data && row.data.createdAt) || row.created_at, updatedAt: now });
     let updated;
     try {
-      const res = await rest('PATCH', 'products?id=eq.' + encodeURIComponent(row.id), { status: status, data: rowData, updated_at: now }, { prefer: 'return=representation' });
+      const res = await rest('PATCH', 'products?id=eq.' + encodeURIComponent(row.id), { status: status, review_status: 'pending', review_note: '', reviewed_at: null, reviewed_by: null, data: rowData, updated_at: now }, { prefer: 'return=representation' });
       updated = res && res[0];
     } catch (err) { await cleanupUploadUrls(uploadedMedia); throw listingError(err); }
     if (parsed.pendingFile) {
       try { await storageUpload('product-files', parsed.data.filePath, parsed.pendingFile, parsed.data.file.type); }
       catch (err) {
-        try { await rest('PATCH', 'products?id=eq.' + encodeURIComponent(row.id), { status: row.status, data: row.data, updated_at: now }); } catch (e2) { /* ignore */ }
+        try { await rest('PATCH', 'products?id=eq.' + encodeURIComponent(row.id), { status: row.status, review_status: row.review_status, review_note: row.review_note, data: row.data, updated_at: now }); } catch (e2) { /* ignore */ }
         await cleanupUploadUrls(uploadedMedia);
         throw makeError(422, 'invalid', 'The file could not be uploaded. Try a smaller file or check your connection.', { file: 'The file could not be uploaded. Try a smaller file or check your connection.' });
       }
@@ -1315,17 +1323,19 @@
     const rows = await rest('GET', 'products?id=eq.' + encodeURIComponent(params.id) + '&owner_id=eq.' + encodeURIComponent(user.id) + '&select=*');
     if (!rows || !rows.length) throw makeError(404, 'missing', 'Listing not found.');
     const row = rows[0];
-    const status = b && b.status === 'published' ? 'published' : 'draft';
+    const wantsReview = b && b.status === 'published';
+    const status = wantsReview ? 'pending' : 'draft';
     const d = Object.assign({}, row.data || {});
-    if (status === 'published' && isDigitalCategory(d.category) && !(d.file && d.file.name)) throw makeError(422, 'invalid', 'Add a digital file before publishing.', { file: 'Add a digital file before publishing.' });
+    if (wantsReview && isDigitalCategory(d.category) && !(d.file && d.file.name)) throw makeError(422, 'invalid', 'Add a digital file before sending for review.', { file: 'Add a digital file before sending for review.' });
     const now = new Date().toISOString();
     d.status = status; d.updatedAt = now;
+    const patch = { status: status, review_status: 'pending', review_note: '', reviewed_at: null, reviewed_by: null, data: d, updated_at: now };
     let updated;
     try {
-      const res = await rest('PATCH', 'products?id=eq.' + encodeURIComponent(row.id), { status: status, data: d, updated_at: now }, { prefer: 'return=representation' });
+      const res = await rest('PATCH', 'products?id=eq.' + encodeURIComponent(row.id), patch, { prefer: 'return=representation' });
       updated = res && res[0];
     } catch (err) { throw listingError(err); }
-    return { listing: listingForClient(updated || Object.assign({}, row, { status: status, data: d, updated_at: now })) };
+    return { listing: listingForClient(updated || Object.assign({}, row, patch)) };
   });
 
   on('PATCH', '/api/seller/orders/:id/status', async (ctx, params, b, user) => {
@@ -1366,6 +1376,33 @@
       throw listingError(err);
     }
     return { ok: true };
+  });
+
+  on('GET', '/api/admin/overview', async () => {
+    try { return await rpc('pde_admin_overview', {}); } catch (err) { throw adminError(err); }
+  });
+  on('GET', '/api/admin/accounts', async () => {
+    try { return await rpc('pde_admin_accounts', {}); } catch (err) { throw adminError(err); }
+  });
+  on('POST', '/api/admin/accounts/:id/status', async (ctx, params, b) => {
+    try { return await rpc('pde_admin_set_account_status', { p_user_id: params.id, p_status: b && b.status }); } catch (err) { throw adminError(err); }
+  });
+  on('POST', '/api/admin/accounts/:id/role', async (ctx, params, b) => {
+    try { return await rpc('pde_admin_set_account_role', { p_user_id: params.id, p_role: b && b.role }); } catch (err) { throw adminError(err); }
+  });
+  on('GET', '/api/admin/products', async () => {
+    try { return await rpc('pde_admin_products', {}); } catch (err) { throw adminError(err); }
+  });
+  on('POST', '/api/admin/products/:id/review', async (ctx, params, b) => {
+    const action = b && b.action;
+    const note = b && typeof b.note === 'string' ? b.note : '';
+    try { return await rpc('pde_admin_review_product', { p_product_id: params.id, p_action: action, p_note: note }); } catch (err) { throw adminError(err); }
+  });
+  on('GET', '/api/admin/orders', async () => {
+    try { return await rpc('pde_admin_orders', {}); } catch (err) { throw adminError(err); }
+  });
+  on('POST', '/api/admin/orders/:id/status', async (ctx, params, b) => {
+    try { return await rpc('pde_admin_set_order_status', { p_id: params.id, p_status: b && b.status }); } catch (err) { throw adminError(err); }
   });
 
   on('POST', '/api/orders', async (ctx, params, b, user) => {

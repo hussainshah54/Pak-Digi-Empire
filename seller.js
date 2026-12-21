@@ -593,7 +593,7 @@
       else await api.upload('POST', '/api/seller/products', form);
       closeEditor();
       await loadOverview();
-      if (status === 'published') toast(editing ? 'Listing updated' : 'Listing published', '“' + data.title + '” is live in the shop for every account.', 'success');
+      if (status === 'published') toast('Listing sent for review', '“' + data.title + '” will go live after an admin approves it.', 'success');
       else toast('Saved to drafts', '“' + data.title + '” is saved as a draft.', 'success');
     } catch (err) {
       if (err.fields && Object.keys(err.fields).length) setListingError(err.fields);
@@ -609,10 +609,10 @@
       await api.patch('/api/seller/products/' + encodeURIComponent(id) + '/status', { status: 'published' });
       const item = state.listings.find((l) => l.id === id);
       await loadOverview();
-      toast('Listing published', '“' + ((item && item.title) || 'Your listing') + '” is now live in the shop.', 'success');
+      toast('Listing sent for review', '“' + ((item && item.title) || 'Your listing') + '” will go live after an admin approves it.', 'success');
     } catch (err) {
       if (err.fields && err.fields.file) toast('Add a file first', err.fields.file, 'info');
-      else toast('Could not publish', err.message || 'Try again.', 'info');
+      else toast('Could not send for review', err.message || 'Try again.', 'info');
     }
   }
 
@@ -652,7 +652,10 @@
   }
 
   function listingRow(item) {
-    const published = item.status === 'published';
+    const status = item.status === 'published' ? 'published' : item.status === 'pending' ? 'pending' : item.status === 'rejected' ? 'rejected' : 'draft';
+    const published = status === 'published';
+    const pillClass = status === 'published' ? 'status-published' : status === 'pending' ? 'status-pending' : status === 'rejected' ? 'status-suspended' : 'status-draft';
+    const statusLabel = status === 'published' ? 'Published' : status === 'pending' ? 'In review' : status === 'rejected' ? 'Rejected' : 'Draft';
     const theme = themeForCategory(item.category);
     const thumb = item.image
       ? '<span class="listing-thumb theme-' + theme + '"><img src="' + esc(item.image) + '" alt="" loading="lazy" /></span>'
@@ -660,16 +663,22 @@
     const fileInfo = item.file && item.file.name
       ? '<span class="listing-file">' + ICON.file + esc(item.file.name) + ' (' + formatBytes(item.file.size) + ')</span>'
       : '<span class="listing-file is-missing">' + ICON.file + 'No file attached yet</span>';
+    const reviewLine = status === 'rejected'
+      ? '<p class="listing-review-note is-rejected">' + (item.reviewNote ? 'Admin note: ' + esc(item.reviewNote) : 'This listing was rejected by an admin. Edit it and submit it again.') + '</p>'
+      : status === 'pending' ? '<p class="listing-review-note">Waiting for admin review. It will go live after approval.</p>' : '';
+    const actionBtn = published
+      ? '<button class="btn btn-ghost" type="button" data-unpublish-listing="' + esc(item.id) + '">Move to draft</button>'
+      : status === 'pending'
+        ? ''
+        : '<button class="btn btn-primary" type="button" data-publish-listing="' + esc(item.id) + '"' + (item.file || !isDigitalCategory(item.category) ? '' : ' disabled title="Add a file in Edit before sending for review"') + '>' + (status === 'rejected' ? 'Resubmit for review' : 'Submit for review') + '</button>';
     return '<article class="listing-row">' + thumb +
       '<div class="listing-main">' +
-        '<div class="listing-title-row"><strong>' + esc(item.title) + '</strong><span class="status-pill ' + (published ? 'status-published' : 'status-draft') + '">' + (published ? 'Published' : 'Draft') + '</span></div>' +
+        '<div class="listing-title-row"><strong>' + esc(item.title) + '</strong><span class="status-pill ' + pillClass + '">' + statusLabel + '</span></div>' +
         '<span class="listing-meta">' + esc(item.category) + ' · ' + esc(item.format || 'Digital download') + ' · ' + formatPKR(item.price) + '</span>' +
-        fileInfo +
+        fileInfo + reviewLine +
         '<div class="listing-actions">' +
           '<button class="btn btn-ghost" type="button" data-edit-listing="' + esc(item.id) + '">Edit</button>' +
-          (published
-            ? '<button class="btn btn-ghost" type="button" data-unpublish-listing="' + esc(item.id) + '">Move to draft</button>'
-            : '<button class="btn btn-primary" type="button" data-publish-listing="' + esc(item.id) + '"' + (item.file || !isDigitalCategory(item.category) ? '' : ' disabled title="Add a file in Edit before publishing"') + '>Publish</button>') +
+          actionBtn +
           '<button class="btn btn-ghost" type="button" data-delete-listing="' + esc(item.id) + '">Delete</button>' +
         '</div>' +
       '</div>' +
@@ -681,7 +690,7 @@
     if (!el) return;
     setText('#listingCount', String(state.listings.length));
     if (!state.listings.length) {
-      el.innerHTML = '<div class="seller-empty"><span class="seller-empty-icon" aria-hidden="true">' + ICON.box + '</span><div><strong>No listings yet</strong><p>Use the Upload product button above to add your first item. Save it as a draft while you work, then publish it to the shop.</p></div></div>';
+      el.innerHTML = '<div class="seller-empty"><span class="seller-empty-icon" aria-hidden="true">' + ICON.box + '</span><div><strong>No listings yet</strong><p>Use the Upload product button above to add your first item. Save it as a draft while you work, then submit it for admin review to go live.</p></div></div>';
       return;
     }
     el.innerHTML = state.listings.map(listingRow).join('');

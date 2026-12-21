@@ -827,8 +827,13 @@
     refreshMoneyViews();
     syncCheckoutIdentity();
     if (authModal && authModal.open) authModal.close();
-    if (new URLSearchParams(window.location.search).get('next') === 'seller') {
+    const nextTarget = new URLSearchParams(window.location.search).get('next');
+    if (nextTarget === 'seller') {
       window.location.href = 'seller.html';
+      return;
+    }
+    if (nextTarget === 'admin') {
+      window.location.href = 'admin.html';
       return;
     }
     const u = state.user;
