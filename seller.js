@@ -105,7 +105,9 @@
   const ALLOWED_VIDEO = ['video/mp4', 'video/webm', 'video/quicktime'];
   const IMAGE_MAX = 2 * 1024 * 1024;
   const VIDEO_MAX = 50 * 1024 * 1024;
+  const MIN_IMAGES = 5;
   const MAX_IMAGES = 20;
+  const MIN_VIDEOS = 1;
   const MAX_VIDEOS = 5;
   const ALLOWED_FILE_EXT = ['pdf', 'zip', 'rar', 'docx', 'xlsx', 'pptx', 'key', 'fig', 'psd', 'mp4', 'png', 'jpg', 'jpeg', 'webp'];
   const FILE_MAX = 50 * 1024 * 1024;
@@ -166,6 +168,7 @@
     if (!p) return 'receiving account';
     const names = { bank: 'Bank account', jazzcash: 'JazzCash account', easypaisa: 'EasyPaisa account', other: 'Other account' };
     const base = names[p.method] || 'Receiving account';
+    if (p.method === 'jazzcash' || p.method === 'easypaisa') return base + (p.account ? ' · ' + p.account : '');
     const digits = String(p.account || '').replace(/\s+/g, '');
     const last4 = digits.slice(-4);
     return base + (p.title ? ' · ' + p.title : '') + (last4 ? ' ending ' + last4 : '');
@@ -600,20 +603,20 @@
     if (title.length < 3) fail('listingTitle', 'listingTitleError', 'Enter a product title with at least 3 characters.');
     else if (title.length > 80) fail('listingTitle', 'listingTitleError', 'Keep the title to 80 characters or less.');
     if (CATEGORIES.indexOf(category) < 0) fail('listingCategory', 'listingCategoryError', 'Choose a category.');
-
-    if (status === 'published') {
-      if (format.length < 2) fail('listingFormat', 'listingFormatError', 'Enter the product format, like PDF guide.');
-      const price = Number(priceRaw);
-              if (priceRaw === '' || !Number.isFinite(price) || price < 0 || price > 1000000 || Math.round(price) !== price) fail('listingPrice', 'listingPriceError', 'Enter a whole number price, from 0 to 1,000,000.');
-      if (tagline.length < 8) fail('listingTagline', 'listingTaglineError', 'Add a short tagline with at least 8 characters.');
-      if (description.length < 20) fail('listingDescription', 'listingDescriptionError', 'Add a description with at least 20 characters.');
-      if (isDigitalCategory(category) && !state.editor.file) fail('listingFile', 'listingFileError', 'Add a digital file before you publish. You can save a draft without a file.');
-    } else {
-              if (priceRaw !== '' && (!Number.isFinite(Number(priceRaw)) || Number(priceRaw) < 0 || Math.round(Number(priceRaw)) !== Number(priceRaw))) fail('listingPrice', 'listingPriceError', 'Enter a whole number price.');
-    }
+    if (format.length < 2) fail('listingFormat', 'listingFormatError', 'Enter the product format, like PDF guide.');
+    const priceValue = Number(priceRaw);
+    if (priceRaw === '' || !Number.isFinite(priceValue) || priceValue < 0 || priceValue > 1000000 || Math.round(priceValue) !== priceValue) fail('listingPrice', 'listingPriceError', 'Enter a whole number price, from 0 to 1,000,000.');
+    if (tagline.length < 8) fail('listingTagline', 'listingTaglineError', 'Add a short tagline with at least 8 characters.');
+    if (description.length < 20) fail('listingDescription', 'listingDescriptionError', 'Add a description with at least 20 characters.');
+    if (includes.length < 1) fail('listingIncludes', 'listingIncludesError', 'Add at least one item to What you get.');
+    if (state.editor.images.length < MIN_IMAGES) fail('listingImages', 'listingImagesError', 'Add at least 5 photos.');
+    else if (state.editor.images.length > MAX_IMAGES) fail('listingImages', 'listingImagesError', 'Add up to 20 photos.');
+    if (state.editor.videos.length < MIN_VIDEOS) fail('listingVideos', 'listingVideosError', 'Add at least 1 video.');
+    else if (state.editor.videos.length > MAX_VIDEOS) fail('listingVideos', 'listingVideosError', 'Add up to 5 videos.');
+    if (!state.editor.file) fail('listingFile', 'listingFileError', 'Add a digital file.');
 
     if (firstInvalid) { firstInvalid.focus(); return null; }
-    const price = priceRaw === '' ? 0 : Math.round(Number(priceRaw));
+    const price = Math.round(priceValue);
     return {
       title, category, format: format || 'Digital download', price, tagline, description,
       includes, commercial, images: state.editor.images.slice(), videos: state.editor.videos.slice(),
@@ -622,7 +625,7 @@
   }
 
   function setListingError(fields) {
-    const map = { title: ['listingTitle', 'listingTitleError'], category: ['listingCategory', 'listingCategoryError'], format: ['listingFormat', 'listingFormatError'], price: ['listingPrice', 'listingPriceError'], tagline: ['listingTagline', 'listingTaglineError'], description: ['listingDescription', 'listingDescriptionError'], image: ['listingImages', 'listingImagesError'], images: ['listingImages', 'listingImagesError'], videos: ['listingVideos', 'listingVideosError'], file: ['listingFile', 'listingFileError'] };
+    const map = { title: ['listingTitle', 'listingTitleError'], category: ['listingCategory', 'listingCategoryError'], format: ['listingFormat', 'listingFormatError'], price: ['listingPrice', 'listingPriceError'], tagline: ['listingTagline', 'listingTaglineError'], description: ['listingDescription', 'listingDescriptionError'], includes: ['listingIncludes', 'listingIncludesError'], image: ['listingImages', 'listingImagesError'], images: ['listingImages', 'listingImagesError'], videos: ['listingVideos', 'listingVideosError'], file: ['listingFile', 'listingFileError'] };
     let first = null;
     Object.keys(fields || {}).forEach((key) => {
       const pair = map[key];
@@ -703,14 +706,20 @@
       toast('Add a receiving account', 'Add your receiving account in your profile before you submit a product.', 'info');
       return;
     }
+    const item = state.listings.find((l) => l.id === id);
     try {
       await api.patch('/api/seller/products/' + encodeURIComponent(id) + '/status', { status: 'published' });
-      const item = state.listings.find((l) => l.id === id);
       await loadOverview();
       toast('Listing sent for review', '“' + ((item && item.title) || 'Your listing') + '” will go live after an admin approves it.', 'success');
     } catch (err) {
-      if (err.fields && err.fields.file) toast('Add a file first', err.fields.file, 'info');
-      else toast('Could not send for review', err.message || 'Try again.', 'info');
+      const fields = err.fields || {};
+      const keys = Object.keys(fields);
+      if (keys.length) {
+        toast('Complete the listing first', fields[keys[0]], 'info');
+        if (item) openEditor(item);
+      } else {
+        toast('Could not send for review', err.message || 'Try again.', 'info');
+      }
     }
   }
 

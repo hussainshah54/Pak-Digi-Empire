@@ -325,7 +325,7 @@
                 <div class="payments-subhead">
                   <div>
                     <h3>Receiving account</h3>
-                    <p>Add the bank or wallet account where Pak Digi Empire should send your seller earnings. Use account details only. Do not enter card details here.</p>
+                    <p>Add the account where Pak Digi Empire should send your seller earnings. For JazzCash or EasyPaisa, enter only your phone number. For a bank account, add the account holder name, bank name and account number or IBAN. Do not enter card details here.</p>
                   </div>
                   <button class="btn btn-primary btn-small" type="button" id="addPayoutToggle">Add receiving account</button>
                 </div>
@@ -342,24 +342,30 @@
                     </select>
                     <span class="field-error" id="payoutMethodError" hidden></span>
                   </div>
-                  <div class="field">
-                    <label for="payoutTitle">Account holder name</label>
-                    <input id="payoutTitle" type="text" maxlength="100" placeholder="Name on the account" autocomplete="name" />
-                    <span class="field-error" id="payoutTitleError" hidden></span>
+                  <div class="field" id="payoutPhoneField" hidden>
+                    <label for="payoutPhone" id="payoutPhoneLabel">Phone number</label>
+                    <input id="payoutPhone" type="tel" inputmode="tel" maxlength="20" placeholder="03XX XXXXXXX" autocomplete="tel" />
+                    <span class="field-hint">We send your earnings to this phone number.</span>
+                    <span class="field-error" id="payoutPhoneError" hidden></span>
                   </div>
-                  <div class="field-row">
+                  <div class="field-row" id="payoutBankRow">
+                    <div class="field">
+                      <label for="payoutTitle">Account holder name</label>
+                      <input id="payoutTitle" type="text" maxlength="100" placeholder="Name on the account" autocomplete="name" />
+                      <span class="field-error" id="payoutTitleError" hidden></span>
+                    </div>
                     <div class="field">
                       <label for="payoutBank">Bank or wallet name</label>
                       <input id="payoutBank" type="text" maxlength="100" placeholder="Bank name or wallet service" autocomplete="off" />
                       <span class="field-error" id="payoutBankError" hidden></span>
                     </div>
-                    <div class="field">
-                      <label for="payoutAccountNumber">Account number or IBAN</label>
-                      <input id="payoutAccountNumber" type="text" maxlength="100" placeholder="Account number, IBAN or wallet number" autocomplete="off" />
-                      <span class="field-error" id="payoutAccountNumberError" hidden></span>
-                    </div>
                   </div>
-                  <div class="field">
+                  <div class="field" id="payoutAccountField">
+                    <label for="payoutAccountNumber">Account number or IBAN</label>
+                    <input id="payoutAccountNumber" type="text" maxlength="100" placeholder="Account number or IBAN" autocomplete="off" />
+                    <span class="field-error" id="payoutAccountNumberError" hidden></span>
+                  </div>
+                  <div class="field" id="payoutExtraField">
                     <label for="payoutExtra">Branch code or extra instructions <em>(optional)</em></label>
                     <input id="payoutExtra" type="text" maxlength="300" placeholder="Branch code, SWIFT code or notes" autocomplete="off" />
                     <span class="field-error" id="payoutExtraError" hidden></span>
@@ -414,7 +420,7 @@
                   </div>
                   <div id="pmWalletFields" hidden>
                     <div class="field">
-                      <label for="pmWallet">Mobile account number</label>
+                      <label for="pmWallet">Phone number</label>
                       <input id="pmWallet" type="tel" inputmode="tel" placeholder="03XX XXXXXXX" autocomplete="tel" />
                       <span class="field-error" id="pmWalletError" hidden></span>
                     </div>

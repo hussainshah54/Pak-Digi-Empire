@@ -46,7 +46,9 @@
   const ALLOWED_FILE_EXT = ['pdf', 'zip', 'rar', 'docx', 'xlsx', 'pptx', 'key', 'fig', 'psd', 'mp4', 'png', 'jpg', 'jpeg', 'webp'];
   const IMAGE_MAX = 2 * 1024 * 1024;
   const VIDEO_MAX = 50 * 1024 * 1024;
+  const MIN_LISTING_IMAGES = 5;
   const MAX_LISTING_IMAGES = 20;
+  const MIN_LISTING_VIDEOS = 1;
   const MAX_LISTING_VIDEOS = 5;
   const AVATAR_MAX = 400 * 1024;
   const FILE_MAX = 50 * 1024 * 1024;
@@ -530,17 +532,13 @@
     const status = statusRaw === 'published' ? 'published' : 'draft';
     if (title.length < 3) fields.title = 'Enter a product title with at least 3 characters.';
     if (ALL_CATEGORIES.indexOf(category) < 0) fields.category = 'Choose a category.';
+    if (format.length < 2) fields.format = 'Enter the product format, like PDF guide.';
     let price = 0;
-    if (status === 'published') {
-      if (format.length < 2) fields.format = 'Enter the product format, like PDF guide.';
-      if (priceRaw === '' || !/^\d+$/.test(priceRaw) || Number(priceRaw) > 1000000) fields.price = 'Enter a whole number price, from 0 to 1,000,000.';
-      else price = Number(priceRaw);
-      if (tagline.length < 8) fields.tagline = 'Add a short tagline with at least 8 characters.';
-      if (description.length < 20) fields.description = 'Add a description with at least 20 characters.';
-    } else {
-      if (priceRaw !== '' && (!/^\d+$/.test(priceRaw) || Number(priceRaw) > 1000000)) fields.price = 'Enter a whole number price.';
-      else if (priceRaw !== '') price = Number(priceRaw);
-    }
+    if (priceRaw === '' || !/^\d+$/.test(priceRaw) || Number(priceRaw) > 1000000) fields.price = 'Enter a whole number price, from 0 to 1,000,000.';
+    else price = Number(priceRaw);
+    if (tagline.length < 8) fields.tagline = 'Add a short tagline with at least 8 characters.';
+    if (description.length < 20) fields.description = 'Add a description with at least 20 characters.';
+    if (includes.length < 1) fields.includes = 'Add at least one item to What you get.';
     const data = existing ? Object.assign({}, existing.data || {}) : {};
     const pendingImages = [];
     const pendingVideos = [];
@@ -625,6 +623,8 @@
         });
       }
     }
+    if (!fields.images && nextImages.length < MIN_LISTING_IMAGES) fields.images = 'Add at least 5 photos.';
+    if (!fields.videos && nextVideos.length < MIN_LISTING_VIDEOS) fields.videos = 'Add at least 1 video.';
     if (fields.image || fields.images || fields.videos) return { fields: fields };
     data.images = nextImages;
     data.videos = nextVideos;
@@ -657,12 +657,38 @@
       data.fileUrl = '';
     }
     if (fields.file) return { fields: fields };
-    if (status === 'published' && isDigitalCategory(category) && !(data.file && data.file.name)) {
-      fields.file = 'Add a digital file before you send it for review. You can save a draft without a file.';
+    if (!(data.file && data.file.name)) {
+      fields.file = 'Add a digital file.';
     }
     if (Object.keys(fields).length) return { fields: fields };
     Object.assign(data, { title: title, category: category, format: format || 'Digital download', price: price, tagline: tagline, description: description, includes: includes, commercial: commercial });
     return { fields: null, data: data, pendingImages: pendingImages, pendingVideos: pendingVideos, pendingFile: pendingFile, oldFilePath: oldFilePath, removeOldFile: removeOldFile, status: status, uid: uid };
+  }
+  function listingRequirementFields(d) {
+    const data = d || {};
+    const fields = {};
+    const title = String(data.title || '').trim();
+    const category = normalizeCategory(data.category);
+    const format = String(data.format || '').trim();
+    const tagline = String(data.tagline || '').trim();
+    const description = String(data.description || '').trim();
+    const includes = Array.isArray(data.includes) ? data.includes.filter((item) => String(item || '').trim()) : [];
+    const images = Array.isArray(data.images) ? data.images.filter((u) => typeof u === 'string' && u) : [];
+    const videos = Array.isArray(data.videos) ? data.videos.filter((u) => typeof u === 'string' && u) : [];
+    const priceRaw = data.price == null ? '' : String(data.price).trim();
+    if (title.length < 3) fields.title = 'Enter a product title with at least 3 characters.';
+    if (ALL_CATEGORIES.indexOf(category) < 0) fields.category = 'Choose a category.';
+    if (format.length < 2) fields.format = 'Enter the product format, like PDF guide.';
+    if (priceRaw === '' || !/^\d+$/.test(priceRaw) || Number(priceRaw) > 1000000) fields.price = 'Enter a whole number price, from 0 to 1,000,000.';
+    if (tagline.length < 8) fields.tagline = 'Add a short tagline with at least 8 characters.';
+    if (description.length < 20) fields.description = 'Add a description with at least 20 characters.';
+    if (includes.length < 1) fields.includes = 'Add at least one item to What you get.';
+    if (images.length < MIN_LISTING_IMAGES) fields.images = 'Add at least 5 photos.';
+    if (images.length > MAX_LISTING_IMAGES) fields.images = 'Add up to 20 photos.';
+    if (videos.length < MIN_LISTING_VIDEOS) fields.videos = 'Add at least 1 video.';
+    if (videos.length > MAX_LISTING_VIDEOS) fields.videos = 'Add up to 5 videos.';
+    if (!(data.file && data.file.name)) fields.file = 'Add a digital file.';
+    return fields;
   }
   function uploadPathFromUrl(url) {
     const marker = '/storage/v1/object/public/uploads/';
@@ -815,15 +841,25 @@
     if (!user) throw makeError(401, 'auth', 'Sign in first.');
     if (!body) throw makeError(400, 'bad_json', 'Invalid request.');
     const method = String(body.method || '').trim().toLowerCase();
-    const title = clean(body.title, 100);
-    const bank = clean(body.bank, 100);
-    const account = clean(body.account, 100);
-    const extra = clean(body.extra, 300);
+    let title = clean(body.title, 100);
+    let bank = clean(body.bank, 100);
+    let account = clean(body.account || body.phone, 100);
+    let extra = clean(body.extra, 300);
     const fields = {};
+    const wallet = method === 'jazzcash' || method === 'easypaisa';
     if (['bank', 'jazzcash', 'easypaisa', 'other'].indexOf(method) < 0) fields.method = 'Choose an account type.';
-    if (title.length < 2) fields.title = 'Enter the account holder name.';
-    if (method === 'bank' && bank.length < 2) fields.bank = 'Enter the bank name for a bank account.';
-    if (account.length < 4) fields.account = 'Enter a valid account number, IBAN or wallet number.';
+    if (wallet) {
+      const digits = digitsOf(account);
+      if (digits.length < 10 || digits.length > 13) fields.account = 'Enter a valid phone number, like 0300 1234567.';
+      title = '';
+      bank = method === 'jazzcash' ? 'JazzCash' : 'EasyPaisa';
+      account = digits;
+      extra = '';
+    } else {
+      if (title.length < 2) fields.title = 'Enter the account holder name.';
+      if (method === 'bank' && bank.length < 2) fields.bank = 'Enter the bank name for a bank account.';
+      if (account.length < 4) fields.account = 'Enter a valid account number or IBAN.';
+    }
     if (Object.keys(fields).length) throw makeError(422, 'invalid', 'Please check the marked fields.', fields);
     let row;
     try {
@@ -1360,7 +1396,10 @@
     if (wantsReview) await requirePayoutAccount(user, 'Add your receiving account in your profile before you submit a product.');
     const status = wantsReview ? 'pending' : 'draft';
     const d = Object.assign({}, row.data || {});
-    if (wantsReview && isDigitalCategory(d.category) && !(d.file && d.file.name)) throw makeError(422, 'invalid', 'Add a digital file before sending for review.', { file: 'Add a digital file before sending for review.' });
+    if (wantsReview) {
+      const missing = listingRequirementFields(d);
+      if (Object.keys(missing).length) throw makeError(422, 'invalid', 'Complete all required listing fields before sending for review.', missing);
+    }
     const now = new Date().toISOString();
     d.status = status; d.updatedAt = now;
     const patch = { status: status, review_status: 'pending', review_note: '', reviewed_at: null, reviewed_by: null, data: d, updated_at: now };

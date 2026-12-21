@@ -616,6 +616,9 @@
     '</article>';
   }
   const PAYOUT_METHOD_LABEL = { bank: 'Bank account', jazzcash: 'JazzCash account', easypaisa: 'EasyPaisa account', other: 'Other account' };
+  function isWalletPayout(method) {
+    return method === 'jazzcash' || method === 'easypaisa';
+  }
   function renderPayoutAccount() {
     const list = $('#payoutAccountList');
     if (!list) return;
@@ -624,19 +627,50 @@
     const btn = $('#addPayoutToggle');
     if (payout && payout.method) {
       if (btn) btn.textContent = 'Edit receiving account';
+      const wallet = isWalletPayout(payout.method);
       list.innerHTML = '<article class="payout-account-card">' +
         '<div class="payout-account-top"><span class="payout-brand">' + esc(PAYOUT_METHOD_LABEL[payout.method] || 'Receiving account') + '</span><span class="payout-ready">Ready for payouts</span></div>' +
-        '<strong class="payout-account-title">' + esc(payout.title || '') + '</strong>' +
-        '<div class="payout-account-meta">' +
-          (payout.bank ? '<span><b>Bank or wallet</b>' + esc(payout.bank) + '</span>' : '') +
-          '<span><b>Account number</b>' + esc(payout.account || '') + '</span>' +
-          (payout.extra ? '<span><b>Extra details</b>' + esc(payout.extra) + '</span>' : '') +
-        '</div>' +
+        (wallet
+          ? '<strong class="payout-account-title">' + esc(payout.account || '') + '</strong>'
+          : '<strong class="payout-account-title">' + esc(payout.title || '') + '</strong>' +
+            '<div class="payout-account-meta">' +
+              (payout.bank ? '<span><b>Bank or wallet</b>' + esc(payout.bank) + '</span>' : '') +
+              '<span><b>Account number</b>' + esc(payout.account || '') + '</span>' +
+              (payout.extra ? '<span><b>Extra details</b>' + esc(payout.extra) + '</span>' : '') +
+            '</div>') +
       '</article>';
       return;
     }
     if (btn) btn.textContent = 'Add receiving account';
     list.innerHTML = '<div class="profile-empty"><span class="profile-empty-icon" aria-hidden="true">' + ICON.card + '</span><div><strong>No receiving account saved</strong><p>Add a bank, JazzCash, EasyPaisa or other account where you want to receive your seller earnings.</p></div><button class="btn btn-ghost btn-small" type="button" data-open-payout-form>Add receiving account</button></div>';
+  }
+  function syncPayoutType() {
+    const form = $('#payoutForm');
+    if (!form) return;
+    const method = ($('#payoutMethod') && $('#payoutMethod').value) || 'bank';
+    const wallet = isWalletPayout(method);
+    const show = (sel, visible) => { const el = $(sel); if (el) el.hidden = !visible; };
+    show('#payoutPhoneField', wallet);
+    show('#payoutBankRow', !wallet);
+    show('#payoutAccountField', !wallet);
+    show('#payoutExtraField', !wallet);
+    const label = $('#payoutPhoneLabel');
+    if (label) label.textContent = (method === 'jazzcash' ? 'JazzCash' : method === 'easypaisa' ? 'EasyPaisa' : 'Wallet') + ' phone number';
+    const phone = $('#payoutPhone');
+    if (phone) phone.placeholder = '03XX XXXXXXX';
+    if (wallet) {
+      ['payoutTitle', 'payoutBank', 'payoutAccountNumber', 'payoutExtra'].forEach((id) => {
+        const input = $('#' + id);
+        const err = $('#' + id + 'Error');
+        if (input) { input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); }
+        if (err) { err.textContent = ''; err.hidden = true; }
+      });
+    } else {
+      const p = $('#payoutPhone');
+      const pe = $('#payoutPhoneError');
+      if (p) { p.removeAttribute('aria-invalid'); p.removeAttribute('aria-describedby'); }
+      if (pe) { pe.textContent = ''; pe.hidden = true; }
+    }
   }
   function renderPayments() {
     const list = $('#paymentList');
@@ -661,13 +695,16 @@
       if ($('#payoutBank')) $('#payoutBank').value = payout.bank || '';
       if ($('#payoutAccountNumber')) $('#payoutAccountNumber').value = payout.account || '';
       if ($('#payoutExtra')) $('#payoutExtra').value = payout.extra || '';
+      if ($('#payoutPhone')) $('#payoutPhone').value = isWalletPayout(payout.method) ? (payout.account || '') : '';
     } else {
       form.reset();
     }
+    syncPayoutType();
+    const method = ($('#payoutMethod') && $('#payoutMethod').value) || 'bank';
     const btn = $('#addPayoutToggle');
     if (btn) btn.textContent = 'Close form';
     window.setTimeout(() => {
-      const field = $('#payoutTitle');
+      const field = isWalletPayout(method) ? $('#payoutPhone') : $('#payoutTitle');
       if (field && !form.hidden) field.focus({ preventScroll: true });
     }, 60);
     if (form.scrollIntoView) form.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'nearest' });
@@ -675,6 +712,7 @@
   function closePayoutForm() {
     const form = $('#payoutForm');
     if (form) { form.hidden = true; form.reset(); clearFormErrors(form); }
+    syncPayoutType();
     const u = accountRecord();
     const btn = $('#addPayoutToggle');
     if (btn) btn.textContent = u && u.payoutAccount && u.payoutAccount.method ? 'Edit receiving account' : 'Add receiving account';
@@ -685,15 +723,27 @@
     if (!form || !state.user) return;
     clearFormErrors(form);
     const method = $('#payoutMethod').value || '';
-    const title = ($('#payoutTitle').value || '').trim();
-    const bank = ($('#payoutBank').value || '').trim();
-    const account = ($('#payoutAccountNumber').value || '').trim();
-    const extra = ($('#payoutExtra').value || '').trim();
+    const wallet = isWalletPayout(method);
+    let title = '';
+    let bank = '';
+    let account = '';
+    let extra = '';
     let first = null;
     if (!method) first = first || failField('payoutMethod', 'payoutMethodError', 'Choose an account type.');
-    if (title.length < 2) first = first || failField('payoutTitle', 'payoutTitleError', 'Enter the account holder name.');
-    if (method === 'bank' && bank.length < 2) first = first || failField('payoutBank', 'payoutBankError', 'Enter the bank name for a bank account.');
-    if (account.length < 4) first = first || failField('payoutAccountNumber', 'payoutAccountNumberError', 'Enter a valid account number, IBAN or wallet number.');
+    if (wallet) {
+      const digits = digitsOf($('#payoutPhone') ? $('#payoutPhone').value : '');
+      if (digits.length < 10 || digits.length > 13) first = first || failField('payoutPhone', 'payoutPhoneError', 'Enter a valid phone number, like 0300 1234567.');
+      bank = method === 'jazzcash' ? 'JazzCash' : 'EasyPaisa';
+      account = digits;
+    } else {
+      title = ($('#payoutTitle').value || '').trim();
+      bank = ($('#payoutBank').value || '').trim();
+      account = ($('#payoutAccountNumber').value || '').trim();
+      extra = ($('#payoutExtra').value || '').trim();
+      if (title.length < 2) first = first || failField('payoutTitle', 'payoutTitleError', 'Enter the account holder name.');
+      if (method === 'bank' && bank.length < 2) first = first || failField('payoutBank', 'payoutBankError', 'Enter the bank name for a bank account.');
+      if (account.length < 4) first = first || failField('payoutAccountNumber', 'payoutAccountNumberError', 'Enter a valid account number or IBAN.');
+    }
     if (first) { first.focus(); return; }
     const submitBtn = form.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
@@ -705,7 +755,7 @@
       renderProfile();
       toast('Receiving account saved', 'Your seller earnings will be sent to this account.', 'success');
     } catch (err) {
-      const map = { method: ['payoutMethod', 'payoutMethodError'], title: ['payoutTitle', 'payoutTitleError'], bank: ['payoutBank', 'payoutBankError'], account: ['payoutAccountNumber', 'payoutAccountNumberError'], extra: ['payoutExtra', 'payoutExtraError'] };
+      const map = { method: ['payoutMethod', 'payoutMethodError'], title: ['payoutTitle', 'payoutTitleError'], bank: ['payoutBank', 'payoutBankError'], account: wallet ? ['payoutPhone', 'payoutPhoneError'] : ['payoutAccountNumber', 'payoutAccountNumberError'], extra: ['payoutExtra', 'payoutExtraError'] };
       let shown = null;
       Object.keys((err && err.fields) || {}).forEach((key) => {
         const pair = map[key];
@@ -1617,11 +1667,16 @@
   const payoutForm = $('#payoutForm');
   if (payoutForm) {
     payoutForm.addEventListener('submit', handlePayoutSave);
+    const payoutMethod = $('#payoutMethod');
+    if (payoutMethod) payoutMethod.addEventListener('change', () => { syncPayoutType(); });
+    const payoutPhone = $('#payoutPhone');
+    if (payoutPhone) payoutPhone.addEventListener('input', () => { payoutPhone.value = digitsOf(payoutPhone.value).slice(0, 13); });
     $$('input, select', payoutForm).forEach((el) => el.addEventListener('input', () => {
       el.removeAttribute('aria-invalid');
       const err = $('#' + el.id + 'Error');
       if (err) { err.textContent = ''; err.hidden = true; }
     }));
+    syncPayoutType();
   }
 
   // Payment method form events

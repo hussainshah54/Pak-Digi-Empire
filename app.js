@@ -1606,7 +1606,7 @@
     } else if (activeType !== 'saved') {
       const label = activeType === 'jazzcash' ? 'JazzCash' : 'EasyPaisa';
       payFields = '<div class="pay-fields">' +
-        '<div class="field"><label for="coWallet">' + label + ' mobile number</label><input id="coWallet" name="wallet" type="tel" inputmode="tel" placeholder="03XX XXXXXXX" value="' + esc(d.wallet) + '" autocomplete="tel" /><span class="field-error" id="coWalletError" hidden></span></div>' +
+        '<div class="field"><label for="coWallet">' + label + ' phone number</label><input id="coWallet" name="wallet" type="tel" inputmode="tel" placeholder="03XX XXXXXXX" value="' + esc(d.wallet) + '" autocomplete="tel" /><span class="field-error" id="coWalletError" hidden></span></div>' +
         '<div class="field"><label for="coReference">Transaction ID</label><input id="coReference" name="reference" type="text" placeholder="e.g. 1234567890" value="' + esc(d.reference || '') + '" autocomplete="off" spellcheck="false" /><span class="field-hint">Send the payment first, then paste the transaction ID from your wallet app so the seller can verify it.</span><span class="field-error" id="coReferenceError" hidden></span></div>' +
       '</div>';
     }

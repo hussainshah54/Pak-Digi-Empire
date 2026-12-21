@@ -174,68 +174,69 @@
 
               <div class="field">
                 <label for="listingTitle">Product title</label>
-                <input id="listingTitle" name="title" type="text" maxlength="80" placeholder="e.g. Notion Client Portal" />
+                <input id="listingTitle" name="title" type="text" maxlength="80" placeholder="e.g. Notion Client Portal" required />
                 <span class="field-error" id="listingTitleError" hidden></span>
               </div>
 
               <div class="field-row">
                 <div class="field">
                   <label for="listingCategory">Category</label>
-                  <select id="listingCategory" name="category"></select>
+                  <select id="listingCategory" name="category" required></select>
                   <span class="field-error" id="listingCategoryError" hidden></span>
                 </div>
                 <div class="field">
                   <label for="listingFormat">Format</label>
-                  <input id="listingFormat" name="format" type="text" maxlength="60" placeholder="e.g. Notion template" />
+                  <input id="listingFormat" name="format" type="text" maxlength="60" placeholder="e.g. Notion template" required />
                   <span class="field-error" id="listingFormatError" hidden></span>
                 </div>
               </div>
 
               <div class="field">
                 <label for="listingPrice">Price</label>
-                <input id="listingPrice" name="price" type="number" inputmode="numeric" min="0" step="1" placeholder="2499" />
+                <input id="listingPrice" name="price" type="number" inputmode="numeric" min="0" step="1" placeholder="2499" required />
                 <span class="field-hint" id="listingFeeHint"></span>
                 <span class="field-error" id="listingPriceError" hidden></span>
               </div>
 
               <div class="field">
                 <label for="listingTagline">Short tagline</label>
-                <input id="listingTagline" name="tagline" type="text" maxlength="120" placeholder="One line that says what it helps buyers do." />
+                <input id="listingTagline" name="tagline" type="text" maxlength="120" placeholder="One line that says what it helps buyers do." required />
                 <span class="field-error" id="listingTaglineError" hidden></span>
               </div>
 
               <div class="field">
                 <label for="listingDescription">Description</label>
-                <textarea id="listingDescription" name="description" rows="3" maxlength="600" placeholder="What is inside, who it is for and what buyers can do with it."></textarea>
+                <textarea id="listingDescription" name="description" rows="3" maxlength="600" placeholder="What is inside, who it is for and what buyers can do with it." required></textarea>
                 <span class="field-error" id="listingDescriptionError" hidden></span>
               </div>
 
               <div class="field">
-                <label for="listingIncludes">What you get <em>(optional)</em></label>
-                <textarea id="listingIncludes" name="includes" rows="3" placeholder="Put one item on each line, e.g.&#10;12 page PDF guide&#10;Editable Canva file"></textarea>
-                <span class="field-hint">One item on each line, up to 6 items.</span>
+                <label for="listingIncludes">What you get</label>
+                <textarea id="listingIncludes" name="includes" rows="3" placeholder="Put one item on each line, e.g.&#10;12 page PDF guide&#10;Editable Canva file" required></textarea>
+                <span class="field-hint">Add at least 1 item. One item on each line, up to 6 items.</span>
+                <span class="field-error" id="listingIncludesError" hidden></span>
               </div>
 
               <div class="listing-media-grid">
                 <div class="upload-box">
-                  <label for="listingImages">Product photos <em>(optional)</em></label>
-                  <input id="listingImages" name="images" type="file" accept="image/png,image/jpeg,image/webp" multiple />
-                  <span class="field-hint">Add up to 20 photos. The first photo is the cover. PNG, JPG or WebP, up to 2 MB each.</span>
+                  <label for="listingImages">Product photos</label>
+                  <input id="listingImages" name="images" type="file" accept="image/png,image/jpeg,image/webp" multiple required />
+                  <span class="field-hint">Add 5 to 20 photos. The first photo is the cover. PNG, JPG or WebP, up to 2 MB each.</span>
                   <span class="field-error" id="listingImagesError" hidden></span>
                   <div class="media-previews" id="listingImagesPreview" hidden></div>
                 </div>
                 <div class="upload-box">
-                  <label for="listingVideos">Product videos <em>(optional)</em></label>
-                  <input id="listingVideos" name="videos" type="file" accept="video/mp4,video/webm,video/quicktime" multiple />
-                  <span class="field-hint">Add up to 5 videos. MP4, WebM or MOV, up to 50 MB each.</span>
+                  <label for="listingVideos">Product videos</label>
+                  <input id="listingVideos" name="videos" type="file" accept="video/mp4,video/webm,video/quicktime" multiple required />
+                  <span class="field-hint">Add 1 to 5 videos. MP4, WebM or MOV, up to 50 MB each.</span>
                   <span class="field-error" id="listingVideosError" hidden></span>
                   <div class="media-previews" id="listingVideosPreview" hidden></div>
                 </div>
               </div>
               <div class="upload-box upload-file-box">
                 <label for="listingFile">Digital file</label>
-                <input id="listingFile" name="file" type="file" accept=".pdf,.zip,.rar,.docx,.xlsx,.pptx,.key,.fig,.psd,.mp4,.png,.jpg,.jpeg,.webp" />
-                <span class="field-hint">PDF, ZIP, Office, design or media files, up to 50 MB. Needed to publish a product.</span>
+                <input id="listingFile" name="file" type="file" accept=".pdf,.zip,.rar,.docx,.xlsx,.pptx,.key,.fig,.psd,.mp4,.png,.jpg,.jpeg,.webp" required />
+                <span class="field-hint">Required. PDF, ZIP, Office, design or media files, up to 50 MB.</span>
                 <span class="field-error" id="listingFileError" hidden></span>
                 <div class="upload-preview upload-file" id="listingFilePreview" hidden>
                   <strong id="listingFilePreviewName"></strong>
