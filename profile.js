@@ -95,7 +95,8 @@
   function applyMe(user) {
     state.user = user ? Object.assign({}, user, {
       role: user.role === 'seller' ? 'seller' : 'buyer',
-      payoutAccount: user.payoutAccount || null
+      payoutAccount: user.payoutAccount || null,
+      payoutSettings: user.payoutSettings || null
     }) : null;
     if (state.user) state.signedOut = false;
   }
@@ -563,8 +564,65 @@
     });
   }
 
-  /* ---------- Receiving account ---------- */
+  /* ---------- Payments and billing ---------- */
   const PAYOUT_METHOD_LABEL = { bank: 'Bank account', jazzcash: 'JazzCash account', easypaisa: 'EasyPaisa account', other: 'Other account' };
+  const PAYOUT_SCHEDULE_LABEL = { weekly: 'Weekly', biweekly: 'Every two weeks', monthly: 'Monthly', manual: 'Manual' };
+  const PAYOUT_SETTINGS_DEFAULT = { schedule: 'weekly', minimumThreshold: 1000, paused: false };
+  function payoutSettingsOf(user) {
+    const s = user && user.payoutSettings ? user.payoutSettings : {};
+    return {
+      schedule: PAYOUT_SCHEDULE_LABEL[s.schedule] ? s.schedule : PAYOUT_SETTINGS_DEFAULT.schedule,
+      minimumThreshold: Number.isFinite(Number(s.minimumThreshold)) ? Number(s.minimumThreshold) : PAYOUT_SETTINGS_DEFAULT.minimumThreshold,
+      paused: !!s.paused
+    };
+  }
+  function renderPayoutSettings() {
+    const s = payoutSettingsOf(accountRecord());
+    const schedule = $('#payoutSchedule');
+    const threshold = $('#payoutThreshold');
+    const paused = $('#payoutsPaused');
+    if (schedule) schedule.value = s.schedule;
+    if (threshold) threshold.value = String(s.minimumThreshold);
+    if (paused) paused.checked = s.paused;
+  }
+  async function handlePayoutSettingsSave(event) {
+    if (event) event.preventDefault();
+    const form = $('#payoutSettingsForm');
+    if (!form || !state.user) return;
+    clearFormErrors(form);
+    const schedule = ($('#payoutSchedule') && $('#payoutSchedule').value) || '';
+    const thresholdRaw = $('#payoutThreshold') ? String($('#payoutThreshold').value).trim() : '';
+    const threshold = Number(thresholdRaw);
+    const paused = !!($('#payoutsPaused') && $('#payoutsPaused').checked);
+    let first = null;
+    if (!PAYOUT_SCHEDULE_LABEL[schedule]) first = first || failField('payoutSchedule', 'payoutScheduleError', 'Choose a payout schedule.');
+    if (thresholdRaw === '' || !Number.isFinite(threshold) || Math.round(threshold) !== threshold || threshold < 0 || threshold > 10000000) {
+      first = first || failField('payoutThreshold', 'payoutThresholdError', 'Enter a minimum payout threshold from 0 to 10000000.');
+    }
+    if (first) { first.focus(); return; }
+    const submitBtn = $('#savePayoutSettingsBtn');
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const data = await api.post('/api/me/payout-settings', { schedule: schedule, minimumThreshold: threshold, paused: paused });
+      if (data && data.user) applyMe(data.user);
+      else if (state.user) state.user.payoutSettings = (data && data.payoutSettings) || { schedule: schedule, minimumThreshold: threshold, paused: paused };
+      renderProfile();
+      toast('Payment settings saved', 'Your payout schedule, minimum threshold and pause setting are updated.', 'success');
+    } catch (err) {
+      const map = { schedule: ['payoutSchedule', 'payoutScheduleError'], minimumThreshold: ['payoutThreshold', 'payoutThresholdError'] };
+      let shown = null;
+      Object.keys((err && err.fields) || {}).forEach((key) => {
+        const pair = map[key];
+        if (!pair) return;
+        failField(pair[0], pair[1], err.fields[key]);
+        if (!shown) shown = $('#' + pair[0]);
+      });
+      if (shown) shown.focus();
+      else toast('Could not save payment settings', (err && err.message) || 'Try again.', 'info');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  }
   function isWalletPayout(method) {
     return method === 'jazzcash' || method === 'easypaisa';
   }
@@ -575,10 +633,11 @@
     const payout = u && u.payoutAccount ? u.payoutAccount : null;
     const btn = $('#addPayoutToggle');
     if (payout && payout.method) {
-      if (btn) btn.textContent = 'Edit receiving account';
+      if (btn) btn.textContent = 'Edit payout method';
       const wallet = isWalletPayout(payout.method);
+      const pausedNow = payoutSettingsOf(u).paused;
       list.innerHTML = '<article class="payout-account-card">' +
-        '<div class="payout-account-top"><span class="payout-brand">' + esc(PAYOUT_METHOD_LABEL[payout.method] || 'Receiving account') + '</span><span class="payout-ready">Ready for payouts</span></div>' +
+        '<div class="payout-account-top"><span class="payout-brand">' + esc(PAYOUT_METHOD_LABEL[payout.method] || 'Payout method') + '</span><span class="payout-ready' + (pausedNow ? ' is-paused' : '') + '">' + (pausedNow ? 'Payouts paused' : 'Ready for payouts') + '</span></div>' +
         (wallet
           ? '<strong class="payout-account-title">' + esc(payout.account || '') + '</strong>'
           : '<strong class="payout-account-title">' + esc(payout.title || '') + '</strong>' +
@@ -590,8 +649,8 @@
       '</article>';
       return;
     }
-    if (btn) btn.textContent = 'Add receiving account';
-    list.innerHTML = '<div class="profile-empty"><span class="profile-empty-icon" aria-hidden="true">' + ICON.card + '</span><div><strong>No receiving account saved</strong><p>Add a bank, JazzCash, EasyPaisa or other account where you want to receive your seller earnings.</p></div><button class="btn btn-ghost btn-small" type="button" data-open-payout-form>Add receiving account</button></div>';
+    if (btn) btn.textContent = 'Add payout method';
+    list.innerHTML = '<div class="profile-empty"><span class="profile-empty-icon" aria-hidden="true">' + ICON.card + '</span><div><strong>No payout method saved</strong><p>Add a bank, JazzCash, EasyPaisa or other account where you want to receive your seller earnings.</p></div><button class="btn btn-ghost btn-small" type="button" data-open-payout-form>Add payout method</button></div>';
   }
   function syncPayoutType() {
     const form = $('#payoutForm');
@@ -624,7 +683,9 @@
   function renderPayments() {
     const u = accountRecord();
     const payout = u && u.payoutAccount;
-    setText('#statPayout', payout && payout.method ? 'Ready' : 'Not set');
+    const paused = payoutSettingsOf(u).paused;
+    setText('#statPayout', payout && payout.method ? (paused ? 'Paused' : 'Ready') : 'Not set');
+    renderPayoutSettings();
   }
   function openPayoutForm() {
     const form = $('#payoutForm');
@@ -658,7 +719,7 @@
     syncPayoutType();
     const u = accountRecord();
     const btn = $('#addPayoutToggle');
-    if (btn) btn.textContent = u && u.payoutAccount && u.payoutAccount.method ? 'Edit receiving account' : 'Add receiving account';
+    if (btn) btn.textContent = u && u.payoutAccount && u.payoutAccount.method ? 'Edit payout method' : 'Add payout method';
   }
   async function handlePayoutSave(event) {
     event.preventDefault();
@@ -696,7 +757,7 @@
       else if (state.user) state.user.payoutAccount = (data && data.payoutAccount) || null;
       closePayoutForm();
       renderProfile();
-      toast('Receiving account saved', 'Your seller earnings will be sent to this account.', 'success');
+      toast('Payout method saved', 'Your seller earnings will be sent to this payout method.', 'success');
     } catch (err) {
       const map = { method: ['payoutMethod', 'payoutMethodError'], title: ['payoutTitle', 'payoutTitleError'], bank: ['payoutBank', 'payoutBankError'], account: wallet ? ['payoutPhone', 'payoutPhoneError'] : ['payoutAccountNumber', 'payoutAccountNumberError'], extra: ['payoutExtra', 'payoutExtraError'] };
       let shown = null;
@@ -707,7 +768,7 @@
         if (!shown) shown = $('#' + pair[0]);
       });
       if (shown) shown.focus();
-      else toast('Could not save receiving account', (err && err.message) || 'Try again.', 'info');
+      else toast('Could not save payout method', (err && err.message) || 'Try again.', 'info');
     } finally {
       if (submitBtn) submitBtn.disabled = false;
     }
@@ -1114,7 +1175,7 @@
       tone: 'info',
       icon: ICON.trash,
       title: 'Delete your account?',
-      text: 'This removes your profile, photo, receiving account, listings and order history from the site. This cannot be undone.',
+      text: 'This removes your profile, photo, payout method, payout settings, listings and order history from the site. This cannot be undone.',
       actions: [
         {
           label: 'Delete account', primary: true, onClick: async () => {
@@ -1525,7 +1586,16 @@
     helpDialog.addEventListener('close', () => { state.helpOrderId = null; lockPage(); });
   }
 
-  // Receiving account form events
+  // Payment settings and payout method form events
+  const payoutSettingsForm = $('#payoutSettingsForm');
+  if (payoutSettingsForm) {
+    payoutSettingsForm.addEventListener('submit', handlePayoutSettingsSave);
+    $$('input, select', payoutSettingsForm).forEach((el) => el.addEventListener('input', () => {
+      el.removeAttribute('aria-invalid');
+      const err = $('#' + el.id + 'Error');
+      if (err) { err.textContent = ''; err.hidden = true; }
+    }));
+  }
   const payoutForm = $('#payoutForm');
   if (payoutForm) {
     payoutForm.addEventListener('submit', handlePayoutSave);

@@ -1,5 +1,5 @@
 /* Pak Digi Empire: hosted Supabase backend for the static site.
-   Accounts, profiles, products, orders, receiving accounts and files are stored
+   Accounts, profiles, products, orders, payout methods and files are stored
    in the hosted Supabase project. The browser uses only the public key.
    Card data is never accepted or stored here; checkout uses Stripe hosted payment. */
 (function () {
@@ -324,7 +324,7 @@
     const rows = await rest('GET', 'profiles?id=eq.' + encodeURIComponent(uid) + '&select=' + PROFILE_COLS);
     return (rows && rows[0]) || null;
   }
-  function userPayload(profile, payoutAccount) {
+  function userPayload(profile, payoutAccount, payoutSettings) {
     if (!profile) return null;
     return {
       id: profile.id, name: profile.name, email: profile.email, username: profile.username,
@@ -334,7 +334,8 @@
       currency: profile.currency || currencyForCountry(profile.country || ''), bio: profile.bio || '',
       website: profile.website || '', instagram: profile.instagram || '', x: profile.x || '', avatar: profile.avatar || '',
       twoStep: !!profile.two_step, hasAuthenticator: !!profile.two_step,
-      payoutAccount: payoutAccount || null
+      payoutAccount: payoutAccount || null,
+      payoutSettings: payoutSettings || null
     };
   }
   async function fetchPayoutAccount() {
@@ -344,9 +345,24 @@
       return { method: row.method, title: row.title || '', bank: row.bank || '', account: row.account || '', extra: row.extra || '', updatedAt: row.updatedAt || '' };
     } catch (err) { return null; }
   }
+  const PAYOUT_DEFAULTS = { schedule: 'weekly', minimumThreshold: 1000, paused: false, updatedAt: '' };
+  async function fetchPayoutSettings() {
+    try {
+      const row = await rpc('pde_get_payout_settings', {});
+      if (!row || !row.schedule) return Object.assign({}, PAYOUT_DEFAULTS);
+      return {
+        schedule: row.schedule,
+        minimumThreshold: Number.isFinite(Number(row.minimumThreshold)) ? Number(row.minimumThreshold) : PAYOUT_DEFAULTS.minimumThreshold,
+        paused: !!row.paused,
+        updatedAt: row.updatedAt || ''
+      };
+    } catch (err) { return Object.assign({}, PAYOUT_DEFAULTS); }
+  }
   async function mePayload(profile) {
     if (!profile) return null;
-    return userPayload(profile, await fetchPayoutAccount());
+    const payoutAccount = await fetchPayoutAccount();
+    const payoutSettings = await fetchPayoutSettings();
+    return userPayload(profile, payoutAccount, payoutSettings);
   }
   async function getAccessToken() {
     const s = await ensureSession();
@@ -718,7 +734,7 @@
   }
   function listingError(err) {
     const msg = sbMessage(err);
-    if (/receiving account/i.test(msg)) return makeError(422, 'payout_account', 'Add your receiving account in your profile before you upload or submit a product.', { payout: 'Add your receiving account in your profile before you upload or submit a product.' });
+    if (/payout method/i.test(msg)) return makeError(422, 'payout_account', 'Add your payout method in Profile > Payments before you upload or submit a product.', { payout: 'Add your payout method in Profile > Payments before you upload or submit a product.' });
     if (/Add a digital file/i.test(msg)) return makeError(422, 'invalid', 'Please check the marked fields.', { file: 'Add a digital file before sending for review.' });
     if (/duplicate key/i.test(msg)) return makeError(409, 'taken', 'That account detail is already in use. Try another.');
     return makeError(400, 'error', msg);
@@ -735,7 +751,7 @@
   async function requirePayoutAccount(user, message) {
     const payout = await fetchPayoutAccount();
     if (!payout) {
-      const msg = message || 'Add your receiving account in your profile before you upload a product.';
+      const msg = message || 'Add your payout method in Profile > Payments before you upload a product.';
       throw makeError(422, 'payout_account', msg, { payout: msg });
     }
     return payout;
@@ -839,10 +855,39 @@
       const code = err && err.sb && err.sb.code;
       if (code === '28000') throw makeError(403, 'twofactor', msg);
       if (code === '42501') throw makeError(403, 'forbidden', msg);
-      throw makeError(422, 'invalid', msg || 'Could not save your receiving account.');
+      throw makeError(422, 'invalid', msg || 'Could not save your payout method.');
     }
     user = await fetchProfile(user.id);
     return { payoutAccount: row, user: await mePayload(user) };
+  });
+
+  on('GET', '/api/me/payout-settings', async (ctx, params, body, user) => {
+    if (!user) throw makeError(401, 'auth', 'Sign in first.');
+    return { payoutSettings: await fetchPayoutSettings() };
+  });
+  on('POST', '/api/me/payout-settings', async (ctx, params, body, user) => {
+    if (!user) throw makeError(401, 'auth', 'Sign in first.');
+    if (!body) throw makeError(400, 'bad_json', 'Invalid request.');
+    const schedule = String(body.schedule || '').trim().toLowerCase();
+    const thresholdRaw = body.minimumThreshold !== undefined ? body.minimumThreshold : body.threshold;
+    const minimumThreshold = Number(thresholdRaw);
+    const paused = body.paused === true || body.paused === 'true' || body.paused === 1;
+    const fields = {};
+    if (['weekly', 'biweekly', 'monthly', 'manual'].indexOf(schedule) < 0) fields.schedule = 'Choose a payout schedule.';
+    if (!Number.isFinite(minimumThreshold) || !Number.isInteger(minimumThreshold) || minimumThreshold < 0 || minimumThreshold > 10000000) fields.minimumThreshold = 'Enter a minimum payout threshold from 0 to 10000000.';
+    if (Object.keys(fields).length) throw makeError(422, 'invalid', 'Please check the marked fields.', fields);
+    let row;
+    try {
+      row = await rpc('pde_save_payout_settings', { p_schedule: schedule, p_minimum: minimumThreshold, p_paused: paused });
+    } catch (err) {
+      const msg = sbMessage(err);
+      const code = err && err.sb && err.sb.code;
+      if (code === '28000') throw makeError(403, 'twofactor', msg);
+      if (code === '42501') throw makeError(403, 'forbidden', msg);
+      throw makeError(422, 'invalid', msg || 'Could not save your payment settings.');
+    }
+    user = await fetchProfile(user.id);
+    return { payoutSettings: row, user: await mePayload(user) };
   });
 
   on('POST', '/api/auth/signup/start', async (ctx, params, b) => {
@@ -1241,7 +1286,7 @@
     if (!rows || !rows.length) throw makeError(404, 'missing', 'Listing not found.');
     const row = rows[0];
     const status = String(form.get('status') || '') === 'published' ? 'pending' : 'draft';
-    if (status === 'pending') await requirePayoutAccount(user, 'Add your receiving account in your profile before you submit a product.');
+    if (status === 'pending') await requirePayoutAccount(user, 'Add your payout method in Profile > Payments before you submit a product.');
     const parsed = await parseListingForm(form, row, row.id, user.id);
     if (parsed.fields) throw makeError(422, 'invalid', 'Please check the marked fields.', parsed.fields);
     let uploadedMedia = [];
@@ -1300,7 +1345,7 @@
     if (!rows || !rows.length) throw makeError(404, 'missing', 'Listing not found.');
     const row = rows[0];
     const wantsReview = b && b.status === 'published';
-    if (wantsReview) await requirePayoutAccount(user, 'Add your receiving account in your profile before you submit a product.');
+    if (wantsReview) await requirePayoutAccount(user, 'Add your payout method in Profile > Payments before you submit a product.');
     const status = wantsReview ? 'pending' : 'draft';
     const d = Object.assign({}, row.data || {});
     if (wantsReview) {

@@ -161,7 +161,7 @@
             <nav class="pcard profile-tabs" role="tablist" aria-label="Profile sections">
               <button class="profile-tab is-active" type="button" role="tab" id="profileTabDetails" data-profile-tab="details" aria-controls="details" aria-selected="true">Profile</button>
               <button class="profile-tab" type="button" role="tab" id="profileTabOrders" data-profile-tab="orders" aria-controls="orders" aria-selected="false" tabindex="-1">Orders <span class="profile-tab-count" id="menuOrderCount">0</span></button>
-              <button class="profile-tab" type="button" role="tab" id="profileTabPayments" data-profile-tab="payments" aria-controls="payments" aria-selected="false" tabindex="-1">Payouts</button>
+              <button class="profile-tab" type="button" role="tab" id="profileTabPayments" data-profile-tab="payments" aria-controls="payments" aria-selected="false" tabindex="-1">Payments</button>
               <button class="profile-tab" type="button" role="tab" id="profileTabSecurity" data-profile-tab="security" aria-controls="security" aria-selected="false" tabindex="-1">Security</button>
               <button class="profile-tab" type="button" role="tab" id="profileTabSupport" data-profile-tab="support" aria-controls="support" aria-selected="false" tabindex="-1">Support <span class="profile-tab-count" id="menuSupportCount">0</span></button>
               <button class="profile-tab" type="button" role="tab" id="profileTabSaved" data-profile-tab="saved" aria-controls="saved" aria-selected="false" tabindex="-1">Saved <span class="profile-tab-count" id="menuSavedCount">0</span></button>
@@ -183,7 +183,7 @@
               </div>
               <div class="pcard profile-stat">
                 <span class="profile-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 2.9 8.4 7 9.8 4.1-1.4 7-5.4 7-9.8V6l-7-3Z"/><path d="m9 12 2.2 2.2L15 10.5"/></svg></span>
-                <div><strong id="statPayout">Not set</strong><span>Receiving account</span></div>
+                <div><strong id="statPayout">Not set</strong><span>Payout method</span></div>
               </div>
             </section>
 
@@ -290,27 +290,69 @@
               <div class="profile-orders" id="profileOrders"></div>
             </section>
 
-            <!-- Receiving account -->
+            <!-- Payments and billing -->
             <section class="pcard profile-block" id="payments" role="tabpanel" aria-labelledby="profileTabPayments" hidden>
               <div class="profile-block-head">
                 <div>
-                  <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Payouts</p>
-                  <h2 id="paymentsTitle">Receiving account</h2>
+                  <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Payments and billing</p>
+                  <h2 id="paymentsTitle">Payments</h2>
+                </div>
+                <button class="btn btn-primary btn-small" type="submit" form="payoutSettingsForm" id="savePayoutSettingsBtn">Update settings</button>
+              </div>
+              <p class="profile-block-lead">Manage your payout schedule, minimum payout threshold and payout method. Checkout card details are entered only on Stripe hosted payment and are never saved to your account.</p>
+
+              <div class="payments-subblock">
+                <div class="payments-settings-grid">
+                  <div class="payments-settings-intro">
+                    <h3>Payout schedule</h3>
+                    <p>Payouts follow this schedule after your balance reaches the minimum threshold.</p>
+                  </div>
+                  <form class="payout-settings-form" id="payoutSettingsForm" novalidate>
+                    <div class="field">
+                      <label for="payoutSchedule">Schedule</label>
+                      <select id="payoutSchedule">
+                        <option value="weekly">Weekly</option>
+                        <option value="biweekly">Every two weeks</option>
+                        <option value="monthly">Monthly</option>
+                        <option value="manual">Manual (when I ask)</option>
+                      </select>
+                      <span class="field-hint">The shop sends payouts on this schedule after payment is confirmed.</span>
+                      <span class="field-error" id="payoutScheduleError" hidden></span>
+                    </div>
+                    <div class="field">
+                      <label for="payoutThreshold">Minimum payout threshold</label>
+                      <div class="currency-input">
+                        <span>Rs</span>
+                        <input id="payoutThreshold" type="number" min="0" max="10000000" step="100" inputmode="numeric" />
+                      </div>
+                      <span class="field-hint">Your earnings stay in your account until they reach this amount.</span>
+                      <span class="field-error" id="payoutThresholdError" hidden></span>
+                    </div>
+                    <div class="payout-toggle-row">
+                      <label class="switch">
+                        <input type="checkbox" id="payoutsPaused" aria-label="Pause payouts" />
+                        <span class="switch-track" aria-hidden="true"></span>
+                      </label>
+                      <div>
+                        <strong><label for="payoutsPaused">Pause payouts</label></strong>
+                        <p>While paused, the shop will not send new payouts. Your balance stays in your account until you resume.</p>
+                      </div>
+                    </div>
+                  </form>
                 </div>
               </div>
-              <p class="profile-block-lead">Your receiving account is where you get paid for sales. Checkout payment details are entered only on Stripe secure payment and are never saved to your account.</p>
 
-              <div class="payments-subblock" id="receivingAccount">
+              <div class="payments-subblock" id="payoutMethod">
                 <div class="payments-subhead">
                   <div>
-                    <h3>Receiving account</h3>
+                    <h3>Payout method</h3>
                     <p>Add the account where Pak Digi Empire should send your seller earnings. For JazzCash or EasyPaisa, enter only your phone number. For a bank account, add the account holder name, bank name and account number or IBAN. Do not enter card details here.</p>
                   </div>
-                  <button class="btn btn-primary btn-small" type="button" id="addPayoutToggle">Add receiving account</button>
+                  <button class="btn btn-primary btn-small" type="button" id="addPayoutToggle">Add payout method</button>
                 </div>
                 <div class="payout-account-list" id="payoutAccountList"></div>
                 <form class="payment-form" id="payoutForm" novalidate hidden>
-                  <h3 id="payoutFormTitle">Add receiving account</h3>
+                  <h3 id="payoutFormTitle">Add payout method</h3>
                   <div class="field">
                     <label for="payoutMethod">Account type</label>
                     <select id="payoutMethod">
@@ -350,12 +392,11 @@
                     <span class="field-error" id="payoutExtraError" hidden></span>
                   </div>
                   <div class="profile-edit-actions">
-                    <button class="btn btn-primary" type="submit">Save receiving account</button>
+                    <button class="btn btn-primary" type="submit">Save payout method</button>
                     <button class="btn btn-ghost" type="button" id="payoutFormCancel">Cancel</button>
                   </div>
                 </form>
               </div>
-
             </section>
 
             <!-- Security -->

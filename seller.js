@@ -165,9 +165,9 @@
   }
   function hasPayoutAccount() { return !!payoutAccount(); }
   function payoutAccountLabel(p) {
-    if (!p) return 'receiving account';
+    if (!p) return 'payout method';
     const names = { bank: 'Bank account', jazzcash: 'JazzCash account', easypaisa: 'EasyPaisa account', other: 'Other account' };
-    const base = names[p.method] || 'Receiving account';
+    const base = names[p.method] || 'Payout method';
     if (p.method === 'jazzcash' || p.method === 'easypaisa') return base + (p.account ? ' · ' + p.account : '');
     const digits = String(p.account || '').replace(/\s+/g, '');
     const last4 = digits.slice(-4);
@@ -398,11 +398,13 @@
       box.hidden = false;
       box.classList.toggle('is-ready', ready);
       if (ready) {
-        box.innerHTML = '<div><strong>Receiving account: ' + esc(payoutAccountLabel(payout)) + '</strong><p>Your earnings are sent to this receiving account. Change it in your profile at any time.</p></div>' +
-          '<a class="btn btn-ghost btn-small" href="profile.html#payments">Receiving account settings</a>';
+        const settings = state.user && state.user.payoutSettings ? state.user.payoutSettings : null;
+        const pausedNote = settings && settings.paused ? '<p>Payouts are paused in your payment settings. The shop will not send new payouts until you resume them.</p>' : '';
+        box.innerHTML = '<div><strong>Payout method: ' + esc(payoutAccountLabel(payout)) + '</strong><p>Your earnings are sent to this payout method. Change it in Profile > Payments at any time.</p>' + pausedNote + '</div>' +
+          '<a class="btn btn-ghost btn-small" href="profile.html#payments">Payment settings</a>';
       } else {
-        box.innerHTML = '<div><strong>Add a receiving account before you upload</strong><p>Add the bank or wallet account where you want to receive your earnings. You must add it before you can upload or submit a product.</p></div>' +
-          '<a class="btn btn-primary btn-small" href="profile.html#payments">Add receiving account</a>';
+        box.innerHTML = '<div><strong>Add a payout method before you upload</strong><p>Add the bank or wallet account where you want to receive your earnings. You must add it before you can upload or submit a product.</p></div>' +
+          '<a class="btn btn-primary btn-small" href="profile.html#payments">Add payout method</a>';
       }
     }
     if (feeNote) {
@@ -411,7 +413,7 @@
     }
     if (newBtn) {
       newBtn.disabled = !ready;
-      newBtn.title = ready ? '' : 'Add a receiving account in your profile first';
+      newBtn.title = ready ? '' : 'Add a payout method in your profile first';
     }
     updateFeeHint();
   }
@@ -527,7 +529,7 @@
   function openEditor(listing) {
     if (!listingForm) return;
     if (!listing && !hasPayoutAccount()) {
-      toast('Add a receiving account', 'Add your bank or wallet account in your profile before you upload a product.', 'info');
+      toast('Add a payout method', 'Add your bank or wallet account in Profile > Payments before you upload a product.', 'info');
       const box = $('#sellerPaymentBox');
       if (box && box.scrollIntoView) box.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' });
       return;
@@ -582,7 +584,7 @@
 
   function validateListing(status) {
     if ((status === 'published' || !state.editingId) && !hasPayoutAccount()) {
-      toast('Add a receiving account', 'Add your receiving account in your profile before you upload or submit a product.', 'info');
+      toast('Add a payout method', 'Add your payout method in Profile > Payments before you upload or submit a product.', 'info');
       return null;
     }
     clearFormErrors();
@@ -703,7 +705,7 @@
 
   async function publishExisting(id) {
     if (!hasPayoutAccount()) {
-      toast('Add a receiving account', 'Add your receiving account in your profile before you submit a product.', 'info');
+      toast('Add a payout method', 'Add your payout method in Profile > Payments before you submit a product.', 'info');
       return;
     }
     const item = state.listings.find((l) => l.id === id);
