@@ -1531,7 +1531,14 @@
       reply: r.reply || '', repliedAt: r.repliedAt || r.replied_at || '', createdAt: r.createdAt || r.created_at || '', updatedAt: r.updatedAt || r.updated_at || ''
     };
   }
+  function formatFeePercent(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return '10';
+    return String(Number(n.toFixed(2)));
+  }
   function applyPublicSupportInfo(info) {
+    const feeLabel = formatFeePercent(info.feePercent) + '%';
+    document.querySelectorAll('[data-fee-percent]').forEach((el) => { el.textContent = feeLabel; });
     document.querySelectorAll('[data-support-email]').forEach((el) => {
       el.href = 'mailto:' + info.email;
       el.textContent = info.email;

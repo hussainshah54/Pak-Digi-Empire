@@ -156,7 +156,7 @@
     return v + ' B';
   }
 
-  const state = { user: null, listings: [], orders: [], buyers: [], editingId: null, feePercent: 10, editor: { images: [], videos: [], file: null } };
+  const state = { user: null, listings: [], orders: [], buyers: [], editingId: null, feePercent: null, editor: { images: [], videos: [], file: null } };
 
   function payoutAccount() {
     return state.user && state.user.payoutAccount && state.user.payoutAccount.method ? state.user.payoutAccount : null;
@@ -170,7 +170,8 @@
     const last4 = digits.slice(-4);
     return base + (p.title ? ' · ' + p.title : '') + (last4 ? ' ending ' + last4 : '');
   }
-  function feePercentLabel() { return String(Number(Number(state.feePercent).toFixed(2))) + '%'; }
+  function feePercentNumber() { return state.feePercent == null || !Number.isFinite(Number(state.feePercent)) ? 0 : Number(state.feePercent); }
+  function feePercentLabel() { return state.feePercent == null ? '...' : String(Number(Number(state.feePercent).toFixed(2))) + '%'; }
 
   function flattenOrders() {
     return Array.isArray(state.orders) ? state.orders : [];
@@ -189,7 +190,7 @@
         state.listings = Array.isArray(data.listings) ? data.listings : [];
         state.orders = Array.isArray(data.orders) ? data.orders : [];
         state.buyers = Array.isArray(data.buyers) ? data.buyers : [];
-        state.feePercent = Number(data.feePercent != null ? data.feePercent : 10) || 0;
+        state.feePercent = data.feePercent != null && Number.isFinite(Number(data.feePercent)) ? Number(data.feePercent) : null;
       } catch (err) {
         toast('Could not load studio', err.message || 'Refresh the page and try again.', 'info');
       }
@@ -379,7 +380,7 @@
       hint.textContent = 'Platform fee: ' + feePercentLabel() + ' of each paid order. Refunded orders have no fee.';
       return;
     }
-    const fee = Math.round(price * state.feePercent / 100);
+    const fee = Math.round(price * feePercentNumber() / 100);
     const earn = Math.max(0, Math.round(price) - fee);
     hint.textContent = 'Platform fee ' + feePercentLabel() + ': ' + formatPKR(fee) + ' on a sale. You earn ' + formatPKR(earn) + '.';
   }
