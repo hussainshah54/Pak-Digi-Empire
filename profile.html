@@ -155,41 +155,20 @@
               </div>
             </section>
 
-            <nav class="pcard profile-menu" aria-label="Profile sections">
-              <a href="#details" data-menu-link="details">
-                <span class="profile-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.8"/><path d="M4.6 20c1.2-3.5 3.9-5.4 7.4-5.4s6.2 1.9 7.4 5.4"/></svg></span>
-                <span class="profile-menu-label">Profile</span>
-              </a>
-              <a href="#orders" data-menu-link="orders">
-                <span class="profile-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5.5 8h13l1.1 12.2a1 1 0 0 1-1 1.1H5.4a1 1 0 0 1-1-1.1L5.5 8Z"/><path d="M9 8V6.2a3 3 0 0 1 6 0V8"/></svg></span>
-                <span class="profile-menu-label">Orders</span>
-                <span class="profile-menu-count" id="menuOrderCount">0</span>
-              </a>
-              <a href="#payments" data-menu-link="payments">
-                <span class="profile-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10h18M7 14.5h4"/></svg></span>
-                <span class="profile-menu-label">Payments</span>
-                <span class="profile-menu-count" id="menuPayCount">0</span>
-              </a>
-              <a href="#security" data-menu-link="security">
-                <span class="profile-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 2.9 8.4 7 9.8 4.1-1.4 7-5.4 7-9.8V6l-7-3Z"/><path d="m9 12 2.2 2.2L15 10.5"/></svg></span>
-                <span class="profile-menu-label">Security</span>
-              </a>
-              <a href="#support" data-menu-link="support">
-                <span class="profile-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg></span>
-                <span class="profile-menu-label">Support</span>
-                <span class="profile-menu-count" id="menuSupportCount">0</span>
-              </a>
-              <a href="#saved" data-menu-link="saved">
-                <span class="profile-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></span>
-                <span class="profile-menu-label">Saved</span>
-                <span class="profile-menu-count" id="menuSavedCount">0</span>
-              </a>
-            </nav>
           </aside>
 
           <div class="profile-main">
+            <nav class="pcard profile-tabs" role="tablist" aria-label="Profile sections">
+              <button class="profile-tab is-active" type="button" role="tab" id="profileTabDetails" data-profile-tab="details" aria-controls="details" aria-selected="true">Profile</button>
+              <button class="profile-tab" type="button" role="tab" id="profileTabOrders" data-profile-tab="orders" aria-controls="orders" aria-selected="false" tabindex="-1">Orders <span class="profile-tab-count" id="menuOrderCount">0</span></button>
+              <button class="profile-tab" type="button" role="tab" id="profileTabPayments" data-profile-tab="payments" aria-controls="payments" aria-selected="false" tabindex="-1">Payments <span class="profile-tab-count" id="menuPayCount">0</span></button>
+              <button class="profile-tab" type="button" role="tab" id="profileTabSecurity" data-profile-tab="security" aria-controls="security" aria-selected="false" tabindex="-1">Security</button>
+              <button class="profile-tab" type="button" role="tab" id="profileTabSupport" data-profile-tab="support" aria-controls="support" aria-selected="false" tabindex="-1">Support <span class="profile-tab-count" id="menuSupportCount">0</span></button>
+              <button class="profile-tab" type="button" role="tab" id="profileTabSaved" data-profile-tab="saved" aria-controls="saved" aria-selected="false" tabindex="-1">Saved <span class="profile-tab-count" id="menuSavedCount">0</span></button>
+            </nav>
+
             <!-- Quick stats -->
-            <section class="profile-stats reveal" aria-label="Account at a glance">
+            <section class="profile-stats" id="profileStats" aria-label="Account at a glance">
               <div class="pcard profile-stat">
                 <span class="profile-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5.5 8h13l1.1 12.2a1 1 0 0 1-1 1.1H5.4a1 1 0 0 1-1-1.1L5.5 8Z"/><path d="M9 8V6.2a3 3 0 0 1 6 0V8"/></svg></span>
                 <div><strong id="statOrders">0</strong><span>Orders</span></div>
@@ -209,7 +188,7 @@
             </section>
 
             <!-- Profile details -->
-            <section class="pcard profile-block reveal" id="details" aria-labelledby="detailsTitle">
+            <section class="pcard profile-block" id="details" role="tabpanel" aria-labelledby="profileTabDetails">
               <div class="profile-block-head">
                 <div>
                   <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Profile details</p>
@@ -299,7 +278,7 @@
             </section>
 
             <!-- Orders -->
-            <section class="pcard profile-block reveal" id="orders" aria-labelledby="ordersTitle">
+            <section class="pcard profile-block" id="orders" role="tabpanel" aria-labelledby="profileTabOrders" hidden>
               <div class="profile-block-head">
                 <div>
                   <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Orders</p>
@@ -312,7 +291,7 @@
             </section>
 
             <!-- Receiving account and payment methods -->
-            <section class="pcard profile-block reveal" id="payments" aria-labelledby="paymentsTitle">
+            <section class="pcard profile-block" id="payments" role="tabpanel" aria-labelledby="profileTabPayments" hidden>
               <div class="profile-block-head">
                 <div>
                   <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Payments</p>
@@ -434,7 +413,7 @@
             </section>
 
             <!-- Security -->
-            <section class="pcard profile-block reveal" id="security" aria-labelledby="securityTitle">
+            <section class="pcard profile-block" id="security" role="tabpanel" aria-labelledby="profileTabSecurity" hidden>
               <div class="profile-block-head">
                 <div>
                   <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Security</p>
@@ -559,7 +538,7 @@
             </section>
 
             <!-- Support -->
-            <section class="pcard profile-block reveal" id="support" aria-labelledby="supportTitle">
+            <section class="pcard profile-block" id="support" role="tabpanel" aria-labelledby="profileTabSupport" hidden>
               <div class="profile-block-head">
                 <div>
                   <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Support</p>
@@ -611,7 +590,7 @@
             </section>
 
             <!-- Saved items -->
-            <section class="pcard profile-block reveal" id="saved" aria-labelledby="savedTitle">
+            <section class="pcard profile-block" id="saved" role="tabpanel" aria-labelledby="profileTabSaved" hidden>
               <div class="profile-block-head">
                 <div>
                   <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Wishlist</p>

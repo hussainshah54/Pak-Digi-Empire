@@ -115,7 +115,7 @@
     return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   }
 
-  const state = { user: null, editing: false, signedOut: false, orders: [], authSetup: null, helpOrderId: null, supportInfo: null, supportMessages: [] };
+  const state = { user: null, editing: false, signedOut: false, orders: [], authSetup: null, helpOrderId: null, supportInfo: null, supportMessages: [], profileTab: null };
   const SUPPORT_TOPIC_LABEL = { account: 'Account and sign in', orders: 'Orders and downloads', payments: 'Payments and refunds', products: 'Products and files', sellers: 'Seller studio', technical: 'Technical problem', other: 'Something else' };
   const SUPPORT_STATUS_LABEL = { open: 'Open', replied: 'Replied', closed: 'Closed' };
 
@@ -362,6 +362,7 @@
     detailsView.hidden = true;
     editForm.hidden = false;
     state.editing = true;
+    selectProfileTab('details', { updateHash: true });
     const details = $('#details');
     if (details) details.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
     window.setTimeout(() => {
@@ -1331,6 +1332,39 @@
     '</article>';
   }
 
+  const PROFILE_TABS = ['details', 'orders', 'payments', 'security', 'support', 'saved'];
+  function tabFromHash() {
+    const id = String(window.location.hash || '').replace(/^#/, '');
+    return PROFILE_TABS.indexOf(id) >= 0 ? id : null;
+  }
+  function applyProfileTab(tab) {
+    const active = PROFILE_TABS.indexOf(tab) >= 0 ? tab : 'details';
+    state.profileTab = active;
+    $$('[data-profile-tab]').forEach((btn) => {
+      const on = btn.getAttribute('data-profile-tab') === active;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-selected', String(on));
+      btn.tabIndex = on ? 0 : -1;
+    });
+    PROFILE_TABS.forEach((id) => {
+      const panel = document.getElementById(id);
+      if (panel) panel.hidden = id !== active;
+    });
+    const stats = $('#profileStats');
+    if (stats) stats.hidden = active !== 'details';
+  }
+  function selectProfileTab(tab, options) {
+    const active = PROFILE_TABS.indexOf(tab) >= 0 ? tab : 'details';
+    applyProfileTab(active);
+    if (options && options.updateHash) {
+      try { window.history.replaceState(null, '', '#' + active); } catch (err) { /* ignore */ }
+    }
+    if (options && options.focusTab) {
+      const btn = $('[data-profile-tab="' + active + '"]');
+      if (btn) btn.focus();
+    }
+  }
+
   function renderProfile() {
     const guest = $('#profileGuest');
     const layout = $('#profileLayout');
@@ -1428,7 +1462,9 @@
     renderPayments();
     renderSecurity();
     renderSupport();
-    updateMenuSpy();
+    const hashTab = tabFromHash();
+    if (hashTab) state.profileTab = hashTab;
+    applyProfileTab(state.profileTab || 'details');
   }
 
   /* ---------- Header panels ---------- */
@@ -1450,6 +1486,9 @@
   document.addEventListener('click', (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
+
+    const profileTabBtn = target.closest('[data-profile-tab]');
+    if (profileTabBtn) { selectProfileTab(profileTabBtn.getAttribute('data-profile-tab'), { updateHash: true }); return; }
 
     if (target.closest('[data-edit-profile]')) { enterEditMode(); return; }
 
@@ -1766,20 +1805,27 @@
     else fallback();
   });
 
-  // Highlight the menu item for the section in view
-  function updateMenuSpy() {
-    const links = $$('[data-menu-link]');
-    if (!links.length) return;
-    const items = links.map((link) => ({ link: link, section: document.getElementById(link.dataset.menuLink) })).filter((item) => item.section);
-    if (!items.length) return;
-    const y = window.scrollY + 150;
-    let current = items[0].section.id;
-    items.forEach((item) => { if (item.section.offsetTop <= y) current = item.section.id; });
-    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) current = items[items.length - 1].section.id;
-    links.forEach((link) => link.classList.toggle('is-active', link.dataset.menuLink === current));
+  // Profile tabs: keyboard and hash links
+  const profileTabsEl = $('.profile-tabs');
+  if (profileTabsEl) {
+    profileTabsEl.addEventListener('keydown', (event) => {
+      if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(event.key) < 0) return;
+      const buttons = $$('[data-profile-tab]', profileTabsEl);
+      const current = buttons.indexOf(document.activeElement);
+      if (current < 0 || !buttons.length) return;
+      event.preventDefault();
+      let next = current;
+      if (event.key === 'ArrowRight') next = (current + 1) % buttons.length;
+      else if (event.key === 'ArrowLeft') next = (current - 1 + buttons.length) % buttons.length;
+      else if (event.key === 'Home') next = 0;
+      else next = buttons.length - 1;
+      selectProfileTab(buttons[next].getAttribute('data-profile-tab'), { updateHash: true, focusTab: true });
+    });
   }
-  window.addEventListener('scroll', updateMenuSpy, { passive: true });
-  window.addEventListener('resize', updateMenuSpy);
+  window.addEventListener('hashchange', () => {
+    const tab = tabFromHash();
+    if (tab && state.user) selectProfileTab(tab, { updateHash: false });
+  });
 
   // Profile search form opens the store with the query
   const profileSearchForm = $('#profileSearchForm');
