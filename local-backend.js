@@ -8,7 +8,6 @@
   const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtqY3ZyaWF3dGN6dXdpeXVsbmR5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3NjExNDIsImV4cCI6MjExMzMzNzE0Mn0.MUl4UygAFbGfN8FoM4HALvtnfDcL_T1FxuMY6zEWu8k';
   const SESSION_KEY = 'pde_sb_session';
   const SIGNUP_KEY = 'pde_signup_pending';
-  const TWOFA_KEY = 'pde_2fa_pending';
   const GIFT_ID = 'content-calendar-2027';
   const GIFT_THRESHOLD = 5000;
   const COUNTRY_CURRENCY = {
@@ -149,45 +148,6 @@
     if (bits > 0) out += BASE32[(value << (5 - bits)) & 31];
     return out;
   }
-  function base32Decode(text) {
-    const str = String(text || '').toUpperCase().replace(/=+$/, '').replace(/[^A-Z2-7]/g, '');
-    let bits = 0;
-    let value = 0;
-    const out = [];
-    for (const ch of str) {
-      const idx = BASE32.indexOf(ch);
-      if (idx < 0) return new Uint8Array(0);
-      value = (value << 5) | idx;
-      bits += 5;
-      if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; }
-    }
-    return new Uint8Array(out);
-  }
-  async function totpCode(secret, offset) {
-    if (!hasSubtle()) return '';
-    const keyBytes = base32Decode(secret);
-    if (!keyBytes.length) return '';
-    const counter = Math.floor(Date.now() / 1000 / 30) + (offset || 0);
-    const msg = new Uint8Array(8);
-    const hi = Math.floor(counter / 0x100000000);
-    const lo = counter >>> 0;
-    msg[0] = (hi >>> 24) & 255; msg[1] = (hi >>> 16) & 255; msg[2] = (hi >>> 8) & 255; msg[3] = hi & 255;
-    msg[4] = (lo >>> 24) & 255; msg[5] = (lo >>> 16) & 255; msg[6] = (lo >>> 8) & 255; msg[7] = lo & 255;
-    const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
-    const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, msg));
-    const start = sig[sig.length - 1] & 0xf;
-    const num = (((sig[start] & 0x7f) << 24) | (sig[start + 1] << 16) | (sig[start + 2] << 8) | sig[start + 3]) % 1000000;
-    return String(num).padStart(6, '0');
-  }
-  async function verifyTotp(secret, code) {
-    const value = String(code || '').replace(/\s+/g, '');
-    if (!/^\d{6}$/.test(value) || !secret) return false;
-    for (const off of [-1, 0, 1]) {
-      const expected = await totpCode(secret, off);
-      if (expected && expected === value) return true;
-    }
-    return false;
-  }
   function normBackupCode(code) { return String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
   function makeBackupCodes(count) {
     const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -319,6 +279,24 @@
     return data;
   }
   async function rpc(name, args) { return await rest('POST', 'rpc/' + name, args || {}); }
+  async function restWithToken(method, path, body, token) {
+    const res = await fetch(SB_URL + '/rest/v1/' + path, {
+      method: method,
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: body === undefined || body === null ? undefined : JSON.stringify(body)
+    });
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (err) { data = null; }
+    if (!res.ok) {
+      const msg = (data && (data.message || data.msg || data.error_description || data.error)) || 'Something went wrong.';
+      const err = new Error(msg);
+      err.sb = { status: res.status, message: msg, code: data && data.code };
+      throw err;
+    }
+    return data;
+  }
+  async function rpcAs(token, name, args) { return await restWithToken('POST', 'rpc/' + name, args || {}, token); }
   async function storageUpload(bucket, path, file, contentType) {
     const s = await ensureSession();
     if (!s) throw makeError(401, 'auth', 'Sign in first.');
@@ -363,9 +341,10 @@
   function publicUrl(bucket, path) { return SB_URL + '/storage/v1/object/public/' + bucket + '/' + path; }
 
   /* ---------- Data helpers ---------- */
+  const PROFILE_COLS = 'id,name,email,username,role,status,joined,last_login,password_changed,phone,city,country,currency,bio,website,instagram,x,avatar,two_step,terms_accepted_at,created_at,updated_at';
   async function fetchProfile(uid) {
     if (!uid) return null;
-    const rows = await rest('GET', 'profiles?id=eq.' + encodeURIComponent(uid) + '&select=*');
+    const rows = await rest('GET', 'profiles?id=eq.' + encodeURIComponent(uid) + '&select=' + PROFILE_COLS);
     return (rows && rows[0]) || null;
   }
   async function fetchPayments(uid) {
@@ -382,7 +361,7 @@
       phone: profile.phone || '', city: profile.city || '', country: profile.country || '',
       currency: profile.currency || currencyForCountry(profile.country || ''), bio: profile.bio || '',
       website: profile.website || '', instagram: profile.instagram || '', x: profile.x || '', avatar: profile.avatar || '',
-      twoStep: !!profile.two_step, hasAuthenticator: !!profile.totp_secret,
+      twoStep: !!profile.two_step, hasAuthenticator: !!profile.two_step,
       paymentMethods: payments || []
     };
   }
@@ -837,7 +816,6 @@
     const token = randomToken(18);
     const pending = { email: email, username: username, password: password, token: token, expiresAt: Date.now() + 20 * 60 * 1000 };
     pendingSignup = pending;
-    writeJson(sessionStorage, SIGNUP_KEY, pending);
     return { step: 'profile', email: email, token: token, expiresIn: 1200 };
   });
 
@@ -846,7 +824,7 @@
   });
 
   on('POST', '/api/auth/signup/verify', async (ctx, params, b) => {
-    const pending = pendingSignup || pendingStorage(sessionStorage, SIGNUP_KEY);
+    const pending = pendingSignup;
     if (!pending) throw makeError(404, 'missing', 'Start the sign up again from step 1.');
     return { step: 'profile', email: pending.email, token: pending.token };
   });
@@ -868,7 +846,7 @@
       if (!/^https?:\/\//i.test(website)) website = 'https://' + website;
       if (!/^https?:\/\/[^\s.]+\.[^\s]{2,}$/i.test(website)) fields.website = 'Enter a full website link, like https://example.com.';
     }
-    const pending = pendingSignup || pendingStorage(sessionStorage, SIGNUP_KEY);
+    const pending = pendingSignup;
     if (!pending || !token || pending.token !== token || pending.email !== email) throw makeError(403, 'signup_token', 'Your sign up check expired. Start the sign up again.');
     if (pending.expiresAt < Date.now()) throw makeError(410, 'signup_expired', 'Your sign up check expired. Start the sign up again.');
     if (Object.keys(fields).length) throw makeError(422, 'invalid', 'Please check the marked fields.', fields);
@@ -889,7 +867,6 @@
     saveSession(data);
     const profile = await fetchProfile(data.user.id);
     pendingSignup = null;
-    writeJson(sessionStorage, SIGNUP_KEY, null);
     if (!profile) throw makeError(500, 'server', 'The account profile was not created. Try signing in.');
     return { user: await mePayload(profile) };
   });
@@ -905,30 +882,29 @@
     } catch (err) {
       throw makeError(401, 'invalid_credentials', 'That email and password do not match a saved account.');
     }
-    saveSession(data);
     let profile = null;
-    try { profile = await fetchProfile(data.user.id); } catch (err) { profile = null; }
+    try {
+      const rows = await restWithToken('GET', 'profiles?id=eq.' + encodeURIComponent(data.user.id) + '&select=' + PROFILE_COLS, null, data.access_token);
+      profile = (rows && rows[0]) || null;
+    } catch (err) { profile = null; }
     if (!profile) {
-      clearSession();
+      try { await authPost('logout', {}, data.access_token); } catch (err) { /* ignore */ }
       throw makeError(401, 'invalid_credentials', 'That email and password do not match a saved account.');
     }
     if (profile.status === 'suspended') {
       try { await authPost('logout', {}, data.access_token); } catch (err) { /* ignore */ }
-      clearSession();
       throw makeError(403, 'suspended', 'This account is suspended. Contact support for help.');
     }
-    if (profile.two_step && profile.totp_secret) {
+    if (profile.two_step) {
       const challenge = randomToken(18);
       pendingTwoFactor = {
-        token: challenge, email: email, password: password, userId: profile.id,
-        totpSecret: profile.totp_secret, backupCodes: Array.isArray(profile.backup_codes) ? profile.backup_codes.slice() : [],
+        token: challenge, userId: profile.id, accessToken: data.access_token, session: data,
         expiresAt: Date.now() + 5 * 60 * 1000, attempts: 0
       };
-      writeJson(sessionStorage, TWOFA_KEY, pendingTwoFactor);
-      try { await authPost('logout', {}, data.access_token); } catch (err) { /* ignore */ }
       clearSession();
       return { twoFactorRequired: true, challenge: challenge };
     }
+    saveSession(data);
     try { await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(profile.id), { last_login: new Date().toISOString() }); profile.last_login = new Date().toISOString(); } catch (err) { /* ignore */ }
     return { user: await mePayload(profile) };
   });
@@ -937,58 +913,43 @@
     if (!b) throw makeError(400, 'bad_json', 'Invalid request.');
     const challenge = String(b.challenge || '');
     const code = String(b.code || '').trim();
-    const state = pendingTwoFactor || pendingStorage(sessionStorage, TWOFA_KEY);
-    if (!state || state.token !== challenge || state.expiresAt < Date.now() || state.attempts >= 5) throw makeError(401, 'challenge', 'Your sign in check expired. Start again.');
-    if (!code) throw makeError(422, 'invalid', 'Enter the 6 digit code from your authenticator app.', { code: 'Enter the code from your authenticator app.' });
-    let ok = await verifyTotp(state.totpSecret, code);
-    let usedBackup = null;
-    if (!ok) {
-      const normalized = normBackupCode(code);
-      if (normalized.length >= 6) {
-        const target = await sha256hex(normalized);
-        const idx = state.backupCodes.indexOf(target);
-        if (idx >= 0) { ok = true; usedBackup = idx; }
-      }
+    const state = pendingTwoFactor;
+    if (!state || state.token !== challenge || state.expiresAt < Date.now() || state.attempts >= 5) {
+      pendingTwoFactor = null;
+      throw makeError(401, 'challenge', 'Your sign in check expired. Start again.');
     }
-    if (!ok) {
+    if (!code) throw makeError(422, 'invalid', 'Enter the 6 digit code from your authenticator app.', { code: 'Enter the code from your authenticator app.' });
+    try {
+      const result = await rpcAs(state.accessToken, 'pde_me_2fa_verify', { p_code: code });
+      if (!result || result.ok !== true) throw new Error('bad code');
+    } catch (err) {
       state.attempts = (state.attempts || 0) + 1;
-      pendingTwoFactor = state;
-      writeJson(sessionStorage, TWOFA_KEY, state);
+      if (state.attempts >= 5) {
+        try { await authPost('logout', {}, state.accessToken); } catch (e2) { /* ignore */ }
+        pendingTwoFactor = null;
+        throw makeError(401, 'challenge', 'Your sign in check expired. Start again.');
+      }
       throw makeError(401, 'bad_code', 'That code is not correct. Try again.', { code: 'That code is not correct. Try again.' });
     }
-    let data;
-    try { data = await authPost('token?grant_type=password', { email: state.email, password: state.password }); }
-    catch (err) { throw makeError(401, 'invalid_credentials', 'That email and password do not match a saved account.'); }
-    saveSession(data);
+    pendingTwoFactor = null;
+    saveSession(state.session);
     let profile = await fetchProfile(state.userId);
     if (!profile) { clearSession(); throw makeError(401, 'challenge', 'Account not found. Start again.'); }
-    if (profile.status === 'suspended') {
-      try { await authPost('logout', {}, data.access_token); } catch (err) { /* ignore */ }
-      clearSession();
-      throw makeError(403, 'suspended', 'This account is suspended. Contact support for help.');
-    }
-    if (usedBackup !== null) {
-      const remaining = state.backupCodes.slice();
-      remaining.splice(usedBackup, 1);
-      try { await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(profile.id), { backup_codes: remaining }); profile.backup_codes = remaining; } catch (err) { /* ignore */ }
-    }
     try { await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(profile.id), { last_login: new Date().toISOString() }); profile.last_login = new Date().toISOString(); } catch (err) { /* ignore */ }
-    pendingTwoFactor = null;
-    writeJson(sessionStorage, TWOFA_KEY, null);
     return { user: await mePayload(profile) };
   });
 
   on('POST', '/api/auth/logout', async () => {
     const s = await ensureSession();
     if (s) { try { await authPost('logout', {}, s.access_token); } catch (err) { /* ignore */ } }
-    clearSession(); pendingTwoFactor = null; writeJson(sessionStorage, TWOFA_KEY, null);
+    clearSession(); pendingTwoFactor = null;
     return { ok: true };
   });
   on('POST', '/api/auth/logout-all', async (ctx, params, b, user) => {
     if (!user) throw makeError(401, 'auth', 'Sign in first.');
     const s = await ensureSession();
     if (s) { try { await authPost('logout', { scope: 'global' }, s.access_token); } catch (err) { /* ignore */ } }
-    clearSession(); pendingTwoFactor = null; writeJson(sessionStorage, TWOFA_KEY, null);
+    clearSession(); pendingTwoFactor = null;
     return { ok: true };
   });
 
@@ -1025,7 +986,7 @@
     if (b.country !== undefined) { const country = clean(b.country, 60); if (!COUNTRY_CURRENCY[country]) fields.country = 'Choose your country from the list.'; else { updates.country = country; updates.currency = currencyForCountry(country); } }
     if (Object.keys(fields).length) throw makeError(422, 'invalid', 'Please check the marked fields.', fields);
     if (Object.keys(updates).length) {
-      try { await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(user.id), updates, { prefer: 'return=representation' }); }
+      try { await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(user.id), updates); }
       catch (err) { const msg = sbMessage(err); if (/username/i.test(msg)) throw makeError(409, 'username_taken', 'That username is already taken. Try another.', { username: 'That username is already taken. Try another.' }); throw makeError(400, 'error', msg); }
       user = await fetchProfile(user.id);
     }
@@ -1046,7 +1007,7 @@
     try {
       const path = 'avatars/' + user.id + '-' + Date.now().toString(36) + '.' + ext;
       await storageUpload('uploads', path, dataUrlToBlob(dataUrl, mime), mime);
-      await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(user.id), { avatar: publicUrl('uploads', path) }, { prefer: 'return=representation' });
+      await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(user.id), { avatar: publicUrl('uploads', path) });
       if (oldAvatar.indexOf('/storage/v1/object/public/uploads/') > 0) {
         const oldPath = oldAvatar.split('/storage/v1/object/public/uploads/')[1];
         if (oldPath) storageDelete('uploads', oldPath);
@@ -1095,25 +1056,30 @@
 
   on('POST', '/api/me/2fa/setup', async (ctx, params, b, user) => {
     if (!user) throw makeError(401, 'auth', 'Sign in first.');
-    if (user.two_step && user.totp_secret) throw makeError(409, 'already', 'Two step verification is already on. Turn it off first to set a new key.');
-    if (!hasSubtle()) throw makeError(500, 'server', 'Two step setup needs a secure https page.');
+    if (user.two_step) throw makeError(409, 'already', 'Two step verification is already on. Turn it off first to set a new key.');
     const bytes = new Uint8Array(20);
     crypto.getRandomValues(bytes);
     const secret = base32Encode(bytes);
-    await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(user.id), { pending_secret: secret });
+    try { await rpc('pde_me_2fa_setup', { p_secret: secret }); }
+    catch (err) { throw caseError(err); }
     const issuer = 'Pak%20Digi%20Empire';
     const label = encodeURIComponent(user.email);
     return { secret: secret, otpauth: 'otpauth://totp/' + issuer + ':' + label + '?secret=' + secret + '&issuer=' + issuer + '&digits=6&period=30' };
   });
   on('POST', '/api/me/2fa/enable', async (ctx, params, b, user) => {
     if (!user) throw makeError(401, 'auth', 'Sign in first.');
+    if (!hasSubtle()) throw makeError(500, 'server', 'Two step setup needs a secure https page.');
     const code = String((b && b.code) || '').trim();
-    if (!user.pending_secret) throw makeError(409, 'no_setup', 'Start the two step setup again.');
-    if (!(await verifyTotp(user.pending_secret, code))) throw makeError(422, 'invalid', 'That code is not correct. Check the time on your phone and try again.', { code: 'That code is not correct. Check the time on your phone and try again.' });
+    if (!code) throw makeError(422, 'invalid', 'Enter the 6 digit code from your authenticator app.', { code: 'Enter the code from your authenticator app.' });
     const backupCodes = makeBackupCodes(8);
     const hashes = [];
     for (const c of backupCodes) hashes.push(await sha256hex(normBackupCode(c)));
-    await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(user.id), { two_step: true, totp_secret: user.pending_secret, pending_secret: '', backup_codes: hashes });
+    try { await rpc('pde_me_2fa_enable', { p_code: code, p_backup_hashes: hashes }); }
+    catch (err) {
+      const msg = sbMessage(err);
+      if (/Start the two step setup/i.test(msg)) throw makeError(409, 'no_setup', msg);
+      throw makeError(422, 'invalid', msg, { code: msg });
+    }
     user = await fetchProfile(user.id);
     return { ok: true, backupCodes: backupCodes, user: await mePayload(user) };
   });
@@ -1129,15 +1095,12 @@
     let data;
     try { data = await authPost('token?grant_type=password', { email: user.email, password: password }); }
     catch (err) { throw makeError(422, 'invalid', 'That password is not correct.', { password: 'That password is not correct.' }); }
-    saveSession(data);
-    let okCode = user.two_step && user.totp_secret && (await verifyTotp(user.totp_secret, code));
-    if (!okCode && user.two_step) {
-      const normalized = normBackupCode(code);
-      const hashes = Array.isArray(user.backup_codes) ? user.backup_codes : [];
-      okCode = normalized.length >= 6 && hashes.indexOf(await sha256hex(normalized)) >= 0;
+    try { await rpcAs(data.access_token, 'pde_me_2fa_disable', { p_code: code }); }
+    catch (err) {
+      const msg = sbMessage(err);
+      throw makeError(422, 'invalid', msg, { code: msg });
     }
-    if (!okCode) throw makeError(422, 'invalid', 'That code is not correct.', { code: 'That code is not correct.' });
-    await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(user.id), { two_step: false, totp_secret: '', pending_secret: '', backup_codes: [] });
+    saveSession(data);
     user = await fetchProfile(user.id);
     return { ok: true, user: await mePayload(user) };
   });
@@ -1209,7 +1172,7 @@
     if (!user) throw makeError(401, 'auth', 'Sign in first.');
     if (user.status === 'suspended') throw makeError(403, 'suspended', 'This account is suspended.');
     if (user.role !== 'seller') {
-      try { await rest('PATCH', 'profiles?id=eq.' + encodeURIComponent(user.id), { role: 'seller', status: 'active' }, { prefer: 'return=representation' }); }
+      try { await rpc('pde_become_seller', {}); }
       catch (err) { throw listingError(err); }
       user = await fetchProfile(user.id);
     }
@@ -1382,31 +1345,6 @@
     }
   });
 
-  on('POST', '/api/seller/buyers/:email/suspend', async (ctx, params, b, user) => {
-    requireSeller(user);
-    const email = decodeURIComponent(String(params.email || '')).toLowerCase();
-    try { await rpc('pde_seller_buyer_status', { p_email: email, p_status: 'suspended' }); }
-    catch (err) {
-      const msg = sbMessage(err);
-      if (/not found/i.test(msg)) throw makeError(404, 'missing', 'Account not found.');
-      if (/cannot be/i.test(msg)) throw makeError(403, 'forbidden', msg);
-      throw listingError(err);
-    }
-    return { ok: true };
-  });
-  on('POST', '/api/seller/buyers/:email/reactivate', async (ctx, params, b, user) => {
-    requireSeller(user);
-    const email = decodeURIComponent(String(params.email || '')).toLowerCase();
-    try { await rpc('pde_seller_buyer_status', { p_email: email, p_status: 'active' }); }
-    catch (err) {
-      const msg = sbMessage(err);
-      if (/not found/i.test(msg)) throw makeError(404, 'missing', 'Account not found.');
-      if (/cannot be/i.test(msg)) throw makeError(403, 'forbidden', msg);
-      throw listingError(err);
-    }
-    return { ok: true };
-  });
-
   on('POST', '/api/orders', async (ctx, params, b, user) => {
     if (!b) throw makeError(400, 'bad_json', 'Invalid request.');
     const name = clean(b.name, 80);
@@ -1418,25 +1356,13 @@
     const rawItems = Array.isArray(b.items) ? b.items.slice(0, 30) : [];
     if (!rawItems.length) throw makeError(422, 'empty', 'Your cart is empty.');
     if (Object.keys(fields).length) throw makeError(422, 'invalid', 'Please check the marked fields.', fields);
-    const cards = await publishedCards();
-    const byId = new Map(cards.map((p) => [p.id, p]));
-    const lines = [];
+    const orderItems = [];
     rawItems.forEach((entry) => {
-      if (!entry || typeof entry.id !== 'string') return;
-      const p = byId.get(entry.id);
-      if (!p) return;
-      const license = normalizeLicense(p, entry.license);
+      if (!entry || typeof entry.id !== 'string' || !entry.id) return;
       const qty = Math.min(9, Math.max(1, Math.round(Number(entry.qty) || 1)));
-      const unit = unitPrice(p, license);
-      lines.push({ id: p.id, title: p.title, license: license, qty: qty, unit: unit, line: unit * qty, meta: licenseLabel(p, license) + ' × ' + qty, hasFile: !!p.hasFile });
+      orderItems.push({ id: entry.id.slice(0, 80), license: entry.license === 'commercial' ? 'commercial' : 'personal', qty: qty });
     });
-    if (!lines.length) throw makeError(422, 'empty', 'Your cart has no available products.');
-    const subtotal = lines.reduce((sum, l) => sum + l.line, 0);
-    if (subtotal >= GIFT_THRESHOLD && !lines.some((l) => l.id === GIFT_ID) && byId.has(GIFT_ID)) {
-      const gift = byId.get(GIFT_ID);
-      lines.push({ id: gift.id, title: gift.title, license: 'personal', qty: 1, unit: 0, line: 0, meta: 'Free gift · Personal license × 1', hasFile: !!gift.hasFile });
-    }
-    const total = subtotal;
+    if (!orderItems.length) throw makeError(422, 'empty', 'Your cart is empty.');
     let payType = 'card';
     let payLabel = '';
     const payRef = clean(b.reference, 60);
@@ -1473,34 +1399,24 @@
       payLabel = brand + ' ending ' + digits.slice(-4);
       if (user && b.saveMethod) newMethod = { type: 'card', brand: brand, holder: holder, last4: digits.slice(-4), expiry: expiry };
     }
-    const orderUser = user && user.email === email ? user : null;
-    const now = new Date();
-    const dateLabel = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-    const items = lines.map((l) => ({ id: l.id, title: l.title, meta: l.meta, price: l.line, license: l.license, qty: l.qty, hasFile: l.hasFile }));
     let row = null;
-    for (let attempt = 0; attempt < 20 && !row; attempt++) {
-      const id = makeOrderId();
-      try {
-        const res = await rest('POST', 'orders', {
-          id: id, user_id: orderUser ? orderUser.id : null, user_email: orderUser ? orderUser.email : null,
-          name: name, email: email, phone: phone, items: items, subtotal: subtotal, discount: 0, promo: '',
-          total: total, payment_type: payType, payment_label: payLabel, payment_ref: payRef, status: 'pending',
-          date_label: dateLabel, created_at: now.toISOString(), updated_at: now.toISOString()
-        }, { prefer: 'return=representation' });
-        row = res && res[0];
-      } catch (err) {
-        const code = err && err.sb && err.sb.code;
-        if (code === '23505') continue;
-        const msg = sbMessage(err);
-        if (/row-level security|permission/i.test(msg)) throw makeError(500, 'server', 'The order could not be saved. Check your connection and try again.');
-        throw makeError(500, 'server', msg);
-      }
+    try {
+      row = await rpc('pde_place_order', {
+        p_order: {
+          name: name, email: email, phone: phone, items: orderItems,
+          payment_type: payType, payment_label: payLabel.slice(0, 80), payment_ref: payRef
+        }
+      });
+    } catch (err) {
+      const msg = sbMessage(err);
+      if (/cart|product|quantity|available/i.test(msg)) throw makeError(422, 'empty', msg);
+      throw makeError(400, 'error', msg);
     }
-    if (!row) throw makeError(500, 'server', 'Could not create an order number. Try again.');
+    if (!row || !row.id) throw makeError(500, 'server', 'Could not create an order number. Try again.');
     let freshUser = user;
-    if (orderUser && b.saveMethod && newMethod) {
-      try { await addPaymentMethod(orderUser, newMethod.holder || orderUser.name, newMethod, false); } catch (err) { /* order is saved */ }
-      try { freshUser = await fetchProfile(orderUser.id); } catch (err) { freshUser = user; }
+    if (user && b.saveMethod && newMethod && row.user_id) {
+      try { await addPaymentMethod(user, newMethod.holder || user.name, newMethod, false); } catch (err) { /* order is saved */ }
+      try { freshUser = await fetchProfile(user.id); } catch (err) { freshUser = user; }
     }
     return { order: orderPayload(row), user: freshUser ? await mePayload(freshUser) : null };
   });

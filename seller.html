@@ -12,7 +12,25 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="seller.css" />
-  <script>document.documentElement.classList.add('js');</script>
+  <script src="early.js"></script>
+  <link rel="canonical" href="https://hussainshah54.github.io/Pak-Digi-Empire/seller.html" />
+  <meta name="robots" content="noindex,nofollow" />
+  <meta property="og:site_name" content="Pak Digi Empire" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Seller studio: Pak Digi Empire" />
+  <meta property="og:description" content="Seller studio for Pak Digi Empire. Upload products, publish listings and manage orders." />
+  <meta property="og:url" content="https://hussainshah54.github.io/Pak-Digi-Empire/seller.html" />
+  <meta property="og:image" content="https://hussainshah54.github.io/Pak-Digi-Empire/Logo.jpeg" />
+  <meta property="og:locale" content="en_PK" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Seller studio: Pak Digi Empire" />
+  <meta name="twitter:description" content="Seller studio for Pak Digi Empire. Upload products, publish listings and manage orders." />
+  <meta name="twitter:image" content="https://hussainshah54.github.io/Pak-Digi-Empire/Logo.jpeg" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://kjcvriawtczuwiyulndy.supabase.co; media-src 'self' blob: https://kjcvriawtczuwiyulndy.supabase.co; connect-src 'self' https://kjcvriawtczuwiyulndy.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <link rel="preconnect" href="https://kjcvriawtczuwiyulndy.supabase.co" crossorigin />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Seller studio: Pak Digi Empire","description":"Seller studio for Pak Digi Empire. Upload products, publish listings and manage orders.","url":"https://hussainshah54.github.io/Pak-Digi-Empire/seller.html","isPartOf":{"@id":"https://hussainshah54.github.io/Pak-Digi-Empire/#website"},"publisher":{"@id":"https://hussainshah54.github.io/Pak-Digi-Empire/#organization"}}</script>
+
 </head>
 <body class="seller-page">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -107,7 +125,7 @@
             <nav class="pcard seller-menu" aria-label="Seller sections">
               <a href="#listings">Listings</a>
               <a href="#orders">Orders</a>
-              <a href="#buyers">Buyers</a>
+              <a href="#buyers">Customers</a>
             </nav>
           </aside>
 
@@ -115,8 +133,8 @@
           <div class="seller-stats" aria-label="Shop overview">
             <div class="pcard stat-card reveal"><span>Published</span><strong id="statPublished">0</strong><small>Live in the shop</small></div>
             <div class="pcard stat-card reveal"><span>Not live</span><strong id="statDrafts">0</strong><small>Draft, review or rejected</small></div>
-            <div class="pcard stat-card reveal"><span>Buyers</span><strong id="statBuyers">0</strong><small>Buyer accounts</small></div>
-            <div class="pcard stat-card reveal"><span>Orders</span><strong id="statOrders">0</strong><small>All orders</small></div>
+            <div class="pcard stat-card reveal"><span>Buyers</span><strong id="statBuyers">0</strong><small>Customers of your shop</small></div>
+            <div class="pcard stat-card reveal"><span>Orders</span><strong id="statOrders">0</strong><small>Orders with your products</small></div>
             <div class="pcard stat-card reveal"><span>Gross sales</span><strong id="statSales">0</strong><small>Paid orders after refunds</small></div>
             <div class="pcard stat-card reveal"><span>Platform fee</span><strong id="statFees">0</strong><small id="statFeesNote">On paid orders</small></div>
             <div class="pcard stat-card reveal"><span>Net earnings</span><strong id="statNet">0</strong><small>After platform fee</small></div>
@@ -262,12 +280,13 @@
             <div class="seller-panel-head">
               <div>
                 <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Accounts</p>
-                <h2 id="sellerBuyersTitle">Buyers</h2>
+                <h2 id="sellerBuyersTitle">Customers</h2>
               </div>
               <div class="seller-panel-tools">
                 <span class="seller-count" id="buyerCount" aria-label="Number of buyer accounts">0</span>
               </div>
             </div>
+            <p class="seller-panel-lead">Customers who ordered your products. Only you and the shop admin can see these records.</p>
             <div class="seller-buyers" id="sellerBuyers"></div>
           </section>
           </div>

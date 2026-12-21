@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://hussainshah54.github.io/Pak-Digi-Empire/sitemap.xml

@@ -32,7 +32,7 @@ const SECURITY_HEADERS = {
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'same-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://kjcvriawtczuwiyulndy.supabase.co; connect-src 'self' https://kjcvriawtczuwiyulndy.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://kjcvriawtczuwiyulndy.supabase.co; media-src 'self' blob: https://kjcvriawtczuwiyulndy.supabase.co; connect-src 'self' https://kjcvriawtczuwiyulndy.supabase.co; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
 };
 
 function textResponse(message, status) {

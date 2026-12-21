@@ -1263,14 +1263,55 @@
     loadProductReviews(p.id);
   }
 
+  function setHeadTag(selector, createTag, attrs) {
+    let el = document.head.querySelector(selector);
+    if (!el) {
+      el = document.createElement(createTag);
+      document.head.appendChild(el);
+    }
+    Object.keys(attrs).forEach((k) => el.setAttribute(k, attrs[k]));
+    return el;
+  }
+  function updateProductSeo(p) {
+    const pageUrl = new URL('product.html?id=' + encodeURIComponent(p.id), window.location.href).href;
+    const logoUrl = new URL('Logo.jpeg', window.location.href).href;
+    const image = (p.image && /^https?:\/\//i.test(p.image)) ? p.image : logoUrl;
+    const desc = (p.tagline || p.description || ('Buy ' + p.title + ' on Pak Digi Empire.')).slice(0, 155);
+    document.title = p.title + ': Pak Digi Empire';
+    setHeadTag('meta[name="description"]', 'meta', { name: 'description', content: p.title + ' from Pak Digi Empire. ' + (p.tagline || p.description || '') });
+    setHeadTag('link[rel="canonical"]', 'link', { rel: 'canonical', href: pageUrl });
+    setHeadTag('meta[property="og:type"]', 'meta', { property: 'og:type', content: 'product' });
+    setHeadTag('meta[property="og:title"]', 'meta', { property: 'og:title', content: p.title + ': Pak Digi Empire' });
+    setHeadTag('meta[property="og:description"]', 'meta', { property: 'og:description', content: desc });
+    setHeadTag('meta[property="og:url"]', 'meta', { property: 'og:url', content: pageUrl });
+    setHeadTag('meta[property="og:image"]', 'meta', { property: 'og:image', content: image });
+    setHeadTag('meta[name="twitter:title"]', 'meta', { name: 'twitter:title', content: p.title + ': Pak Digi Empire' });
+    setHeadTag('meta[name="twitter:description"]', 'meta', { name: 'twitter:description', content: desc });
+    setHeadTag('meta[name="twitter:image"]', 'meta', { name: 'twitter:image', content: image });
+    const old = document.getElementById('productJsonLd');
+    if (old) old.remove();
+    const data = {
+      '@context': 'https://schema.org', '@type': 'Product', name: p.title, sku: p.id,
+      description: p.description || p.tagline || '', image: Array.isArray(p.images) && p.images.length ? p.images : [image],
+      category: p.category || 'Digital products',
+      brand: { '@type': 'Organization', name: 'Pak Digi Empire' },
+      offers: { '@type': 'Offer', url: pageUrl, price: String(Number(p.price) || 0), priceCurrency: 'PKR', availability: 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition' }
+    };
+    if (Number(p.rating) > 0 && Number(p.reviewsCount) > 0) {
+      data.aggregateRating = { '@type': 'AggregateRating', ratingValue: String(p.rating), reviewCount: String(p.reviewsCount) };
+    }
+    const script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.id = 'productJsonLd';
+    script.textContent = JSON.stringify(data);
+    document.head.appendChild(script);
+  }
   function renderProductPage() {
     const p = byId(state.modal.id);
     if (!p || !productPageBody) return;
     productPageBody.innerHTML = '<div class="product-modal-inner product-page-card">' + productDetailContent(p, true) + '</div>';
     updateModalPrice();
-    document.title = p.title + ': Pak Digi Empire';
-    const meta = document.querySelector('meta[name="description"]');
-    if (meta) meta.setAttribute('content', p.title + ' from Pak Digi Empire. ' + p.tagline);
+    updateProductSeo(p);
     const crumb = $('#productCrumb');
     if (crumb) crumb.textContent = p.title;
     loadProductReviews(p.id);

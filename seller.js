@@ -909,67 +909,24 @@
     const buyerTotal = users.filter((u) => u.role === 'buyer').length;
     setText('#buyerCount', String(buyerTotal));
     if (!users.length) {
-      el.innerHTML = '<div class="seller-empty"><span class="seller-empty-icon" aria-hidden="true">' + ICON.users + '</span><div><strong>No accounts yet</strong><p>Buyer accounts appear here after someone creates an account in the store.</p></div></div>';
+      el.innerHTML = '<div class="seller-empty"><span class="seller-empty-icon" aria-hidden="true">' + ICON.users + '</span><div><strong>No customers yet</strong><p>Customers who order your products appear here.</p></div></div>';
       return;
     }
     const orders = flattenOrders();
     el.innerHTML = users.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).map((u) => {
-      const seller = u.role === 'seller';
-      const suspended = u.status === 'suspended';
       const mine = state.user && state.user.email === u.email;
       const their = orders.filter((o) => o.email === u.email);
       const spent = their.filter((o) => o.order.status !== 'refunded').reduce((sum, o) => sum + (Number(o.order.total) || 0), 0);
-      let action = '';
-      if (!seller && !mine) {
-        action = suspended
-          ? '<button class="btn btn-ghost" type="button" data-reactivate-buyer="' + esc(u.email) + '">Reactivate</button>'
-          : '<button class="btn btn-ghost seller-suspend" type="button" data-suspend-buyer="' + esc(u.email) + '">Suspend</button>';
-      }
       return '<article class="seller-row">' +
         '<span class="buyer-avatar" aria-hidden="true">' + esc(initialsOf(u.name)) + '</span>' +
         '<div class="seller-row-main">' +
           '<div class="seller-row-top"><strong>' + esc(u.name) + (mine ? ' (you)' : '') + '</strong>' +
-            '<span class="status-pill ' + (seller ? 'status-published' : 'status-draft') + '">' + (seller ? 'Seller' : 'Buyer') + '</span>' +
-            '<span class="status-pill ' + (suspended ? 'status-suspended' : 'status-active') + '">' + (suspended ? 'Suspended' : 'Active') + '</span></div>' +
+            '<span class="status-pill status-draft">Customer</span></div>' +
           '<p>' + esc(u.email) + ' · Joined ' + esc(joinedLabel(u.joined)) + '</p>' +
           '<p>' + their.length + ' order' + (their.length === 1 ? '' : 's') + ' · ' + formatPKR(spent) + ' paid</p>' +
         '</div>' +
-        '<div class="seller-row-side">' + action + '</div>' +
       '</article>';
     }).join('');
-  }
-
-  function suspendBuyer(email) {
-    const u = state.buyers.find((x) => x.email === email);
-    if (!u || u.role === 'seller' || (state.user && state.user.email === email)) return;
-    showMessage({
-      tone: 'info',
-      icon: ICON.users,
-      title: 'Suspend this buyer?',
-      text: u.name + ' (' + u.email + ') will not be able to sign in. Their orders stay on record, and you can reactivate the account at any time.',
-      actions: [
-        {
-          label: 'Suspend account', primary: true, onClick: async () => {
-            try {
-              await api.post('/api/seller/buyers/' + encodeURIComponent(email) + '/suspend');
-              await loadOverview();
-              toast('Buyer suspended', u.name + ' cannot sign in now.', 'success');
-            } catch (err) { toast('Could not suspend', err.message || 'Try again.', 'info'); }
-          }
-        },
-        { label: 'Cancel', primary: false }
-      ]
-    });
-  }
-
-  async function reactivateBuyer(email) {
-    try {
-      await api.post('/api/seller/buyers/' + encodeURIComponent(email) + '/reactivate');
-      await loadOverview();
-      toast('Buyer reactivated', 'The account can sign in again.', 'success');
-    } catch (err) {
-      toast('Could not reactivate', err.message || 'Try again.', 'info');
-    }
   }
 
   /* ---------- Header menu ---------- */
@@ -989,7 +946,7 @@
       if (!state.user) return;
       api.post('/api/me/become-seller').then(async () => {
         await loadOverview();
-        toast('Seller account ready', 'Your account can now upload products and manage buyers.', 'success');
+        toast('Seller account ready', 'Your account can now upload products and manage orders.', 'success');
         if (listingPanel) listingPanel.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
       }).catch((err) => toast('Could not become a seller', err.message || 'Try again.', 'info'));
       return;
@@ -1061,12 +1018,6 @@
       runCaseAction(caseId, action, note, null);
       return;
     }
-
-    const suspendBtn = target.closest('[data-suspend-buyer]');
-    if (suspendBtn) { suspendBuyer(suspendBtn.getAttribute('data-suspend-buyer')); return; }
-
-    const reactivateBtn = target.closest('[data-reactivate-buyer]');
-    if (reactivateBtn) { reactivateBuyer(reactivateBtn.getAttribute('data-reactivate-buyer')); return; }
 
     if (target.closest('#menuToggle')) {
       const nav = $('#mobileNav');
