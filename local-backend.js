@@ -750,13 +750,13 @@
         const productRows = await rest('GET', 'products?id=eq.' + encodeURIComponent(productId) + '&select=id,owner_id,status');
         const product = productRows && productRows[0];
         if (product && product.status === 'published' && product.owner_id !== user.id) {
-          canReview = true;
           const orders = (await rest('GET', 'orders?user_id=eq.' + encodeURIComponent(user.id) + '&status=eq.paid&select=items')) || [];
           isBuyer = orders.some((o) => Array.isArray(o.items) && o.items.some((it) => it && it.id === productId));
+          canReview = isBuyer;
         }
       } catch (err) { canReview = false; isBuyer = false; }
     }
-    return { reviews: reviews, count: count, rating: rating, canReview: canReview, canWrite: canReview && isBuyer, isBuyer: isBuyer, myReview: myReview };
+    return { reviews: reviews, count: count, rating: rating, canReview: canReview, canWrite: canReview, isBuyer: isBuyer, myReview: myReview };
   }
   on('GET', '/api/products/:id/reviews', async (ctx, params, b, user) => {
     try { return await reviewsPayload(params.id, user); }
@@ -774,6 +774,7 @@
       const msg = sbMessage(err);
       if (/Sign in/i.test(msg)) throw makeError(401, 'auth', msg);
       if (/own product/i.test(msg)) throw makeError(403, 'forbidden', msg);
+      if (/only buyers/i.test(msg)) throw makeError(403, 'forbidden', msg);
       if (/cannot rate/i.test(msg)) throw makeError(403, 'forbidden', msg);
       if (/Product not found/i.test(msg)) throw makeError(404, 'missing', msg);
       if (/rating/i.test(msg)) throw makeError(422, 'invalid', msg, { rating: msg });
