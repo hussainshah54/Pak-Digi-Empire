@@ -334,3 +334,7 @@
 .support-status.is-replied{background:#E5F6EC;color:#178A50;border-color:#BCE3CC}
 .support-status.is-closed{background:#EEF2F5;color:#546574;border-color:#DAE2E9}
 @media (max-width:720px){.support-contact-grid{grid-template-columns:1fr}}
+
+/* Guest support hint */
+.profile-guest-support{margin:14px 0 0;font-size:13px;line-height:1.55;color:var(--muted)}
+.profile-guest-support a{color:var(--red);font-weight:700;text-decoration:underline;text-underline-offset:2px}

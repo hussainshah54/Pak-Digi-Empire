@@ -1492,17 +1492,51 @@
       reply: r.reply || '', repliedAt: r.repliedAt || r.replied_at || '', createdAt: r.createdAt || r.created_at || '', updatedAt: r.updatedAt || r.updated_at || ''
     };
   }
+  function applyPublicSupportInfo(info) {
+    document.querySelectorAll('[data-support-email]').forEach((el) => {
+      el.href = 'mailto:' + info.email;
+      el.textContent = info.email;
+    });
+    document.querySelectorAll('[data-support-phone]').forEach((el) => {
+      el.textContent = info.phone || '';
+      if (el.tagName === 'A' && info.phone) el.href = 'tel:' + String(info.phone).replace(/[^0-9+]/g, '');
+    });
+    document.querySelectorAll('[data-support-phone-wrap]').forEach((el) => { el.hidden = !info.phone; });
+    document.querySelectorAll('[data-support-hours]').forEach((el) => { el.textContent = info.hours || ''; });
+    document.querySelectorAll('[data-support-hours-wrap]').forEach((el) => { el.hidden = !info.hours; });
+    document.querySelectorAll('[data-support-note]').forEach((el) => { el.textContent = info.note || 'We aim to reply within two business days.'; });
+  }
   async function loadPublicSupportInfo() {
     try {
       const info = supportInfoPayload(await rpc('pde_support_info'));
-      document.querySelectorAll('[data-support-email]').forEach((el) => {
-        el.href = 'mailto:' + info.email;
-        el.textContent = info.email;
-      });
+      applyPublicSupportInfo(info);
       return info;
     } catch (err) { return null; }
   }
   on('GET', '/api/support/info', async () => ({ info: supportInfoPayload(await rpc('pde_support_info')) }));
+  on('POST', '/api/support/public', async (ctx, params, b) => {
+    if (!b) throw makeError(400, 'bad_json', 'Invalid request.');
+    const name = clean(b.name, 80);
+    const email = clean(b.email, 160).toLowerCase();
+    const topic = String(b.topic || '').trim().toLowerCase();
+    const subject = clean(b.subject, 100);
+    const message = String(b.message || '').trim().slice(0, 1500);
+    const fields = {};
+    if (name.length < 2) fields.name = 'Enter your name with at least 2 characters.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) fields.email = 'Enter a valid email address.';
+    if (SUPPORT_TOPICS.indexOf(topic) < 0) fields.topic = 'Choose a support topic.';
+    if (subject.length < 3) fields.subject = 'Write a short subject with at least 3 characters.';
+    if (message.length < 10) fields.message = 'Write a message with at least 10 characters.';
+    if (Object.keys(fields).length) throw makeError(422, 'invalid', 'Please check the marked fields.', fields);
+    try {
+      const row = await rpc('pde_public_support_submit', { p_name: name, p_email: email, p_topic: topic, p_subject: subject, p_message: message });
+      return { message: supportMessagePayload(row) };
+    } catch (err) {
+      const msg = sbMessage(err);
+      if (/Too many messages/i.test(msg)) throw makeError(429, 'rate_limit', msg);
+      throw makeError(422, 'invalid', msg || 'Could not send your support message.');
+    }
+  });
   on('GET', '/api/support/messages', async (ctx, params, b, user) => {
     if (!user) throw makeError(401, 'auth', 'Sign in to view your support messages.');
     try {
