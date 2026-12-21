@@ -720,14 +720,6 @@
     if (/duplicate key/i.test(msg)) return makeError(409, 'taken', 'That account detail is already in use. Try another.');
     return makeError(400, 'error', msg);
   }
-  function adminError(err) {
-    const msg = sbMessage(err);
-    if (/Sign in/i.test(msg)) return makeError(401, 'auth', msg);
-    if (/Admin access/i.test(msg)) return makeError(403, 'forbidden', msg);
-    if (/not found/i.test(msg)) return makeError(404, 'missing', msg);
-    return makeError(400, 'error', msg);
-  }
-
   /* ---------- Routes ---------- */
   const ROUTES = [];
   function on(method, pattern, handler) {
@@ -1376,33 +1368,6 @@
       throw listingError(err);
     }
     return { ok: true };
-  });
-
-  on('GET', '/api/admin/overview', async () => {
-    try { return await rpc('pde_admin_overview', {}); } catch (err) { throw adminError(err); }
-  });
-  on('GET', '/api/admin/accounts', async () => {
-    try { return await rpc('pde_admin_accounts', {}); } catch (err) { throw adminError(err); }
-  });
-  on('POST', '/api/admin/accounts/:id/status', async (ctx, params, b) => {
-    try { return await rpc('pde_admin_set_account_status', { p_user_id: params.id, p_status: b && b.status }); } catch (err) { throw adminError(err); }
-  });
-  on('POST', '/api/admin/accounts/:id/role', async (ctx, params, b) => {
-    try { return await rpc('pde_admin_set_account_role', { p_user_id: params.id, p_role: b && b.role }); } catch (err) { throw adminError(err); }
-  });
-  on('GET', '/api/admin/products', async () => {
-    try { return await rpc('pde_admin_products', {}); } catch (err) { throw adminError(err); }
-  });
-  on('POST', '/api/admin/products/:id/review', async (ctx, params, b) => {
-    const action = b && b.action;
-    const note = b && typeof b.note === 'string' ? b.note : '';
-    try { return await rpc('pde_admin_review_product', { p_product_id: params.id, p_action: action, p_note: note }); } catch (err) { throw adminError(err); }
-  });
-  on('GET', '/api/admin/orders', async () => {
-    try { return await rpc('pde_admin_orders', {}); } catch (err) { throw adminError(err); }
-  });
-  on('POST', '/api/admin/orders/:id/status', async (ctx, params, b) => {
-    try { return await rpc('pde_admin_set_order_status', { p_id: params.id, p_status: b && b.status }); } catch (err) { throw adminError(err); }
   });
 
   on('POST', '/api/orders', async (ctx, params, b, user) => {
