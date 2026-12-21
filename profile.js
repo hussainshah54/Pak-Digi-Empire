@@ -437,7 +437,12 @@
       parts.push('<div class="order-case-actions"><button class="btn btn-ghost btn-small" type="button" data-case-close="' + esc(c.id) + '">Close case</button></div>');
     } else {
       if (c.resolutionNote) parts.push('<p><b>Result:</b> ' + esc(c.resolutionNote) + '</p>');
-      if (c.status === 'refunded') parts.push('<p>This order was refunded' + (c.refundAmount ? ' for ' + formatPKR(c.refundAmount) : '') + '. Download links are closed.</p>');
+      const refunded = Number(o.refundAmount) || 0;
+      if (c.status === 'refunded') {
+        if (status === 'cancelled') parts.push('<p>This pending order was cancelled. Download links are closed.</p>');
+        else if (status === 'paid' && refunded > 0) parts.push('<p>A partial refund of ' + formatPKR(refunded) + ' was issued. The rest of the order stays open and your download links still work.</p>');
+        else parts.push('<p>This order was refunded' + (refunded ? ' for ' + formatPKR(refunded) : '') + '. Download links are closed.</p>');
+      }
     }
     return '<div class="order-case ' + (active ? 'is-open' : 'is-final') + '">' + parts.join('') + '</div>';
   }
@@ -543,7 +548,7 @@
               await api.post('/api/cases/' + encodeURIComponent(id) + '/escalate');
               await loadOrders();
               renderProfile();
-              toast('Case opened', 'The shop will review this order and reply by email.', 'success');
+              toast('Case opened', 'The shop will review this order and post the result here.', 'success');
             } catch (err) { toast('Could not open case', err.message || 'Try again.', 'info'); }
           }
         },

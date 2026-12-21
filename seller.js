@@ -888,8 +888,13 @@
     try {
       await api.post('/api/seller/cases/' + encodeURIComponent(caseId) + '/action', { action: action, note: note || '', amount: action === 'refund' ? amount : undefined });
       await loadOverview();
-      if (action === 'refund') toast('Order refunded', 'Downloads are locked. No platform fee applies to a refunded order.', 'success');
-      else if (action === 'resolve') toast('Request resolved', 'The buyer will see your note on the order.', 'success');
+      if (action === 'refund') {
+        const after = flattenOrders().find((x) => x.order.case && x.order.case.id === caseId);
+        const status = after ? after.order.status : '';
+        if (status === 'cancelled') toast('Order cancelled', 'The pending order is cancelled and the buyer cannot download files.', 'success');
+        else if (status === 'paid') toast('Partial refund recorded', 'The order stays open, downloads still work, and the fee and earning adjust to the amount kept.', 'success');
+        else toast('Order refunded', 'Downloads are locked. No platform fee applies to a refunded order.', 'success');
+      } else if (action === 'resolve') toast('Request resolved', 'The buyer will see your note on the order.', 'success');
       else toast('Reply sent', 'The buyer will see your reply on the order.', 'success');
     } catch (err) {
       toast('Could not update request', err.message || 'Try again.', 'info');
@@ -1044,7 +1049,7 @@
         showMessage({
           tone: 'info', icon: ICON.bag, title: pendingOrder ? 'Cancel this order?' : (isPartial ? 'Issue a partial refund?' : 'Refund this order?'),
           text: pendingOrder
-            ? 'Order #' + caseId + ' will be marked as cancelled for ' + total + '. The buyer cannot download the files.'
+            ? 'Order #' + (row ? row.order.id : caseId) + ' will be marked as cancelled for ' + total + '. The buyer cannot download the files.'
             : (isPartial ? 'A refund of ' + formatPKR(amount) + ' will be recorded. The platform fee and your earning adjust to the amount kept.' : 'The order of ' + total + ' will be marked as refunded. Downloads lock, and the platform fee and seller earning are removed.') + (note ? ' Your note is saved for the buyer.' : ''),
           actions: [
             { label: pendingOrder ? 'Cancel order' : 'Refund order', primary: true, onClick: () => runCaseAction(caseId, 'refund', note, amount) },
