@@ -159,6 +159,8 @@
           <a href="index.html#details">Delivery &amp; files</a>
           <a href="index.html#details">License guide</a>
           <a href="index.html#details">Refund policy</a>
+          <a href="terms.html">Terms of Use</a>
+          <a href="privacy.html">Privacy Policy</a>
           <a href="mailto:hello@pakdigiempire.pk">hello@pakdigiempire.pk</a>
         </div>
       </div>
@@ -327,6 +329,13 @@
               <label for="signupWebsite">Website <em>(optional)</em></label>
               <input id="signupWebsite" name="website" type="url" placeholder="https://yourwebsite.com" autocomplete="url" />
               <span class="field-error" id="signupWebsiteError" hidden></span>
+            </div>
+            <div class="field">
+              <label class="auth-terms" for="signupTerms">
+                <input id="signupTerms" name="terms" type="checkbox" />
+                <span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+              </label>
+              <span class="field-error auth-terms-error" id="signupTermsError" hidden></span>
             </div>
             <button class="btn btn-primary btn-lg btn-block auth-submit" type="submit" id="signupCompleteBtn">Create account</button>
           </div>

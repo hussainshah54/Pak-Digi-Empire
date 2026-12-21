@@ -708,6 +708,7 @@
     const fields = {};
     if (name.length < 2) fields.name = 'Enter your full name.';
     if (!country) fields.country = 'Choose your country.';
+    if (b.termsAccepted !== true) fields.terms = 'Accept the Terms of Use and Privacy Policy to create your account.';
     else if (!COUNTRY_CURRENCY[country]) fields.country = 'Choose your country from the list.';
     if (website) {
       if (!/^https?:\/\//i.test(website)) website = 'https://' + website;
@@ -721,7 +722,7 @@
     try {
       data = await authPost('signup', {
         email: email, password: pending.password,
-        data: { username: pending.username, name: name, bio: bio, country: country, currency: currencyForCountry(country), website: website }
+        data: { username: pending.username, name: name, bio: bio, country: country, currency: currencyForCountry(country), website: website, termsAccepted: true }
       });
     } catch (err) {
       const msg = sbMessage(err);

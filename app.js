@@ -824,7 +824,7 @@
   }
 
   function showSignupErrors(fields) {
-    const map = { email: 'signupEmail', username: 'signupUsername', password: 'signupPassword', code: 'signupCode', name: 'signupName', bio: 'signupBio', country: 'signupCountry', website: 'signupWebsite' };
+    const map = { email: 'signupEmail', username: 'signupUsername', password: 'signupPassword', code: 'signupCode', name: 'signupName', bio: 'signupBio', country: 'signupCountry', website: 'signupWebsite', terms: 'signupTerms' };
     let first = null;
     Object.keys(fields || {}).forEach((key) => {
       const inputId = map[key];
@@ -939,10 +939,12 @@
     const name = ($('#signupName').value || '').trim().replace(/\s+/g, ' ');
     const bio = ($('#signupBio').value || '').trim();
     const country = $('#signupCountry') ? $('#signupCountry').value : '';
+    const terms = $('#signupTerms');
     let website = ($('#signupWebsite').value || '').trim();
     let firstInvalid = null;
     if (name.length < 2) { setError('signupName', 'signupNameError', 'Enter your full name.'); firstInvalid = firstInvalid || $('#signupName'); }
     if (!country) { setError('signupCountry', 'signupCountryError', 'Choose your country.'); firstInvalid = firstInvalid || $('#signupCountry'); }
+    if (!terms || !terms.checked) { setError('signupTerms', 'signupTermsError', 'Accept the Terms of Use and Privacy Policy to create your account.'); firstInvalid = firstInvalid || terms; }
     if (website) {
       if (!/^https?:\/\//i.test(website)) website = 'https://' + website;
       if (!/^https?:\/\/[^\s.]+\.[^\s]{2,}$/i.test(website)) { setError('signupWebsite', 'signupWebsiteError', 'Enter a full website link, like https://example.com.'); firstInvalid = firstInvalid || $('#signupWebsite'); }
@@ -952,7 +954,7 @@
     if (btn && !btn.dataset.label) btn.dataset.label = btn.textContent;
     setSignupBusy(btn, true, 'Creating account...');
     try {
-      const data = await api.post('/api/auth/signup/complete', { email: signupFlow.email, token: signupFlow.token, name, bio, country, website });
+      const data = await api.post('/api/auth/signup/complete', { email: signupFlow.email, token: signupFlow.token, name, bio, country, website, termsAccepted: true });
       setSignupBusy(btn, false);
       applyUser(data.user);
       if (signupForm) { signupForm.reset(); }
