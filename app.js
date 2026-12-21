@@ -43,7 +43,12 @@
       { name: 'Ebooks', digital: true }, { name: 'Courses', digital: true }, { name: 'Music & Audio', digital: true }
     ] },
     { name: 'Templates & Printables', digital: true, subcategories: [
-      { name: 'Templates', digital: true }, { name: 'Invitations & Cards', digital: true }, { name: 'Wedding Invitations', digital: true }
+      { name: 'Templates', digital: true }, { name: 'Invitations & Cards', digital: true }, { name: 'Wedding Invitations', digital: true },
+      { name: 'Wallpapers', digital: true }, { name: 'Browser Extensions', digital: true }, { name: 'Landing Pages', digital: true },
+      { name: 'Notion Templates', digital: true }, { name: 'Resume Templates', digital: true }, { name: 'Presentation Templates', digital: true },
+      { name: 'Social Media Templates', digital: true }, { name: 'Website Templates', digital: true }, { name: 'Email Templates', digital: true },
+      { name: 'Spreadsheets & Trackers', digital: true }, { name: 'Planners & Journals', digital: true }, { name: 'Calendars', digital: true },
+      { name: 'Coloring Pages', digital: true }, { name: 'Stickers & Clipart', digital: true }, { name: 'UI Kits', digital: true }, { name: 'Mockups', digital: true }
     ] },
     { name: 'Software & Tools', digital: true, subcategories: [
       { name: 'Digital Tools', digital: true }, { name: 'Apps', digital: true }, { name: 'Websites', digital: true }, { name: 'Fonts', digital: true }
@@ -58,7 +63,7 @@
     if (CATEGORIES.indexOf(group.name) < 0) CATEGORIES.push(group.name);
     group.subcategories.forEach((sub) => { if (CATEGORIES.indexOf(sub.name) < 0) CATEGORIES.push(sub.name); });
   });
-  const MINI_TAG = { Templates: 'Template', Courses: 'Course', 'Ebooks': 'Ebook', 'Digital Tools': 'Tools', Tools: 'Tool', Apps: 'App', Websites: 'Website', 'Graphics & Design': 'Design', 'Photos & Videos': 'Media', 'Music & Audio': 'Audio', Fonts: 'Font', 'Digital Art': 'Art', Bundles: 'Bundle', 'Invitations & Cards': 'Invites', 'Wedding Invitations': 'Invites', 'Gift Cards': 'Gift Card' };
+  const MINI_TAG = { Templates: 'Template', Courses: 'Course', 'Ebooks': 'Ebook', 'Digital Tools': 'Tools', Tools: 'Tool', Apps: 'App', Websites: 'Website', 'Graphics & Design': 'Design', 'Photos & Videos': 'Media', 'Music & Audio': 'Audio', Fonts: 'Font', 'Digital Art': 'Art', Bundles: 'Bundle', 'Invitations & Cards': 'Invites', 'Wedding Invitations': 'Invites', 'Gift Cards': 'Gift Card', Wallpapers: 'Wallpaper', 'Browser Extensions': 'Extension', 'Landing Pages': 'Landing', 'Notion Templates': 'Notion', 'Resume Templates': 'Resume', 'Presentation Templates': 'Slides', 'Social Media Templates': 'Social', 'Website Templates': 'Web', 'Email Templates': 'Email', 'Spreadsheets & Trackers': 'Sheet', 'Planners & Journals': 'Planner', Calendars: 'Calendar', 'Coloring Pages': 'Coloring', 'Stickers & Clipart': 'Stickers', 'UI Kits': 'UI Kit', Mockups: 'Mockup' };
   function normalizeCategory(value) {
     const raw = String(value == null ? '' : value).trim();
     return CATEGORY_ALIASES[raw] || raw;

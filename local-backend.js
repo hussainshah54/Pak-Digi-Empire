@@ -24,11 +24,11 @@
   const CATEGORY_GROUPS = {
     'Art & Design': ['Digital Art', 'Graphics & Design', 'Photos & Videos'],
     'Books & Learning': ['Ebooks', 'Courses', 'Music & Audio'],
-    'Templates & Printables': ['Templates', 'Invitations & Cards', 'Wedding Invitations'],
+    'Templates & Printables': ['Templates', 'Invitations & Cards', 'Wedding Invitations', 'Wallpapers', 'Browser Extensions', 'Landing Pages', 'Notion Templates', 'Resume Templates', 'Presentation Templates', 'Social Media Templates', 'Website Templates', 'Email Templates', 'Spreadsheets & Trackers', 'Planners & Journals', 'Calendars', 'Coloring Pages', 'Stickers & Clipart', 'UI Kits', 'Mockups'],
     'Software & Tools': ['Digital Tools', 'Apps', 'Websites', 'Fonts'],
     'Bundles & Gifts': ['Bundles', 'Gift Cards']
   };
-  const DIGITAL_CATEGORIES = ['Digital Art', 'Graphics & Design', 'Photos & Videos', 'Ebooks', 'Courses', 'Music & Audio', 'Fonts', 'Digital Tools', 'Apps', 'Websites', 'Bundles', 'Gift Cards', 'Templates', 'Invitations & Cards', 'Wedding Invitations'];
+  const DIGITAL_CATEGORIES = ['Digital Art', 'Graphics & Design', 'Photos & Videos', 'Ebooks', 'Courses', 'Music & Audio', 'Fonts', 'Digital Tools', 'Apps', 'Websites', 'Bundles', 'Gift Cards', 'Templates', 'Invitations & Cards', 'Wedding Invitations', 'Wallpapers', 'Browser Extensions', 'Landing Pages', 'Notion Templates', 'Resume Templates', 'Presentation Templates', 'Social Media Templates', 'Website Templates', 'Email Templates', 'Spreadsheets & Trackers', 'Planners & Journals', 'Calendars', 'Coloring Pages', 'Stickers & Clipart', 'UI Kits', 'Mockups'];
   const CATEGORY_ALIASES = { Tools: 'Digital Tools' };
   const ALL_CATEGORIES = (function () {
     const list = [];
