@@ -158,18 +158,17 @@
 
   const state = { user: null, listings: [], orders: [], buyers: [], editingId: null, feePercent: 10, editor: { images: [], videos: [], file: null } };
 
-  function paymentMethods() {
-    return state.user && Array.isArray(state.user.paymentMethods) ? state.user.paymentMethods.filter((pm) => pm && typeof pm.id === 'string') : [];
+  function payoutAccount() {
+    return state.user && state.user.payoutAccount && state.user.payoutAccount.method ? state.user.payoutAccount : null;
   }
-  function hasPaymentMethod() { return paymentMethods().length > 0; }
-  function defaultMethod() {
-    const list = paymentMethods();
-    return list.find((pm) => pm.default) || list[0] || null;
-  }
-  function methodLabel(pm) {
-    if (!pm) return 'payment method';
-    const name = pm.brand || (pm.type === 'card' ? 'Card' : pm.type === 'jazzcash' ? 'JazzCash' : 'EasyPaisa');
-    return name + (pm.last4 ? ' ending ' + pm.last4 : '');
+  function hasPayoutAccount() { return !!payoutAccount(); }
+  function payoutAccountLabel(p) {
+    if (!p) return 'receiving account';
+    const names = { bank: 'Bank account', jazzcash: 'JazzCash account', easypaisa: 'EasyPaisa account', other: 'Other account' };
+    const base = names[p.method] || 'Receiving account';
+    const digits = String(p.account || '').replace(/\s+/g, '');
+    const last4 = digits.slice(-4);
+    return base + (p.title ? ' · ' + p.title : '') + (last4 ? ' ending ' + last4 : '');
   }
   function feePercentLabel() { return String(Number(Number(state.feePercent).toFixed(2))) + '%'; }
 
@@ -389,18 +388,17 @@
     const box = $('#sellerPaymentBox');
     const feeNote = $('#sellerFeeNote');
     const newBtn = $('#newListingBtn');
-    const methods = paymentMethods();
-    const ready = methods.length > 0;
-    const def = defaultMethod();
+    const payout = payoutAccount();
+    const ready = !!payout;
     if (box) {
       box.hidden = false;
       box.classList.toggle('is-ready', ready);
       if (ready) {
-        box.innerHTML = '<div><strong>Receiving method: ' + esc(methodLabel(def)) + '</strong><p>Your earnings are paid to your default payment method. Change the default in your profile at any time.</p></div>' +
-          '<a class="btn btn-ghost btn-small" href="profile.html#payments">Payment settings</a>';
+        box.innerHTML = '<div><strong>Receiving account: ' + esc(payoutAccountLabel(payout)) + '</strong><p>Your earnings are sent to this receiving account. Change it in your profile at any time.</p></div>' +
+          '<a class="btn btn-ghost btn-small" href="profile.html#payments">Receiving account settings</a>';
       } else {
-        box.innerHTML = '<div><strong>Add a payment method before you upload</strong><p>Your payment method is where you receive your money. You must select one before you can upload or submit a product.</p></div>' +
-          '<a class="btn btn-primary btn-small" href="profile.html#payments">Add payment method</a>';
+        box.innerHTML = '<div><strong>Add a receiving account before you upload</strong><p>Add the bank or wallet account where you want to receive your earnings. You must add it before you can upload or submit a product.</p></div>' +
+          '<a class="btn btn-primary btn-small" href="profile.html#payments">Add receiving account</a>';
       }
     }
     if (feeNote) {
@@ -409,7 +407,7 @@
     }
     if (newBtn) {
       newBtn.disabled = !ready;
-      newBtn.title = ready ? '' : 'Add a payment method in your profile first';
+      newBtn.title = ready ? '' : 'Add a receiving account in your profile first';
     }
     updateFeeHint();
   }
@@ -524,8 +522,8 @@
 
   function openEditor(listing) {
     if (!listingForm) return;
-    if (!listing && !hasPaymentMethod()) {
-      toast('Add a payment method', 'Your payment method is where you receive your money. Add one in your profile before you upload a product.', 'info');
+    if (!listing && !hasPayoutAccount()) {
+      toast('Add a receiving account', 'Add your bank or wallet account in your profile before you upload a product.', 'info');
       const box = $('#sellerPaymentBox');
       if (box && box.scrollIntoView) box.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' });
       return;
@@ -579,8 +577,8 @@
   }
 
   function validateListing(status) {
-    if ((status === 'published' || !state.editingId) && !hasPaymentMethod()) {
-      toast('Add a payment method', 'Add a payment method in your profile before you upload or submit a product.', 'info');
+    if ((status === 'published' || !state.editingId) && !hasPayoutAccount()) {
+      toast('Add a receiving account', 'Add your receiving account in your profile before you upload or submit a product.', 'info');
       return null;
     }
     clearFormErrors();
@@ -700,8 +698,8 @@
   }
 
   async function publishExisting(id) {
-    if (!hasPaymentMethod()) {
-      toast('Add a payment method', 'Add a payment method in your profile before you submit a product.', 'info');
+    if (!hasPayoutAccount()) {
+      toast('Add a receiving account', 'Add your receiving account in your profile before you submit a product.', 'info');
       return;
     }
     try {

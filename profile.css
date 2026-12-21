@@ -338,3 +338,24 @@
 /* Guest support hint */
 .profile-guest-support{margin:14px 0 0;font-size:13px;line-height:1.55;color:var(--muted)}
 .profile-guest-support a{color:var(--red);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+
+/* Receiving account and checkout methods */
+.payments-subblock{padding:18px;border:1px solid rgba(30,19,21,.08);border-radius:16px;background:#FFF9F9;margin-top:16px}
+.payments-subblock + .payments-subblock{background:#fff}
+.payments-subhead{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.payments-subhead h3{font-family:var(--f-display);font-size:18px;font-weight:800;letter-spacing:-.02em;color:var(--ink);margin:0 0 4px}
+.payments-subhead p{margin:0;font-size:12.5px;line-height:1.55;color:var(--muted);max-width:620px}
+.payments-subhead .btn{flex:0 0 auto}
+.payout-account-list{display:grid;gap:10px}
+.payout-account-card{border:1px solid rgba(30,19,21,.09);border-radius:14px;background:#fff;padding:14px 16px}
+.payout-account-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.payout-brand{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:#FFF1F2;border:1px solid rgba(211,32,47,.18);color:var(--red);font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.payout-ready{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:#E5F6EC;border:1px solid #BCE3CC;color:#178A50;font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.payout-account-title{display:block;font-size:14.5px;font-weight:800;color:var(--ink);margin-bottom:8px;overflow-wrap:anywhere}
+.payout-account-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px}
+.payout-account-meta span{display:block;font-size:13px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
+.payout-account-meta b{display:block;font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+#payoutForm select{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;background:#fff;font:inherit;font-size:14.5px;color:var(--ink);outline:0}
+#payoutForm select:focus{border-color:var(--red);box-shadow:0 0 0 4px var(--red-wash)}
+#payoutForm select[aria-invalid="true"]{border-color:var(--red);background:#FFF8F8}
+@media (max-width:620px){.payments-subblock{padding:14px}.payments-subhead .btn{width:100%}}

@@ -355,7 +355,7 @@
     const rows = await rest('GET', 'payment_methods?user_id=eq.' + encodeURIComponent(uid) + '&select=*&order=is_default.desc,added_at.asc');
     return (rows || []).map((r) => ({ id: r.id, type: r.type, brand: r.brand, holder: r.holder, last4: r.last4, expiry: r.expiry || '', default: !!r.is_default }));
   }
-  function userPayload(profile, payments) {
+  function userPayload(profile, payments, payoutAccount) {
     if (!profile) return null;
     return {
       id: profile.id, name: profile.name, email: profile.email, username: profile.username,
@@ -365,12 +365,20 @@
       currency: profile.currency || currencyForCountry(profile.country || ''), bio: profile.bio || '',
       website: profile.website || '', instagram: profile.instagram || '', x: profile.x || '', avatar: profile.avatar || '',
       twoStep: !!profile.two_step, hasAuthenticator: !!profile.two_step,
-      paymentMethods: payments || []
+      paymentMethods: payments || [], payoutAccount: payoutAccount || null
     };
+  }
+  async function fetchPayoutAccount() {
+    try {
+      const row = await rpc('pde_get_payout_account', {});
+      if (!row || !row.method) return null;
+      return { method: row.method, title: row.title || '', bank: row.bank || '', account: row.account || '', extra: row.extra || '', updatedAt: row.updatedAt || '' };
+    } catch (err) { return null; }
   }
   async function mePayload(profile) {
     if (!profile) return null;
-    return userPayload(profile, await fetchPayments(profile.id));
+    const results = await Promise.all([fetchPayments(profile.id), fetchPayoutAccount()]);
+    return userPayload(profile, results[0], results[1]);
   }
   async function currentUser() {
     const s = await ensureSession();
@@ -714,7 +722,7 @@
   }
   function listingError(err) {
     const msg = sbMessage(err);
-    if (/Add a payment method/i.test(msg)) return makeError(422, 'payment_method', 'Add a payment method in your profile before you upload or submit a product.', { payment: 'Add a payment method in your profile before you upload or submit a product.' });
+    if (/receiving account/i.test(msg)) return makeError(422, 'payout_account', 'Add your receiving account in your profile before you upload or submit a product.', { payout: 'Add your receiving account in your profile before you upload or submit a product.' });
     if (/Add a digital file/i.test(msg)) return makeError(422, 'invalid', 'Please check the marked fields.', { file: 'Add a digital file before sending for review.' });
     if (/duplicate key/i.test(msg)) return makeError(409, 'taken', 'That account detail is already in use. Try another.');
     return makeError(400, 'error', msg);
@@ -728,13 +736,13 @@
     if (code === 'P0001' || code === '22023') return makeError(422, 'invalid', msg);
     return makeError(400, 'error', msg);
   }
-  async function requirePaymentMethod(user, message) {
-    const methods = await fetchPayments(user.id);
-    if (!methods.length) {
-      const msg = message || 'Add a payment method in your profile before you upload a product.';
-      throw makeError(422, 'payment_method', msg, { payment: msg });
+  async function requirePayoutAccount(user, message) {
+    const payout = await fetchPayoutAccount();
+    if (!payout) {
+      const msg = message || 'Add your receiving account in your profile before you upload a product.';
+      throw makeError(422, 'payout_account', msg, { payout: msg });
     }
-    return methods;
+    return payout;
   }
   /* ---------- Routes ---------- */
   const ROUTES = [];
@@ -799,6 +807,37 @@
     return await reviewsPayload(params.id, user);
   });
   on('GET', '/api/me', async (ctx, params, body, user) => ({ user: user ? await mePayload(user) : null }));
+  on('GET', '/api/me/payout-account', async (ctx, params, body, user) => {
+    if (!user) throw makeError(401, 'auth', 'Sign in first.');
+    return { payoutAccount: await fetchPayoutAccount() };
+  });
+  on('POST', '/api/me/payout-account', async (ctx, params, body, user) => {
+    if (!user) throw makeError(401, 'auth', 'Sign in first.');
+    if (!body) throw makeError(400, 'bad_json', 'Invalid request.');
+    const method = String(body.method || '').trim().toLowerCase();
+    const title = clean(body.title, 100);
+    const bank = clean(body.bank, 100);
+    const account = clean(body.account, 100);
+    const extra = clean(body.extra, 300);
+    const fields = {};
+    if (['bank', 'jazzcash', 'easypaisa', 'other'].indexOf(method) < 0) fields.method = 'Choose an account type.';
+    if (title.length < 2) fields.title = 'Enter the account holder name.';
+    if (method === 'bank' && bank.length < 2) fields.bank = 'Enter the bank name for a bank account.';
+    if (account.length < 4) fields.account = 'Enter a valid account number, IBAN or wallet number.';
+    if (Object.keys(fields).length) throw makeError(422, 'invalid', 'Please check the marked fields.', fields);
+    let row;
+    try {
+      row = await rpc('pde_save_payout_account', { p_method: method, p_title: title, p_bank: bank, p_account: account, p_extra: extra });
+    } catch (err) {
+      const msg = sbMessage(err);
+      const code = err && err.sb && err.sb.code;
+      if (code === '28000') throw makeError(403, 'twofactor', msg);
+      if (code === '42501') throw makeError(403, 'forbidden', msg);
+      throw makeError(422, 'invalid', msg || 'Could not save your receiving account.');
+    }
+    user = await fetchProfile(user.id);
+    return { payoutAccount: row, user: await mePayload(user) };
+  });
 
   on('POST', '/api/auth/signup/start', async (ctx, params, b) => {
     if (!b) throw makeError(400, 'bad_json', 'Invalid request.');
@@ -1216,7 +1255,7 @@
 
   on('POST', '/api/seller/products', async (ctx, params, form, user) => {
     requireSeller(user);
-    await requirePaymentMethod(user);
+    await requirePayoutAccount(user);
     if (!form || typeof form.get !== 'function') throw makeError(400, 'bad_form', 'Invalid upload.');
     const status = String(form.get('status') || '') === 'published' ? 'pending' : 'draft';
     const id = 'seller-' + Date.now().toString(36) + randomHex(4);
@@ -1259,7 +1298,7 @@
     if (!rows || !rows.length) throw makeError(404, 'missing', 'Listing not found.');
     const row = rows[0];
     const status = String(form.get('status') || '') === 'published' ? 'pending' : 'draft';
-    if (status === 'pending') await requirePaymentMethod(user, 'Add a payment method in your profile before you submit a product.');
+    if (status === 'pending') await requirePayoutAccount(user, 'Add your receiving account in your profile before you submit a product.');
     const parsed = await parseListingForm(form, row, row.id, user.id);
     if (parsed.fields) throw makeError(422, 'invalid', 'Please check the marked fields.', parsed.fields);
     let uploadedMedia = [];
@@ -1318,7 +1357,7 @@
     if (!rows || !rows.length) throw makeError(404, 'missing', 'Listing not found.');
     const row = rows[0];
     const wantsReview = b && b.status === 'published';
-    if (wantsReview) await requirePaymentMethod(user, 'Add a payment method in your profile before you submit a product.');
+    if (wantsReview) await requirePayoutAccount(user, 'Add your receiving account in your profile before you submit a product.');
     const status = wantsReview ? 'pending' : 'draft';
     const d = Object.assign({}, row.data || {});
     if (wantsReview && isDigitalCategory(d.category) && !(d.file && d.file.name)) throw makeError(422, 'invalid', 'Add a digital file before sending for review.', { file: 'Add a digital file before sending for review.' });
@@ -1645,6 +1684,7 @@
     if (!user) { notify('Sign in first.'); return; }
     const account = await mePayload(user);
     delete account.paymentMethods;
+    delete account.payoutAccount;
     let rows = [];
     try { rows = await rest('GET', 'orders?user_id=eq.' + encodeURIComponent(user.id) + '&select=*&order=created_at.desc'); } catch (err) { rows = []; }
     const orders = (rows || []).map(orderPayload);

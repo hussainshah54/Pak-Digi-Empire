@@ -204,7 +204,7 @@
               </div>
               <div class="pcard profile-stat">
                 <span class="profile-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 2.9 8.4 7 9.8 4.1-1.4 7-5.4 7-9.8V6l-7-3Z"/><path d="m9 12 2.2 2.2L15 10.5"/></svg></span>
-                <div><strong id="statMethods">0</strong><span>Payment methods</span></div>
+                <div><strong id="statMethods">0</strong><span>Checkout methods</span></div>
               </div>
             </section>
 
@@ -311,61 +311,120 @@
               <div class="profile-orders" id="profileOrders"></div>
             </section>
 
-            <!-- Payment methods -->
+            <!-- Receiving account and payment methods -->
             <section class="pcard profile-block reveal" id="payments" aria-labelledby="paymentsTitle">
               <div class="profile-block-head">
                 <div>
                   <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Payments</p>
-                  <h2 id="paymentsTitle">Payment methods</h2>
+                  <h2 id="paymentsTitle">Receiving account and payment methods</h2>
                 </div>
-                <button class="btn btn-primary btn-small" type="button" id="addPaymentToggle">Add method</button>
               </div>
-              <p class="profile-block-lead">Save a card or mobile wallet for faster checkout. Only the last 4 digits are kept, and card security codes are never stored. If you sell, your default method is also the method where you receive your earnings.</p>
-              <div class="payment-list" id="paymentList"></div>
+              <p class="profile-block-lead">Your receiving account is where you get paid for sales. Saved payment methods are only for faster checkout when you buy a product.</p>
 
-              <form class="payment-form" id="paymentForm" novalidate hidden>
-                <h3 id="paymentFormTitle">Add a payment method</h3>
-                <div class="pay-options" role="radiogroup" aria-label="Payment type">
-                  <label class="pay-option"><input type="radio" name="pmType" value="card" checked /><span class="license-dot" aria-hidden="true"></span>Card</label>
-                  <label class="pay-option"><input type="radio" name="pmType" value="jazzcash" /><span class="license-dot" aria-hidden="true"></span>JazzCash</label>
-                  <label class="pay-option"><input type="radio" name="pmType" value="easypaisa" /><span class="license-dot" aria-hidden="true"></span>EasyPaisa</label>
+              <div class="payments-subblock" id="receivingAccount">
+                <div class="payments-subhead">
+                  <div>
+                    <h3>Receiving account</h3>
+                    <p>Add the bank or wallet account where Pak Digi Empire should send your seller earnings. Use account details only. Do not enter card details here.</p>
+                  </div>
+                  <button class="btn btn-primary btn-small" type="button" id="addPayoutToggle">Add receiving account</button>
                 </div>
-                <div id="pmCardFields">
+                <div class="payout-account-list" id="payoutAccountList"></div>
+                <form class="payment-form" id="payoutForm" novalidate hidden>
+                  <h3 id="payoutFormTitle">Add receiving account</h3>
                   <div class="field">
-                    <label for="pmCardName">Name on card</label>
-                    <input id="pmCardName" type="text" placeholder="As shown on your card" autocomplete="cc-name" />
-                    <span class="field-error" id="pmCardNameError" hidden></span>
+                    <label for="payoutMethod">Account type</label>
+                    <select id="payoutMethod">
+                      <option value="bank">Bank account</option>
+                      <option value="jazzcash">JazzCash account</option>
+                      <option value="easypaisa">EasyPaisa account</option>
+                      <option value="other">Other account</option>
+                    </select>
+                    <span class="field-error" id="payoutMethodError" hidden></span>
                   </div>
                   <div class="field">
-                    <label for="pmCardNumber">Card number</label>
-                    <input id="pmCardNumber" type="text" inputmode="numeric" placeholder="4242 4242 4242 4242" autocomplete="cc-number" maxlength="23" />
-                    <span class="field-error" id="pmCardNumberError" hidden></span>
+                    <label for="payoutTitle">Account holder name</label>
+                    <input id="payoutTitle" type="text" maxlength="100" placeholder="Name on the account" autocomplete="name" />
+                    <span class="field-error" id="payoutTitleError" hidden></span>
                   </div>
                   <div class="field-row">
                     <div class="field">
-                      <label for="pmExpiry">Expiry</label>
-                      <input id="pmExpiry" type="text" inputmode="numeric" placeholder="MM/YY" autocomplete="cc-exp" maxlength="5" />
-                      <span class="field-error" id="pmExpiryError" hidden></span>
+                      <label for="payoutBank">Bank or wallet name</label>
+                      <input id="payoutBank" type="text" maxlength="100" placeholder="Bank name or wallet service" autocomplete="off" />
+                      <span class="field-error" id="payoutBankError" hidden></span>
                     </div>
                     <div class="field">
-                      <label for="pmCvc">CVC</label>
-                      <input id="pmCvc" type="text" inputmode="numeric" placeholder="123" autocomplete="cc-csc" maxlength="4" />
-                      <span class="field-error" id="pmCvcError" hidden></span>
+                      <label for="payoutAccountNumber">Account number or IBAN</label>
+                      <input id="payoutAccountNumber" type="text" maxlength="100" placeholder="Account number, IBAN or wallet number" autocomplete="off" />
+                      <span class="field-error" id="payoutAccountNumberError" hidden></span>
                     </div>
                   </div>
-                </div>
-                <div id="pmWalletFields" hidden>
                   <div class="field">
-                    <label for="pmWallet">Mobile account number</label>
-                    <input id="pmWallet" type="tel" inputmode="tel" placeholder="03XX XXXXXXX" autocomplete="tel" />
-                    <span class="field-error" id="pmWalletError" hidden></span>
+                    <label for="payoutExtra">Branch code or extra instructions <em>(optional)</em></label>
+                    <input id="payoutExtra" type="text" maxlength="300" placeholder="Branch code, SWIFT code or notes" autocomplete="off" />
+                    <span class="field-error" id="payoutExtraError" hidden></span>
                   </div>
+                  <div class="profile-edit-actions">
+                    <button class="btn btn-primary" type="submit">Save receiving account</button>
+                    <button class="btn btn-ghost" type="button" id="payoutFormCancel">Cancel</button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="payments-subblock">
+                <div class="payments-subhead">
+                  <div>
+                    <h3>Payment methods for checkout</h3>
+                    <p>Save a card or mobile wallet to pay faster when you buy. Only the last 4 digits are kept, and card security codes are never stored. These methods are not used to receive seller earnings.</p>
+                  </div>
+                  <button class="btn btn-primary btn-small" type="button" id="addPaymentToggle">Add method</button>
                 </div>
-                <div class="profile-edit-actions">
-                  <button class="btn btn-primary" type="submit">Save method</button>
-                  <button class="btn btn-ghost" type="button" id="paymentFormCancel">Cancel</button>
-                </div>
-              </form>
+                <div class="payment-list" id="paymentList"></div>
+
+                <form class="payment-form" id="paymentForm" novalidate hidden>
+                  <h3 id="paymentFormTitle">Add a payment method for checkout</h3>
+                  <div class="pay-options" role="radiogroup" aria-label="Payment type">
+                    <label class="pay-option"><input type="radio" name="pmType" value="card" checked /><span class="license-dot" aria-hidden="true"></span>Card</label>
+                    <label class="pay-option"><input type="radio" name="pmType" value="jazzcash" /><span class="license-dot" aria-hidden="true"></span>JazzCash</label>
+                    <label class="pay-option"><input type="radio" name="pmType" value="easypaisa" /><span class="license-dot" aria-hidden="true"></span>EasyPaisa</label>
+                  </div>
+                  <div id="pmCardFields">
+                    <div class="field">
+                      <label for="pmCardName">Name on card</label>
+                      <input id="pmCardName" type="text" placeholder="As shown on your card" autocomplete="cc-name" />
+                      <span class="field-error" id="pmCardNameError" hidden></span>
+                    </div>
+                    <div class="field">
+                      <label for="pmCardNumber">Card number</label>
+                      <input id="pmCardNumber" type="text" inputmode="numeric" placeholder="4242 4242 4242 4242" autocomplete="cc-number" maxlength="23" />
+                      <span class="field-error" id="pmCardNumberError" hidden></span>
+                    </div>
+                    <div class="field-row">
+                      <div class="field">
+                        <label for="pmExpiry">Expiry</label>
+                        <input id="pmExpiry" type="text" inputmode="numeric" placeholder="MM/YY" autocomplete="cc-exp" maxlength="5" />
+                        <span class="field-error" id="pmExpiryError" hidden></span>
+                      </div>
+                      <div class="field">
+                        <label for="pmCvc">CVC</label>
+                        <input id="pmCvc" type="text" inputmode="numeric" placeholder="123" autocomplete="cc-csc" maxlength="4" />
+                        <span class="field-error" id="pmCvcError" hidden></span>
+                      </div>
+                    </div>
+                  </div>
+                  <div id="pmWalletFields" hidden>
+                    <div class="field">
+                      <label for="pmWallet">Mobile account number</label>
+                      <input id="pmWallet" type="tel" inputmode="tel" placeholder="03XX XXXXXXX" autocomplete="tel" />
+                      <span class="field-error" id="pmWalletError" hidden></span>
+                    </div>
+                  </div>
+                  <div class="profile-edit-actions">
+                    <button class="btn btn-primary" type="submit">Save method</button>
+                    <button class="btn btn-ghost" type="button" id="paymentFormCancel">Cancel</button>
+                  </div>
+                </form>
+              </div>
             </section>
 
             <!-- Security -->
