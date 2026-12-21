@@ -489,9 +489,25 @@
   }
   function orderPayload(row) {
     return {
-      id: row.id, date: row.date_label || row.date || '', createdAt: row.created_at || row.createdAt || '', name: row.name, email: row.email, phone: row.phone || '',
+      id: row.id, date: row.date_label || row.date || '', createdAt: row.created_at || row.createdAt || '', paidAt: row.paid_at || row.paidAt || '', name: row.name, email: row.email, phone: row.phone || '',
       items: Array.isArray(row.items) ? row.items : [], subtotal: row.subtotal, total: row.total,
-      payment: row.payment_label || row.payment || '', paymentType: row.payment_type || row.paymentType || '', paymentRef: row.payment_ref || row.paymentRef || '', status: row.status
+      refundAmount: Number(row.refund_amount != null ? row.refund_amount : row.refundAmount) || 0,
+      refundedAt: row.refunded_at || row.refundedAt || '',
+      platformFee: Number(row.platform_fee != null ? row.platform_fee : row.platformFee) || 0,
+      sellerEarning: Number(row.seller_earning != null ? row.seller_earning : row.sellerEarning) || 0,
+      feePercent: Number(row.fee_percent != null ? row.fee_percent : row.feePercent) || 0,
+      payment: row.payment_label || row.payment || '', paymentType: row.payment_type || row.paymentType || '', paymentRef: row.payment_ref || row.paymentRef || '', status: row.status,
+      case: row.case || null
+    };
+  }
+  function casePayload(row) {
+    if (!row) return null;
+    return {
+      id: row.id, orderId: row.order_id || row.orderId || '', reason: row.reason || '', details: row.details || '', status: row.status || 'help',
+      sellerReply: row.seller_reply || row.sellerReply || '', resolutionNote: row.resolution_note || row.resolutionNote || '',
+      refundAmount: Number(row.refund_amount != null ? row.refund_amount : row.refundAmount) || 0,
+      createdAt: row.created_at || row.createdAt || '', helpExpiresAt: row.help_expires_at || row.helpExpiresAt || '',
+      escalatedAt: row.escalated_at || row.escalatedAt || '', resolvedAt: row.resolved_at || row.resolvedAt || ''
     };
   }
   function makeOrderId() {
@@ -716,9 +732,27 @@
   }
   function listingError(err) {
     const msg = sbMessage(err);
+    if (/Add a payment method/i.test(msg)) return makeError(422, 'payment_method', 'Add a payment method in your profile before you upload or submit a product.', { payment: 'Add a payment method in your profile before you upload or submit a product.' });
     if (/Add a digital file/i.test(msg)) return makeError(422, 'invalid', 'Please check the marked fields.', { file: 'Add a digital file before sending for review.' });
     if (/duplicate key/i.test(msg)) return makeError(409, 'taken', 'That account detail is already in use. Try another.');
     return makeError(400, 'error', msg);
+  }
+  function caseError(err) {
+    const msg = sbMessage(err);
+    const code = err && err.sb && err.sb.code;
+    if (code === '28000') return makeError(401, 'auth', msg);
+    if (code === '42501') return makeError(403, 'forbidden', msg);
+    if (code === 'P0002') return makeError(404, 'missing', msg);
+    if (code === 'P0001' || code === '22023') return makeError(422, 'invalid', msg);
+    return makeError(400, 'error', msg);
+  }
+  async function requirePaymentMethod(user, message) {
+    const methods = await fetchPayments(user.id);
+    if (!methods.length) {
+      const msg = message || 'Add a payment method in your profile before you upload a product.';
+      throw makeError(422, 'payment_method', msg, { payment: msg });
+    }
+    return methods;
   }
   /* ---------- Routes ---------- */
   const ROUTES = [];
@@ -1216,6 +1250,7 @@
 
   on('POST', '/api/seller/products', async (ctx, params, form, user) => {
     requireSeller(user);
+    await requirePaymentMethod(user);
     if (!form || typeof form.get !== 'function') throw makeError(400, 'bad_form', 'Invalid upload.');
     const status = String(form.get('status') || '') === 'published' ? 'pending' : 'draft';
     const id = 'seller-' + Date.now().toString(36) + randomHex(4);
@@ -1258,6 +1293,7 @@
     if (!rows || !rows.length) throw makeError(404, 'missing', 'Listing not found.');
     const row = rows[0];
     const status = String(form.get('status') || '') === 'published' ? 'pending' : 'draft';
+    if (status === 'pending') await requirePaymentMethod(user, 'Add a payment method in your profile before you submit a product.');
     const parsed = await parseListingForm(form, row, row.id, user.id);
     if (parsed.fields) throw makeError(422, 'invalid', 'Please check the marked fields.', parsed.fields);
     let uploadedMedia = [];
@@ -1316,6 +1352,7 @@
     if (!rows || !rows.length) throw makeError(404, 'missing', 'Listing not found.');
     const row = rows[0];
     const wantsReview = b && b.status === 'published';
+    if (wantsReview) await requirePaymentMethod(user, 'Add a payment method in your profile before you submit a product.');
     const status = wantsReview ? 'pending' : 'draft';
     const d = Object.assign({}, row.data || {});
     if (wantsReview && isDigitalCategory(d.category) && !(d.file && d.file.name)) throw makeError(422, 'invalid', 'Add a digital file before sending for review.', { file: 'Add a digital file before sending for review.' });
@@ -1471,7 +1508,57 @@
   on('GET', '/api/orders', async (ctx, params, b, user) => {
     if (!user) throw makeError(401, 'auth', 'Sign in first.');
     const rows = (await rest('GET', 'orders?user_id=eq.' + encodeURIComponent(user.id) + '&select=*&order=created_at.desc')) || [];
-    return { orders: rows.map(orderPayload) };
+    let cases = [];
+    try { cases = (await rest('GET', 'order_cases?user_id=eq.' + encodeURIComponent(user.id) + '&select=*&order=created_at.desc')) || []; }
+    catch (err) { cases = []; }
+    const caseByOrder = {};
+    cases.forEach((c) => { if (!caseByOrder[c.order_id]) caseByOrder[c.order_id] = casePayload(c); });
+    return { orders: rows.map((row) => orderPayload(Object.assign({}, row, { case: caseByOrder[row.id] || null }))) };
+  });
+
+  on('POST', '/api/orders/:id/help', async (ctx, params, b, user) => {
+    if (!user) throw makeError(401, 'auth', 'Sign in to get help with an order.');
+    if (!b) throw makeError(400, 'bad_json', 'Invalid request.');
+    const reason = String(b.reason || '').trim();
+    const details = String(b.details || '').trim();
+    if (!reason) throw makeError(422, 'invalid', 'Choose a reason for your request.', { reason: 'Choose a reason for your request.' });
+    if (details.length < 10) throw makeError(422, 'invalid', 'Describe the problem in at least 10 characters.', { details: 'Describe the problem in at least 10 characters.' });
+    try {
+      const row = await rpc('pde_order_help', { p_order_id: params.id, p_reason: reason, p_details: details });
+      return { case: casePayload(row) };
+    } catch (err) { throw caseError(err); }
+  });
+  on('POST', '/api/cases/:id/escalate', async (ctx, params, b, user) => {
+    if (!user) throw makeError(401, 'auth', 'Sign in first.');
+    try {
+      const row = await rpc('pde_escalate_case', { p_case_id: params.id });
+      return { case: casePayload(row) };
+    } catch (err) { throw caseError(err); }
+  });
+  on('POST', '/api/cases/:id/close', async (ctx, params, b, user) => {
+    if (!user) throw makeError(401, 'auth', 'Sign in first.');
+    try {
+      const row = await rpc('pde_close_case', { p_case_id: params.id });
+      return { case: casePayload(row) };
+    } catch (err) { throw caseError(err); }
+  });
+  on('POST', '/api/seller/cases/:id/action', async (ctx, params, b, user) => {
+    requireSeller(user);
+    if (!b) throw makeError(400, 'bad_json', 'Invalid request.');
+    const action = String(b.action || '').trim();
+    const note = String(b.note || '').trim();
+    if (action === 'reply' || action === 'resolve') {
+      if (note.length < 2) throw makeError(422, 'invalid', action === 'reply' ? 'Write a reply for the buyer.' : 'Tell the buyer how you fixed the problem.');
+    }
+    let amount = null;
+    if (action === 'refund' && b.amount !== undefined && b.amount !== null && b.amount !== '') {
+      amount = Math.round(Number(b.amount));
+      if (!Number.isFinite(amount) || amount < 1) throw makeError(422, 'invalid', 'Enter a refund amount of 1 or more, or leave it empty for a full refund.', { amount: 'Enter a refund amount of 1 or more.' });
+    }
+    try {
+      const data = await rpc('pde_seller_case_action', { p_case_id: params.id, p_action: action, p_note: note, p_amount: action === 'refund' ? amount : null });
+      return { result: data || {} };
+    } catch (err) { throw caseError(err); }
   });
 
   async function handle(method, path, body) {

@@ -108,12 +108,28 @@
 .order-row-top strong{font-size:13.5px;font-weight:700}
 .order-badge{padding:3px 8px;border-radius:999px;background:#EBF8EF;border:1px solid rgba(24,128,56,.16);color:#187A3A;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 .order-badge.is-refunded{background:#F3EFEF;border-color:rgba(35,23,26,.12);color:var(--muted)}
+.order-badge.is-open{background:#FFF8E8;border-color:#EFD7A3;color:#8A5A08}
 .order-pay{font-size:11.5px;color:var(--muted);font-weight:600}
 .order-row-meta{margin-top:6px;font-size:12px;line-height:1.5;color:var(--muted)}
 .order-row-items{margin-top:7px;font-size:13px;line-height:1.55;color:#433337;overflow-wrap:anywhere}
 .order-item-link{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:rgba(211,32,47,.35);text-underline-offset:3px}
 .order-item-link:hover{color:var(--red)}
 .order-row-total{font-family:var(--f-display);font-size:17px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;flex:none}
+.order-case{margin-top:10px;padding:11px 12px;border-radius:14px;border:1px solid var(--line);background:#fff;display:grid;gap:6px}
+.order-case.is-open{border-color:#EFD7A3;background:#FFFBF1}
+.order-case.is-final{border-color:var(--line);background:var(--cream)}
+.order-case-head{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.order-case-head strong{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.order-case p{margin:0;font-size:12.5px;line-height:1.55;color:#433337;overflow-wrap:anywhere}
+.order-case-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:2px}
+.order-case-actions .btn{padding:7px 12px;font-size:12px;min-height:34px}
+.order-help-row{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.order-help-row .btn{padding:7px 12px;font-size:12px;min-height:34px}
+.help-form{text-align:left}
+.help-form .field{margin-top:12px}
+.help-form .message-actions{grid-template-columns:1fr 1fr;display:grid}
+.help-form .message-actions .btn{width:100%}
+.help-form textarea{min-height:96px}
 .saved-row{display:flex;align-items:center;gap:13px;border:1px solid var(--line);border-radius:18px;padding:11px 14px 11px 11px;background:linear-gradient(180deg,#FFFDFD,#FFF9F9)}
 .saved-thumb{width:64px;height:54px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:var(--c-bg);color:var(--c-fg);border:1px solid rgba(30,19,21,.07);flex:none;overflow:hidden}
 .saved-thumb b{font-family:var(--f-display);font-size:20px;line-height:1;letter-spacing:-.04em;font-weight:800}

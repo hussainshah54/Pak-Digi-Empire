@@ -137,7 +137,22 @@
     return v + ' B';
   }
 
-  const state = { user: null, listings: [], orders: [], buyers: [], editingId: null, editor: { images: [], videos: [], file: null } };
+  const state = { user: null, listings: [], orders: [], buyers: [], editingId: null, feePercent: 10, editor: { images: [], videos: [], file: null } };
+
+  function paymentMethods() {
+    return state.user && Array.isArray(state.user.paymentMethods) ? state.user.paymentMethods.filter((pm) => pm && typeof pm.id === 'string') : [];
+  }
+  function hasPaymentMethod() { return paymentMethods().length > 0; }
+  function defaultMethod() {
+    const list = paymentMethods();
+    return list.find((pm) => pm.default) || list[0] || null;
+  }
+  function methodLabel(pm) {
+    if (!pm) return 'payment method';
+    const name = pm.brand || (pm.type === 'card' ? 'Card' : pm.type === 'jazzcash' ? 'JazzCash' : 'EasyPaisa');
+    return name + (pm.last4 ? ' ending ' + pm.last4 : '');
+  }
+  function feePercentLabel() { return String(Number(Number(state.feePercent).toFixed(2))) + '%'; }
 
   function flattenOrders() {
     return Array.isArray(state.orders) ? state.orders : [];
@@ -156,6 +171,7 @@
         state.listings = Array.isArray(data.listings) ? data.listings : [];
         state.orders = Array.isArray(data.orders) ? data.orders : [];
         state.buyers = Array.isArray(data.buyers) ? data.buyers : [];
+        state.feePercent = Number(data.feePercent != null ? data.feePercent : 10) || 0;
       } catch (err) {
         toast('Could not load studio', err.message || 'Refresh the page and try again.', 'info');
       }
@@ -321,13 +337,62 @@
     const drafts = listings.length - published;
     const buyers = state.buyers.filter((u) => u.role === 'buyer').length;
     const orders = flattenOrders();
-    const paid = orders.filter((o) => o.order.status !== 'refunded');
-    const sales = paid.reduce((sum, o) => sum + (Number(o.order.total) || 0), 0);
+    const paid = orders.filter((o) => o.order.status === 'paid');
+    const sales = paid.reduce((sum, o) => sum + Math.max(0, (Number(o.order.total) || 0) - (Number(o.order.refundAmount) || 0)), 0);
+    const fees = paid.reduce((sum, o) => sum + (Number(o.order.platformFee) || 0), 0);
+    const net = paid.reduce((sum, o) => sum + (o.order.sellerEarning != null ? (Number(o.order.sellerEarning) || 0) : Math.max(0, (Number(o.order.total) || 0) - (Number(o.order.platformFee) || 0))), 0);
     setText('#statPublished', String(published));
     setText('#statDrafts', String(drafts));
     setText('#statBuyers', String(buyers));
     setText('#statOrders', String(orders.length));
     setText('#statSales', formatPKR(sales));
+    setText('#statFees', formatPKR(fees));
+    setText('#statNet', formatPKR(net));
+    setText('#statFeesNote', feePercentLabel() + ' on paid orders');
+  }
+
+  function updateFeeHint() {
+    const hint = $('#listingFeeHint');
+    if (!hint) return;
+    const priceEl = $('#listingPrice');
+    const raw = priceEl ? priceEl.value : '';
+    const price = Number(raw);
+    if (raw === '' || !Number.isFinite(price) || price < 0) {
+      hint.textContent = 'Platform fee: ' + feePercentLabel() + ' of each paid order. Refunded orders have no fee.';
+      return;
+    }
+    const fee = Math.round(price * state.feePercent / 100);
+    const earn = Math.max(0, Math.round(price) - fee);
+    hint.textContent = 'Platform fee ' + feePercentLabel() + ': ' + formatPKR(fee) + ' on a sale. You earn ' + formatPKR(earn) + '.';
+  }
+
+  function renderPaymentNotice() {
+    const box = $('#sellerPaymentBox');
+    const feeNote = $('#sellerFeeNote');
+    const newBtn = $('#newListingBtn');
+    const methods = paymentMethods();
+    const ready = methods.length > 0;
+    const def = defaultMethod();
+    if (box) {
+      box.hidden = false;
+      box.classList.toggle('is-ready', ready);
+      if (ready) {
+        box.innerHTML = '<div><strong>Receiving method: ' + esc(methodLabel(def)) + '</strong><p>Your earnings are paid to your default payment method. Change the default in your profile at any time.</p></div>' +
+          '<a class="btn btn-ghost btn-small" href="profile.html#payments">Payment settings</a>';
+      } else {
+        box.innerHTML = '<div><strong>Add a payment method before you upload</strong><p>Your payment method is where you receive your money. You must select one before you can upload or submit a product.</p></div>' +
+          '<a class="btn btn-primary btn-small" href="profile.html#payments">Add payment method</a>';
+      }
+    }
+    if (feeNote) {
+      feeNote.hidden = false;
+      feeNote.innerHTML = 'Platform fee: <strong>' + esc(feePercentLabel()) + '</strong> of each paid order. Refunded orders have no fee and no seller earning.';
+    }
+    if (newBtn) {
+      newBtn.disabled = !ready;
+      newBtn.title = ready ? '' : 'Add a payment method in your profile first';
+    }
+    updateFeeHint();
   }
 
   /* ---------- Listings ---------- */
@@ -440,6 +505,12 @@
 
   function openEditor(listing) {
     if (!listingForm) return;
+    if (!listing && !hasPaymentMethod()) {
+      toast('Add a payment method', 'Your payment method is where you receive your money. Add one in your profile before you upload a product.', 'info');
+      const box = $('#sellerPaymentBox');
+      if (box && box.scrollIntoView) box.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' });
+      return;
+    }
     state.editingId = listing ? listing.id : null;
     const initialImages = listing ? (Array.isArray(listing.images) && listing.images.length ? listing.images.slice() : (listing.image ? [listing.image] : [])) : [];
     const initialVideos = listing && Array.isArray(listing.videos) ? listing.videos.slice() : [];
@@ -468,6 +539,7 @@
     if (saveDraftBtn) saveDraftBtn.textContent = published ? 'Move to draft' : 'Save draft';
     renderMediaPreviews();
     renderFilePreview();
+    updateFeeHint();
     listingForm.hidden = false;
     observeReveals(listingForm);
     if (listingPanel) listingPanel.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
@@ -488,6 +560,10 @@
   }
 
   function validateListing(status) {
+    if ((status === 'published' || !state.editingId) && !hasPaymentMethod()) {
+      toast('Add a payment method', 'Add a payment method in your profile before you upload or submit a product.', 'info');
+      return null;
+    }
     clearFormErrors();
     const title = ($('#listingTitle').value || '').trim().replace(/\s+/g, ' ');
     const category = normalizeCategory($('#listingCategory').value || '');
@@ -605,6 +681,10 @@
   }
 
   async function publishExisting(id) {
+    if (!hasPaymentMethod()) {
+      toast('Add a payment method', 'Add a payment method in your profile before you submit a product.', 'info');
+      return;
+    }
     try {
       await api.patch('/api/seller/products/' + encodeURIComponent(id) + '/status', { status: 'published' });
       const item = state.listings.find((l) => l.id === id);
@@ -707,25 +787,55 @@
       return;
     }
     const STATUS_LABEL = { pending: 'Payment pending', paid: 'Paid', refunded: 'Refunded', cancelled: 'Cancelled' };
+    const REASON_LABEL = { not_as_described: 'Not as described', file_missing: 'File missing', file_broken: 'File will not open', wrong_item: 'Wrong item or quantity', not_delivered: 'File not delivered' };
+    const CASE_STATUS_LABEL = { help: 'Help request', open: 'Case open', resolved: 'Resolved', refunded: 'Refunded', declined: 'Declined', closed: 'Closed' };
+    function caseHtml(order) {
+      const c = order.case;
+      if (!c) return '';
+      const active = c.status === 'help' || c.status === 'open';
+      const parts = [];
+      parts.push('<div class="case-box-head"><strong>' + esc(CASE_STATUS_LABEL[c.status] || c.status) + '</strong><span class="status-pill ' + (active ? 'status-suspended' : 'status-draft') + '">' + esc(REASON_LABEL[c.reason] || c.reason) + '</span></div>');
+      parts.push('<p><b>Buyer note:</b> ' + esc(c.details || '') + '</p>');
+      if (c.sellerReply) parts.push('<p><b>Your reply:</b> ' + esc(c.sellerReply) + '</p>');
+      if (c.resolutionNote) parts.push('<p><b>Result:</b> ' + esc(c.resolutionNote) + '</p>');
+      if (active) {
+        parts.push('<textarea id="caseNote-' + esc(c.id) + '" maxlength="600" placeholder="Write a reply or a short note for the buyer. A note is needed to resolve or refund."></textarea>');
+        if (order.status === 'paid') parts.push('<input class="case-amount" id="caseAmount-' + esc(c.id) + '" type="number" min="1" step="1" inputmode="numeric" placeholder="Refund amount in PKR (leave empty for a full refund)" />');
+        parts.push('<div class="case-box-actions">' +
+          '<button class="btn btn-ghost" type="button" data-case-action="reply" data-case-id="' + esc(c.id) + '">Send reply</button>' +
+          '<button class="btn btn-primary" type="button" data-case-action="resolve" data-case-id="' + esc(c.id) + '">Mark resolved</button>' +
+          (order.status === 'paid' || order.status === 'pending' ? '<button class="btn btn-ghost" type="button" data-case-action="refund" data-case-id="' + esc(c.id) + '">' + (order.status === 'paid' ? 'Refund' : 'Cancel order') + '</button>' : '') +
+        '</div>');
+      }
+      return '<div class="case-box">' + parts.join('') + '</div>';
+    }
     el.innerHTML = rows.map(({ email, order, name }) => {
       const status = order.status || 'pending';
       const pillClass = status === 'paid' ? 'status-active' : status === 'pending' ? 'status-draft' : 'status-suspended';
       const items = Array.isArray(order.items) ? order.items : [];
       const titles = items.map((it) => it.title).filter(Boolean).join(', ');
+      const hasActiveCase = !!(order.case && (order.case.status === 'help' || order.case.status === 'open'));
       let action = '';
       if (status === 'pending') {
         action = '<button class="btn btn-primary" type="button" data-verify-order="' + esc(order.id) + '">Verify payment</button>' +
           '<button class="btn btn-ghost" type="button" data-decline-order="' + esc(order.id) + '">Decline</button>';
-      } else if (status === 'paid') {
+      } else if (status === 'paid' && !hasActiveCase) {
         action = '<button class="btn btn-ghost" type="button" data-refund-order="' + esc(order.id) + '" data-order-email="' + esc(email) + '">Refund</button>';
       }
       const refLine = order.paymentRef ? ' · Ref: ' + esc(order.paymentRef) : '';
+      const pct = Number(order.feePercent != null ? order.feePercent : state.feePercent);
+      const refunded = Number(order.refundAmount) || 0;
+      const feeLine = status === 'paid'
+        ? (refunded > 0 ? 'Refunded ' + formatPKR(refunded) + ' · ' : '') + 'Fee ' + esc(String(Number(pct.toFixed(2)))) + '%: -' + formatPKR(order.platformFee) + ' · You earn ' + formatPKR(order.sellerEarning)
+        : status === 'refunded' ? 'Refunded: no platform fee and no seller earning.' : '';
       return '<article class="seller-row">' +
         '<div class="seller-row-main">' +
           '<div class="seller-row-top"><strong>#' + esc(order.id) + '</strong><span class="status-pill ' + pillClass + '">' + STATUS_LABEL[status] + '</span>' + (order.payment ? '<span class="listing-meta">' + esc(order.payment) + '</span>' : '') + '</div>' +
           '<p>' + esc(order.date || '') + ' · ' + esc(name) + ' (' + esc(email) + ')' + refLine + (titles ? ' · ' + esc(titles) : '') + '</p>' +
+          (feeLine ? '<p class="listing-meta">' + feeLine + '</p>' : '') +
         '</div>' +
         '<div class="seller-row-side"><b class="seller-row-total">' + formatPKR(order.total) + '</b>' + action + '</div>' +
+        caseHtml(order) +
       '</article>';
     }).join('');
   }
@@ -766,12 +876,24 @@
       tone: 'info',
       icon: ICON.bag,
       title: 'Refund order #' + id + '?',
-      text: 'The order of ' + total + ' will be marked as refunded on the buyer profile and removed from your sales total.',
+      text: 'The order of ' + total + ' will be marked as refunded on the buyer profile. Downloads will lock, and the platform fee and seller earning are removed.',
       actions: [
         { label: 'Refund order', primary: true, onClick: () => setOrderStatus(id, 'refunded') },
         { label: 'Keep order', primary: false }
       ]
     });
+  }
+
+  async function runCaseAction(caseId, action, note, amount) {
+    try {
+      await api.post('/api/seller/cases/' + encodeURIComponent(caseId) + '/action', { action: action, note: note || '', amount: action === 'refund' ? amount : undefined });
+      await loadOverview();
+      if (action === 'refund') toast('Order refunded', 'Downloads are locked. No platform fee applies to a refunded order.', 'success');
+      else if (action === 'resolve') toast('Request resolved', 'The buyer will see your note on the order.', 'success');
+      else toast('Reply sent', 'The buyer will see your reply on the order.', 'success');
+    } catch (err) {
+      toast('Could not update request', err.message || 'Try again.', 'info');
+    }
   }
 
   /* ---------- Buyers ---------- */
@@ -896,6 +1018,45 @@
     const refundBtn = target.closest('[data-refund-order]');
     if (refundBtn) { refundOrder(refundBtn.getAttribute('data-order-email'), refundBtn.getAttribute('data-refund-order')); return; }
 
+    const caseBtn = target.closest('[data-case-action]');
+    if (caseBtn) {
+      const caseId = caseBtn.getAttribute('data-case-id');
+      const action = caseBtn.getAttribute('data-case-action');
+      const input = $('#caseNote-' + caseId);
+      const note = input ? input.value.trim() : '';
+      if ((action === 'reply' || action === 'resolve') && note.length < 2) {
+        toast('Add a note', action === 'reply' ? 'Write a reply for the buyer.' : 'Tell the buyer how you fixed the problem.', 'info');
+        if (input) input.focus();
+        return;
+      }
+      if (action === 'refund') {
+        const row = flattenOrders().find((x) => x.order.case && x.order.case.id === caseId);
+        const total = row ? formatPKR(row.order.total) : '';
+        const pendingOrder = row && row.order.status === 'pending';
+        const amountEl = $('#caseAmount-' + caseId);
+        const amountRaw = amountEl ? amountEl.value.trim() : '';
+        let amount = null;
+        if (!pendingOrder && amountRaw !== '') {
+          amount = Number(amountRaw);
+          if (!Number.isFinite(amount) || amount < 1) { toast('Check refund amount', 'Enter a whole amount of 1 or more, or leave it empty for a full refund.', 'info'); if (amountEl) amountEl.focus(); return; }
+        }
+        const isPartial = amount !== null && row && amount < (Number(row.order.total) || 0) - (Number(row.order.refundAmount) || 0);
+        showMessage({
+          tone: 'info', icon: ICON.bag, title: pendingOrder ? 'Cancel this order?' : (isPartial ? 'Issue a partial refund?' : 'Refund this order?'),
+          text: pendingOrder
+            ? 'Order #' + caseId + ' will be marked as cancelled for ' + total + '. The buyer cannot download the files.'
+            : (isPartial ? 'A refund of ' + formatPKR(amount) + ' will be recorded. The platform fee and your earning adjust to the amount kept.' : 'The order of ' + total + ' will be marked as refunded. Downloads lock, and the platform fee and seller earning are removed.') + (note ? ' Your note is saved for the buyer.' : ''),
+          actions: [
+            { label: pendingOrder ? 'Cancel order' : 'Refund order', primary: true, onClick: () => runCaseAction(caseId, 'refund', note, amount) },
+            { label: 'Keep order', primary: false }
+          ]
+        });
+        return;
+      }
+      runCaseAction(caseId, action, note, null);
+      return;
+    }
+
     const suspendBtn = target.closest('[data-suspend-buyer]');
     if (suspendBtn) { suspendBuyer(suspendBtn.getAttribute('data-suspend-buyer')); return; }
 
@@ -930,6 +1091,8 @@
     });
   }
   if (saveDraftBtn) saveDraftBtn.addEventListener('click', () => saveListing('draft'));
+  const listingPriceEl = $('#listingPrice');
+  if (listingPriceEl) listingPriceEl.addEventListener('input', updateFeeHint);
 
   if (listingForm) {
     listingForm.addEventListener('click', (event) => {
@@ -1057,6 +1220,7 @@
     renderAccount();
     renderGate();
     if (state.user && state.user.role === 'seller') {
+      renderPaymentNotice();
       renderStats();
       renderListings();
       renderOrders();

@@ -115,7 +115,7 @@
     return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   }
 
-  const state = { user: null, editing: false, signedOut: false, orders: [], authSetup: null };
+  const state = { user: null, editing: false, signedOut: false, orders: [], authSetup: null, helpOrderId: null };
 
   function accountRecord() { return state.user || null; }
 
@@ -411,6 +411,36 @@
   }
 
   /* ---------- Profile view ---------- */
+  const CASE_REASON_LABEL = { not_as_described: 'Not as described', file_missing: 'File missing', file_broken: 'File will not open', wrong_item: 'Wrong item or quantity', not_delivered: 'File not delivered' };
+  const CASE_STATUS_LABEL = { help: 'Help request', open: 'Case open', resolved: 'Resolved', refunded: 'Refunded', declined: 'Declined', closed: 'Closed' };
+  function caseBlock(o, status) {
+    const c = o.case;
+    if (!c) {
+      if (status === 'paid') return '<div class="order-help-row"><button class="btn btn-ghost btn-small" type="button" data-order-help="' + esc(o.id) + '">Get help with this order</button><span class="order-row-meta">Ask the seller first. You can open a case after 48 hours if the problem is not fixed.</span></div>';
+      const oldEnough = status === 'pending' && o.createdAt && Date.now() >= new Date(o.createdAt).getTime() + 7 * 86400000;
+      if (oldEnough) return '<div class="order-help-row"><button class="btn btn-ghost btn-small" type="button" data-order-help="' + esc(o.id) + '">Get help with this order</button><span class="order-row-meta">This order has waited more than 7 days. Ask the seller for help or open a case if the file does not arrive.</span></div>';
+      return '';
+    }
+    const active = c.status === 'help' || c.status === 'open';
+    const parts = [];
+    parts.push('<div class="order-case-head"><strong>' + esc(CASE_STATUS_LABEL[c.status] || c.status) + '</strong><span class="order-badge' + (active ? ' is-open' : ' is-refunded') + '">' + esc(CASE_REASON_LABEL[c.reason] || c.reason) + '</span></div>');
+    parts.push('<p>You wrote: ' + esc(c.details || '') + '</p>');
+    if (c.sellerReply) parts.push('<p><b>Seller reply:</b> ' + esc(c.sellerReply) + '</p>');
+    if (c.status === 'help') {
+      const orderRowData = state.orders.find((x) => x.id === o.id);
+      const pendingReady = orderRowData && orderRowData.status === 'pending' && Date.now() >= new Date(orderRowData.createdAt || 0).getTime() + 7 * 86400000;
+      const canEscalate = Date.now() >= new Date(c.helpExpiresAt || 0).getTime() && (status === 'paid' || pendingReady);
+      parts.push('<p>' + (canEscalate ? 'The 48 hour reply window has passed. You can open a case for review.' : 'The seller has 48 hours to reply or fix the problem. After that you can open a case.') + '</p>');
+      parts.push('<div class="order-case-actions">' + (canEscalate ? '<button class="btn btn-primary btn-small" type="button" data-case-escalate="' + esc(c.id) + '">Open a case</button>' : '') + '<button class="btn btn-ghost btn-small" type="button" data-case-close="' + esc(c.id) + '">Close request</button></div>');
+    } else if (c.status === 'open') {
+      parts.push('<p>The shop is reviewing this case. Quote order #' + esc(o.id) + ' if you email more details.</p>');
+      parts.push('<div class="order-case-actions"><button class="btn btn-ghost btn-small" type="button" data-case-close="' + esc(c.id) + '">Close case</button></div>');
+    } else {
+      if (c.resolutionNote) parts.push('<p><b>Result:</b> ' + esc(c.resolutionNote) + '</p>');
+      if (c.status === 'refunded') parts.push('<p>This order was refunded' + (c.refundAmount ? ' for ' + formatPKR(c.refundAmount) : '') + '. Download links are closed.</p>');
+    }
+    return '<div class="order-case ' + (active ? 'is-open' : 'is-final') + '">' + parts.join('') + '</div>';
+  }
   function orderRow(o) {
     const items = Array.isArray(o.items) ? o.items : [];
     const status = o.status || 'pending';
@@ -427,17 +457,118 @@
         fileItems.map((it) => '<a class="order-dl" href="/api/orders/' + encodeURIComponent(o.id) + '/download/' + encodeURIComponent(it.id) + '" download>' + ICON.download + ' ' + esc(it.title || 'Download') + '</a>').join('') +
         '</div>'
       : '';
+    const refunded = Number(o.refundAmount) || 0;
+    const refundNote = status === 'paid' && refunded > 0 ? ' · Refunded ' + formatPKR(refunded) : '';
     return '<article class="order-row">' +
       '<div class="order-row-head">' +
         '<div class="order-row-main">' +
           '<div class="order-row-top"><strong>#' + esc(o.id) + '</strong><span class="order-badge' + badgeClass + '">' + statusLabel + '</span>' + (o.payment ? '<span class="order-pay">' + esc(o.payment) + '</span>' : '') + '</div>' +
-          '<p class="order-row-meta">' + esc(o.date || '') + ' · ' + items.length + ' item' + (items.length === 1 ? '' : 's') + '</p>' +
+          '<p class="order-row-meta">' + esc(o.date || '') + ' · ' + items.length + ' item' + (items.length === 1 ? '' : 's') + refundNote + '</p>' +
         '</div>' +
         '<b class="order-row-total">' + formatPKR(o.total) + '</b>' +
       '</div>' +
       (itemLinks ? '<p class="order-row-items">' + itemLinks + '</p>' : '') +
       downloads +
+      caseBlock(o, status) +
     '</article>';
+  }
+
+  /* ---------- Order help and cases ---------- */
+  const helpDialog = $('#helpDialog');
+  const helpForm = $('#helpForm');
+  function clearHelpErrors() {
+    if (!helpForm) return;
+    $$('.field-error', helpForm).forEach((el) => { el.textContent = ''; el.hidden = true; });
+    $$('select, textarea', helpForm).forEach((el) => el.removeAttribute('aria-invalid'));
+  }
+  function openHelpDialog(orderId) {
+    if (!helpDialog || !helpForm) return;
+    state.helpOrderId = orderId;
+    helpForm.reset();
+    clearHelpErrors();
+    const title = $('#helpTitle');
+    if (title) title.textContent = 'Get help with order #' + orderId;
+    if (!helpDialog.open) { helpDialog.showModal(); lockPage(); }
+    window.setTimeout(() => { const reason = $('#helpReason'); if (reason && helpDialog.open) reason.focus({ preventScroll: true }); }, 60);
+  }
+  function closeHelpDialog() {
+    if (helpDialog && helpDialog.open) helpDialog.close();
+    state.helpOrderId = null;
+  }
+  async function handleHelpSubmit(event) {
+    event.preventDefault();
+    if (!helpForm || !state.helpOrderId) return;
+    clearHelpErrors();
+    const reasonEl = $('#helpReason');
+    const detailsEl = $('#helpDetails');
+    const reason = reasonEl ? reasonEl.value : '';
+    const details = detailsEl ? detailsEl.value.trim() : '';
+    if (!reason) {
+      const err = $('#helpReasonError');
+      if (err) { err.textContent = 'Choose a reason for your request.'; err.hidden = false; }
+      if (reasonEl) reasonEl.focus();
+      return;
+    }
+    if (details.length < 10) {
+      const err = $('#helpDetailsError');
+      if (err) { err.textContent = 'Describe the problem in at least 10 characters.'; err.hidden = false; }
+      if (detailsEl) { detailsEl.setAttribute('aria-invalid', 'true'); detailsEl.focus(); }
+      return;
+    }
+    const submitBtn = helpForm.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      await api.post('/api/orders/' + encodeURIComponent(state.helpOrderId) + '/help', { reason: reason, details: details });
+      closeHelpDialog();
+      await loadOrders();
+      renderProfile();
+      toast('Help request sent', 'The seller has 48 hours to reply or fix the problem. You can open a case after that if it is not fixed.', 'success');
+    } catch (err) {
+      const fields = err.fields || {};
+      if (fields.details) { const e = $('#helpDetailsError'); if (e) { e.textContent = fields.details; e.hidden = false; } if (detailsEl) detailsEl.focus(); }
+      else if (fields.reason) { const e = $('#helpReasonError'); if (e) { e.textContent = fields.reason; e.hidden = false; } }
+      else toast('Could not send request', err.message || 'Try again.', 'info');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  }
+  function escalateCase(id) {
+    showMessage({
+      tone: 'info', icon: ICON.info, title: 'Open a case for review?',
+      text: 'The seller had 48 hours to reply. The shop will review the order and decide if a refund applies. Refunds can be issued within 180 days of the order date.',
+      actions: [
+        {
+          label: 'Open a case', primary: true, onClick: async () => {
+            try {
+              await api.post('/api/cases/' + encodeURIComponent(id) + '/escalate');
+              await loadOrders();
+              renderProfile();
+              toast('Case opened', 'The shop will review this order and reply by email.', 'success');
+            } catch (err) { toast('Could not open case', err.message || 'Try again.', 'info'); }
+          }
+        },
+        { label: 'Keep waiting', primary: false }
+      ]
+    });
+  }
+  function closeCase(id) {
+    showMessage({
+      tone: 'info', icon: ICON.info, title: 'Close this request?',
+      text: 'You can open a new help request later if the order is still within 30 days of the delivery date.',
+      actions: [
+        {
+          label: 'Close request', primary: true, onClick: async () => {
+            try {
+              await api.post('/api/cases/' + encodeURIComponent(id) + '/close');
+              await loadOrders();
+              renderProfile();
+              toast('Request closed', 'The seller and the shop can no longer act on this request.', 'info');
+            } catch (err) { toast('Could not close request', err.message || 'Try again.', 'info'); }
+          }
+        },
+        { label: 'Keep it open', primary: false }
+      ]
+    });
   }
 
   /* ---------- Payment methods ---------- */
@@ -1116,6 +1247,14 @@
       return;
     }
 
+    const helpBtn = target.closest('[data-order-help]');
+    if (helpBtn) { openHelpDialog(helpBtn.getAttribute('data-order-help')); return; }
+    if (target.closest('[data-help-close]')) { closeHelpDialog(); return; }
+    const escalateBtn = target.closest('[data-case-escalate]');
+    if (escalateBtn) { escalateCase(escalateBtn.getAttribute('data-case-escalate')); return; }
+    const closeCaseBtn = target.closest('[data-case-close]');
+    if (closeCaseBtn) { closeCase(closeCaseBtn.getAttribute('data-case-close')); return; }
+
     if (target.closest('[data-open-payment-form]')) { openPaymentForm(); return; }
     const defaultBtn = target.closest('[data-method-default]');
     if (defaultBtn) { setDefaultMethod(defaultBtn.getAttribute('data-method-default')); return; }
@@ -1253,6 +1392,13 @@
       if (event.target === avatarDialog) closeAvatarEditor();
     });
     avatarDialog.addEventListener('close', () => { avatarEdit = null; lockPage(); });
+  }
+
+  // Order help dialog events
+  if (helpForm) helpForm.addEventListener('submit', handleHelpSubmit);
+  if (helpDialog) {
+    helpDialog.addEventListener('click', (event) => { if (event.target === helpDialog) closeHelpDialog(); });
+    helpDialog.addEventListener('close', () => { state.helpOrderId = null; lockPage(); });
   }
 
   // Payment method form events

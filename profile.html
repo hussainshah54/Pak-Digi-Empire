@@ -282,6 +282,7 @@
                 </div>
                 <span class="profile-count" id="orderCountBadge" aria-label="Number of orders">0</span>
               </div>
+              <p class="profile-block-lead">Need help with a paid order? Ask the seller first. The seller has 48 hours to reply or fix the problem. If the problem is not fixed, you can open a case for review. Refunds follow our <a href="terms.html#refunds">refund policy</a>.</p>
               <div class="profile-orders" id="profileOrders"></div>
             </section>
 
@@ -294,7 +295,7 @@
                 </div>
                 <button class="btn btn-primary btn-small" type="button" id="addPaymentToggle">Add method</button>
               </div>
-              <p class="profile-block-lead">Save a card or mobile wallet for faster checkout. Only the last 4 digits are kept, and card security codes are never stored.</p>
+              <p class="profile-block-lead">Save a card or mobile wallet for faster checkout. Only the last 4 digits are kept, and card security codes are never stored. If you sell, your default method is also the method where you receive your earnings.</p>
               <div class="payment-list" id="paymentList"></div>
 
               <form class="payment-form" id="paymentForm" novalidate hidden>
@@ -516,7 +517,7 @@
           <h3>Help</h3>
           <a href="index.html#details">Delivery &amp; files</a>
           <a href="index.html#details">License guide</a>
-          <a href="index.html#details">Refund policy</a>
+          <a href="terms.html#refunds">Refund policy</a>
           <a href="fees.html">Fees &amp; Payments Policy</a>
           <a href="terms.html">Terms of Use</a>
           <a href="privacy.html">Privacy Policy</a>
@@ -564,6 +565,41 @@
         <button class="btn btn-primary" type="button" id="avatarSaveBtn">Save photo</button>
       </div>
     </div>
+  </dialog>
+
+  <!-- Order help dialog -->
+  <dialog class="modal message-modal" id="helpDialog" aria-labelledby="helpTitle">
+    <form class="message-inner help-form" id="helpForm" novalidate>
+      <button class="icon-btn message-close" type="button" data-help-close aria-label="Close help form">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+      <span class="message-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg>
+      </span>
+      <h2 class="message-title" id="helpTitle">Get help with this order</h2>
+      <p class="message-text">Tell the seller what went wrong. The seller has 48 hours to reply or fix the problem. After 48 hours you can open a case for review.</p>
+      <div class="field">
+        <label for="helpReason">What is the problem?</label>
+        <select id="helpReason">
+          <option value="">Choose a reason</option>
+          <option value="not_as_described">The file is not as described</option>
+          <option value="file_missing">A file is missing</option>
+          <option value="file_broken">The file will not open or is corrupted</option>
+          <option value="wrong_item">Wrong item or wrong quantity</option>
+          <option value="not_delivered">The file was not delivered</option>
+        </select>
+        <span class="field-error" id="helpReasonError" hidden></span>
+      </div>
+      <div class="field">
+        <label for="helpDetails">Describe the problem</label>
+        <textarea id="helpDetails" rows="3" maxlength="600" placeholder="Tell the seller what is wrong so they can fix it."></textarea>
+        <span class="field-error" id="helpDetailsError" hidden></span>
+      </div>
+      <div class="message-actions">
+        <button class="btn btn-ghost" type="button" data-help-close>Cancel</button>
+        <button class="btn btn-primary" type="submit">Send help request</button>
+      </div>
+    </form>
   </dialog>
 
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
