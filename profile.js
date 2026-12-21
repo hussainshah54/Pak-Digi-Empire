@@ -115,7 +115,9 @@
     return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   }
 
-  const state = { user: null, editing: false, signedOut: false, orders: [], authSetup: null, helpOrderId: null };
+  const state = { user: null, editing: false, signedOut: false, orders: [], authSetup: null, helpOrderId: null, supportInfo: null, supportMessages: [] };
+  const SUPPORT_TOPIC_LABEL = { account: 'Account and sign in', orders: 'Orders and downloads', payments: 'Payments and refunds', products: 'Products and files', sellers: 'Seller studio', technical: 'Technical problem', other: 'Something else' };
+  const SUPPORT_STATUS_LABEL = { open: 'Open', replied: 'Replied', closed: 'Closed' };
 
   function accountRecord() { return state.user || null; }
 
@@ -137,6 +139,18 @@
     }
   }
 
+  async function loadSupport() {
+    try {
+      const data = await api.get('/api/support/info');
+      state.supportInfo = data.info || null;
+    } catch (err) { state.supportInfo = state.supportInfo || null; }
+    if (!state.user) { state.supportMessages = []; return; }
+    try {
+      const data = await api.get('/api/support/messages');
+      state.supportMessages = Array.isArray(data.messages) ? data.messages : [];
+    } catch (err) { state.supportMessages = []; }
+  }
+
   async function refreshProfileData() {
     try {
       const me = await api.get('/api/me');
@@ -145,6 +159,7 @@
       applyMe(null);
     }
     await loadOrders();
+    await loadSupport();
   }
 
   /* ---------- Clear notices ---------- */
@@ -622,6 +637,84 @@
     if (toggle) toggle.checked = !!(u.twoStep && u.hasAuthenticator);
     const badge = $('#securityStatusBadge');
     if (badge) badge.textContent = u.twoStep && u.hasAuthenticator ? 'Two step on' : 'Protected';
+  }
+
+  function renderSupport() {
+    const info = state.supportInfo || {};
+    const email = info.email || 'hello@pakdigiempire.pk';
+    const emailLink = $('#supportEmailLink');
+    if (emailLink) { emailLink.textContent = email; emailLink.href = 'mailto:' + email; }
+    const phoneCard = $('#supportPhoneCard');
+    if (phoneCard) {
+      const phone = String(info.phone || '').trim();
+      setText('#supportPhoneText', phone);
+      phoneCard.hidden = !phone;
+    }
+    const hoursCard = $('#supportHoursCard');
+    if (hoursCard) {
+      const hours = String(info.hours || '').trim();
+      setText('#supportHoursText', hours);
+      hoursCard.hidden = !hours;
+    }
+    setText('#supportNoteText', String(info.note || '').trim() || 'We aim to reply within two business days.');
+    const messages = Array.isArray(state.supportMessages) ? state.supportMessages : [];
+    setText('#menuSupportCount', String(messages.length));
+    const host = $('#supportMessages');
+    if (!host) return;
+    if (!messages.length) {
+      host.innerHTML = '<div class="profile-empty"><span class="profile-empty-icon" aria-hidden="true">' + ICON.info + '</span><div><strong>No support messages yet</strong><p>Use the form above to contact the support team. Replies show here.</p></div></div>';
+      return;
+    }
+    host.innerHTML = messages.map((m) => {
+      const status = m.status || 'open';
+      const cls = status === 'replied' ? 'is-replied' : status === 'closed' ? 'is-closed' : 'is-open';
+      return '<article class="support-message">' +
+        '<div class="support-message-top"><strong>' + esc(m.subject || 'Support message') + '</strong><span class="support-status ' + cls + '">' + esc(SUPPORT_STATUS_LABEL[status] || status) + '</span></div>' +
+        '<p class="support-message-meta">' + esc(SUPPORT_TOPIC_LABEL[m.topic] || 'Support') + ' · ' + esc(dateLabel(m.createdAt)) + '</p>' +
+        '<p class="support-message-body">' + esc(m.message || '') + '</p>' +
+        (m.reply ? '<div class="support-reply"><b>Reply from Pak Digi Empire</b>' + esc(m.reply) + '</div>' : '') +
+      '</article>';
+    }).join('');
+  }
+  function clearSupportErrors() {
+    const form = $('#supportForm');
+    if (!form) return;
+    $$('.field-error', form).forEach((el) => { el.textContent = ''; el.hidden = true; });
+    $$('select, input, textarea', form).forEach((el) => el.removeAttribute('aria-invalid'));
+  }
+  async function handleSupportSubmit(event) {
+    event.preventDefault();
+    const form = $('#supportForm');
+    if (!form || !state.user) return;
+    clearSupportErrors();
+    const topicEl = $('#supportTopic');
+    const subjectEl = $('#supportSubject');
+    const messageEl = $('#supportMessage');
+    const topic = topicEl ? topicEl.value : '';
+    const subject = subjectEl ? subjectEl.value.trim() : '';
+    const message = messageEl ? messageEl.value.trim() : '';
+    let first = null;
+    if (!topic) { failField('supportTopic', 'supportTopicError', 'Choose a support topic.'); first = first || topicEl; }
+    if (subject.length < 3) { failField('supportSubject', 'supportSubjectError', 'Write a short subject with at least 3 characters.'); first = first || subjectEl; }
+    if (message.length < 10) { failField('supportMessage', 'supportMessageError', 'Write a message with at least 10 characters.'); first = first || messageEl; }
+    if (first) { first.focus(); return; }
+    const btn = form.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+    try {
+      await api.post('/api/support/messages', { topic: topic, subject: subject, message: message });
+      form.reset();
+      await loadSupport();
+      renderSupport();
+      toast('Message sent', 'The support team will reply here. Check this section again later.', 'success');
+    } catch (err) {
+      const fields = err.fields || {};
+      if (fields.topic) { failField('supportTopic', 'supportTopicError', fields.topic); }
+      else if (fields.subject) { failField('supportSubject', 'supportSubjectError', fields.subject); }
+      else if (fields.message) { failField('supportMessage', 'supportMessageError', fields.message); }
+      else toast('Could not send message', err.message || 'Try again.', 'info');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   }
 
   /* ---------- Payment, security and account actions ---------- */
@@ -1189,6 +1282,7 @@
 
     renderPayments();
     renderSecurity();
+    renderSupport();
     updateMenuSpy();
   }
 
@@ -1397,6 +1491,17 @@
       if (event.target === avatarDialog) closeAvatarEditor();
     });
     avatarDialog.addEventListener('close', () => { avatarEdit = null; lockPage(); });
+  }
+
+  // Support form events
+  const supportForm = $('#supportForm');
+  if (supportForm) {
+    supportForm.addEventListener('submit', handleSupportSubmit);
+    $$('select, input, textarea', supportForm).forEach((el) => el.addEventListener('input', () => {
+      el.removeAttribute('aria-invalid');
+      const err = $('#' + el.id + 'Error');
+      if (err) { err.textContent = ''; err.hidden = true; }
+    }));
   }
 
   // Order help dialog events

@@ -21,16 +21,16 @@
     'Egypt': 'EGP', 'Brazil': 'BRL', 'Mexico': 'MXN', 'Argentina': 'ARS', 'New Zealand': 'NZD', 'Other': 'USD'
   };
   const CATEGORY_GROUPS = {
-    'Art & Design': ['Digital Art', 'Graphics & Design', 'Photos & Videos'],
-    'Books & Learning': ['Ebooks', 'Courses', 'Music & Audio'],
-    'Templates & Printables': ['Templates', 'Invitations & Cards', 'Wedding Invitations', 'Notion Templates', 'Resume Templates', 'Presentation Templates', 'Social Media Templates', 'Website Templates', 'Email Templates', 'Spreadsheets & Trackers', 'Planners & Journals', 'Calendars', 'Coloring Pages', 'Stickers & Clipart', 'UI Kits', 'Mockups'],
-    'Browser Extensions': [],
-    'Landing Pages': [],
-    'Wallpapers': [],
-    'Software & Tools': ['Digital Tools', 'Apps', 'Websites', 'Fonts'],
+    'Art & Design': ['Digital Art', 'Graphics & Design', 'Photos & Videos', 'Wallpapers', 'Illustrations', '3D Models'],
+    'Books & Learning': ['Ebooks', 'Courses', 'Study Guides', 'Exam Prep', 'Language Learning', 'Teaching Resources'],
+    'Templates & Printables': ['Templates', 'Invitations & Cards', 'Wedding Invitations', 'Notion Templates', 'Resume Templates', 'Presentation Templates', 'Social Media Templates', 'Website Templates', 'Email Templates', 'Spreadsheets & Trackers', 'Planners & Journals', 'Calendars', 'Coloring Pages', 'Stickers & Clipart', 'Mockups'],
+    'Web & Code': ['Browser Extensions', 'Landing Pages', 'Code Snippets', 'WordPress Themes', 'UI Kits'],
+    'Software & Tools': ['Digital Tools', 'Apps', 'Websites', 'Fonts', 'Automations'],
+    'Audio & Music': ['Music & Audio', 'Sound Effects', 'Audio Presets', 'Voice Packs'],
+    'Business & Marketing': ['Business Templates', 'Marketing Kits', 'Brand Kits', 'SEO Guides'],
     'Bundles & Gifts': ['Bundles', 'Gift Cards']
   };
-  const DIGITAL_CATEGORIES = ['Digital Art', 'Graphics & Design', 'Photos & Videos', 'Ebooks', 'Courses', 'Music & Audio', 'Fonts', 'Digital Tools', 'Apps', 'Websites', 'Bundles', 'Gift Cards', 'Templates', 'Invitations & Cards', 'Wedding Invitations', 'Wallpapers', 'Browser Extensions', 'Landing Pages', 'Notion Templates', 'Resume Templates', 'Presentation Templates', 'Social Media Templates', 'Website Templates', 'Email Templates', 'Spreadsheets & Trackers', 'Planners & Journals', 'Calendars', 'Coloring Pages', 'Stickers & Clipart', 'UI Kits', 'Mockups'];
+  const DIGITAL_CATEGORIES = (function () { const list = []; Object.keys(CATEGORY_GROUPS).forEach((group) => { CATEGORY_GROUPS[group].forEach((sub) => { if (list.indexOf(sub) < 0) list.push(sub); }); }); return list; })();
   const CATEGORY_ALIASES = { Tools: 'Digital Tools' };
   const ALL_CATEGORIES = (function () {
     const list = [];
@@ -1480,6 +1480,64 @@
     } catch (err) { throw caseError(err); }
   });
 
+  const SUPPORT_TOPICS = ['account', 'orders', 'payments', 'products', 'sellers', 'technical', 'other'];
+  function supportInfoPayload(row) {
+    const r = row || {};
+    return { email: r.email || 'hello@pakdigiempire.pk', phone: r.phone || '', hours: r.hours || '', note: r.note || '', feePercent: Number(r.feePercent != null ? r.feePercent : 10) || 0 };
+  }
+  function supportMessagePayload(row) {
+    const r = row || {};
+    return {
+      id: r.id, topic: r.topic || 'other', subject: r.subject || '', message: r.message || '', status: r.status || 'open',
+      reply: r.reply || '', repliedAt: r.repliedAt || r.replied_at || '', createdAt: r.createdAt || r.created_at || '', updatedAt: r.updatedAt || r.updated_at || ''
+    };
+  }
+  async function loadPublicSupportInfo() {
+    try {
+      const info = supportInfoPayload(await rpc('pde_support_info'));
+      document.querySelectorAll('[data-support-email]').forEach((el) => {
+        el.href = 'mailto:' + info.email;
+        el.textContent = info.email;
+      });
+      return info;
+    } catch (err) { return null; }
+  }
+  on('GET', '/api/support/info', async () => ({ info: supportInfoPayload(await rpc('pde_support_info')) }));
+  on('GET', '/api/support/messages', async (ctx, params, b, user) => {
+    if (!user) throw makeError(401, 'auth', 'Sign in to view your support messages.');
+    try {
+      const data = await rpc('pde_support_my');
+      const list = data && Array.isArray(data.messages) ? data.messages : [];
+      return { messages: list.map(supportMessagePayload) };
+    } catch (err) {
+      const msg = sbMessage(err);
+      if (/Sign in/i.test(msg)) throw makeError(401, 'auth', msg);
+      throw makeError(400, 'error', msg || 'Support messages could not load.');
+    }
+  });
+  on('POST', '/api/support/messages', async (ctx, params, b, user) => {
+    if (!user) throw makeError(401, 'auth', 'Sign in to contact support.');
+    if (!b) throw makeError(400, 'bad_json', 'Invalid request.');
+    const topic = String(b.topic || '').trim().toLowerCase();
+    const subject = clean(b.subject, 100);
+    const message = String(b.message || '').trim().slice(0, 1500);
+    const fields = {};
+    if (SUPPORT_TOPICS.indexOf(topic) < 0) fields.topic = 'Choose a support topic.';
+    if (subject.length < 3) fields.subject = 'Write a short subject with at least 3 characters.';
+    if (message.length < 10) fields.message = 'Write a message with at least 10 characters.';
+    if (Object.keys(fields).length) throw makeError(422, 'invalid', 'Please check the marked fields.', fields);
+    try {
+      const row = await rpc('pde_support_submit', { p_topic: topic, p_subject: subject, p_message: message });
+      return { message: supportMessagePayload(row) };
+    } catch (err) {
+      const msg = sbMessage(err);
+      if (/Sign in/i.test(msg)) throw makeError(401, 'auth', msg);
+      if (/two step/i.test(msg)) throw makeError(403, 'twofactor', msg);
+      if (/suspended|cannot send/i.test(msg)) throw makeError(403, 'forbidden', msg);
+      throw makeError(422, 'invalid', msg || 'Could not send your support message.');
+    }
+  });
+
   async function handle(method, path, body) {
     const url = String(path || '').split('?')[0];
     let user = null;
@@ -1582,6 +1640,7 @@
     window.PDEIsLocalMode = true;
     try { localStorage.removeItem('pde_local_db_v1'); } catch (err) { /* ignore */ }
     try { if (window.indexedDB) indexedDB.deleteDatabase('pde_local_files_v1'); } catch (err) { /* ignore */ }
+    loadPublicSupportInfo();
     const foot = document.querySelector('.footer-bottom');
     if (foot && !document.getElementById('pdeLocalNotice')) {
       const p = document.createElement('p');

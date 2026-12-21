@@ -37,23 +37,33 @@
 
   const CATEGORY_TREE = [
     { name: 'Art & Design', digital: true, subcategories: [
-      { name: 'Digital Art', digital: true }, { name: 'Graphics & Design', digital: true }, { name: 'Photos & Videos', digital: true }
+      { name: 'Digital Art', digital: true }, { name: 'Graphics & Design', digital: true }, { name: 'Photos & Videos', digital: true },
+      { name: 'Wallpapers', digital: true }, { name: 'Illustrations', digital: true }, { name: '3D Models', digital: true }
     ] },
     { name: 'Books & Learning', digital: true, subcategories: [
-      { name: 'Ebooks', digital: true }, { name: 'Courses', digital: true }, { name: 'Music & Audio', digital: true }
+      { name: 'Ebooks', digital: true }, { name: 'Courses', digital: true }, { name: 'Study Guides', digital: true },
+      { name: 'Exam Prep', digital: true }, { name: 'Language Learning', digital: true }, { name: 'Teaching Resources', digital: true }
     ] },
     { name: 'Templates & Printables', digital: true, subcategories: [
       { name: 'Templates', digital: true }, { name: 'Invitations & Cards', digital: true }, { name: 'Wedding Invitations', digital: true },
       { name: 'Notion Templates', digital: true }, { name: 'Resume Templates', digital: true }, { name: 'Presentation Templates', digital: true },
       { name: 'Social Media Templates', digital: true }, { name: 'Website Templates', digital: true }, { name: 'Email Templates', digital: true },
       { name: 'Spreadsheets & Trackers', digital: true }, { name: 'Planners & Journals', digital: true }, { name: 'Calendars', digital: true },
-      { name: 'Coloring Pages', digital: true }, { name: 'Stickers & Clipart', digital: true }, { name: 'UI Kits', digital: true }, { name: 'Mockups', digital: true }
+      { name: 'Coloring Pages', digital: true }, { name: 'Stickers & Clipart', digital: true }, { name: 'Mockups', digital: true }
     ] },
-    { name: 'Browser Extensions', digital: true, subcategories: [] },
-    { name: 'Landing Pages', digital: true, subcategories: [] },
-    { name: 'Wallpapers', digital: true, subcategories: [] },
+    { name: 'Web & Code', digital: true, subcategories: [
+      { name: 'Browser Extensions', digital: true }, { name: 'Landing Pages', digital: true }, { name: 'Code Snippets', digital: true },
+      { name: 'WordPress Themes', digital: true }, { name: 'UI Kits', digital: true }
+    ] },
     { name: 'Software & Tools', digital: true, subcategories: [
-      { name: 'Digital Tools', digital: true }, { name: 'Apps', digital: true }, { name: 'Websites', digital: true }, { name: 'Fonts', digital: true }
+      { name: 'Digital Tools', digital: true }, { name: 'Apps', digital: true }, { name: 'Websites', digital: true },
+      { name: 'Fonts', digital: true }, { name: 'Automations', digital: true }
+    ] },
+    { name: 'Audio & Music', digital: true, subcategories: [
+      { name: 'Music & Audio', digital: true }, { name: 'Sound Effects', digital: true }, { name: 'Audio Presets', digital: true }, { name: 'Voice Packs', digital: true }
+    ] },
+    { name: 'Business & Marketing', digital: true, subcategories: [
+      { name: 'Business Templates', digital: true }, { name: 'Marketing Kits', digital: true }, { name: 'Brand Kits', digital: true }, { name: 'SEO Guides', digital: true }
     ] },
     { name: 'Bundles & Gifts', digital: true, subcategories: [
       { name: 'Bundles', digital: true }, { name: 'Gift Cards', digital: true }
@@ -65,7 +75,7 @@
     if (CATEGORIES.indexOf(group.name) < 0) CATEGORIES.push(group.name);
     group.subcategories.forEach((sub) => { if (CATEGORIES.indexOf(sub.name) < 0) CATEGORIES.push(sub.name); });
   });
-  const MINI_TAG = { Templates: 'Template', Courses: 'Course', 'Ebooks': 'Ebook', 'Digital Tools': 'Tools', Tools: 'Tool', Apps: 'App', Websites: 'Website', 'Graphics & Design': 'Design', 'Photos & Videos': 'Media', 'Music & Audio': 'Audio', Fonts: 'Font', 'Digital Art': 'Art', Bundles: 'Bundle', 'Invitations & Cards': 'Invites', 'Wedding Invitations': 'Invites', 'Gift Cards': 'Gift Card', Wallpapers: 'Wallpaper', 'Browser Extensions': 'Extension', 'Landing Pages': 'Landing', 'Notion Templates': 'Notion', 'Resume Templates': 'Resume', 'Presentation Templates': 'Slides', 'Social Media Templates': 'Social', 'Website Templates': 'Web', 'Email Templates': 'Email', 'Spreadsheets & Trackers': 'Sheet', 'Planners & Journals': 'Planner', Calendars: 'Calendar', 'Coloring Pages': 'Coloring', 'Stickers & Clipart': 'Stickers', 'UI Kits': 'UI Kit', Mockups: 'Mockup' };
+  const MINI_TAG = { Templates: 'Template', Courses: 'Course', 'Ebooks': 'Ebook', 'Digital Tools': 'Tools', Tools: 'Tool', Apps: 'App', Websites: 'Website', 'Graphics & Design': 'Design', 'Photos & Videos': 'Media', 'Music & Audio': 'Audio', Fonts: 'Font', 'Digital Art': 'Art', Bundles: 'Bundle', 'Invitations & Cards': 'Invites', 'Wedding Invitations': 'Invites', 'Gift Cards': 'Gift Card', Wallpapers: 'Wallpaper', 'Browser Extensions': 'Extension', 'Landing Pages': 'Landing', 'Notion Templates': 'Notion', 'Resume Templates': 'Resume', 'Presentation Templates': 'Slides', 'Social Media Templates': 'Social', 'Website Templates': 'Web', 'Email Templates': 'Email', 'Spreadsheets & Trackers': 'Sheet', 'Planners & Journals': 'Planner', Calendars: 'Calendar', 'Coloring Pages': 'Coloring', 'Stickers & Clipart': 'Stickers', 'UI Kits': 'UI Kit', Mockups: 'Mockup', Illustrations: 'Illustration', '3D Models': '3D', 'Study Guides': 'Guide', 'Exam Prep': 'Exam', 'Language Learning': 'Language', 'Teaching Resources': 'Teaching', 'Web & Code': 'Web Code', 'Code Snippets': 'Code', 'WordPress Themes': 'WordPress', 'Automations': 'Automation', 'Audio & Music': 'Audio', 'Sound Effects': 'SFX', 'Audio Presets': 'Preset', 'Voice Packs': 'Voice', 'Business & Marketing': 'Business', 'Business Templates': 'Business', 'Marketing Kits': 'Marketing', 'Brand Kits': 'Brand', 'SEO Guides': 'SEO' };
   function normalizeCategory(value) {
     const raw = String(value == null ? '' : value).trim();
     return CATEGORY_ALIASES[raw] || raw;
