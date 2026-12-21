@@ -192,6 +192,31 @@
   /* ---------- Cover art (pure CSS/HTML) ---------- */
   const winBar = (title, tag) => '<div class="win-bar"><span class="dots"><i></i><i></i><i></i></span><em>' + title + '</em>' + (tag ? '<span class="win-tag">' + tag + '</span>' : '') + '</div>';
 
+  function productImages(p) {
+    const list = Array.isArray(p && p.images) ? p.images.filter((x) => typeof x === 'string' && x) : [];
+    if (!list.length && p && typeof p.image === 'string' && p.image) list.push(p.image);
+    return list;
+  }
+  function productVideos(p) {
+    return Array.isArray(p && p.videos) ? p.videos.filter((x) => typeof x === 'string' && x) : [];
+  }
+  function productMedia(p) {
+    const media = productImages(p).map((src, i) => ({ type: 'image', src: src, label: i === 0 ? 'Cover' : 'Photo ' + (i + 1) }));
+    productVideos(p).forEach((src, i) => media.push({ type: 'video', src: src, label: 'Video ' + (i + 1) }));
+    return media;
+  }
+  function mediaMainHtml(p, item, index) {
+    if (!item) return '';
+    if (item.type === 'video') return '<div class="pm-video-wrap"><video class="pm-video" controls playsinline preload="metadata" src="' + esc(item.src) + '"></video></div>';
+    return '<div class="pm-photo-wrap"><img class="pm-photo" src="' + esc(item.src) + '" alt="' + esc(p.title) + ' preview ' + (index + 1) + '" /></div>';
+  }
+  function mediaThumbHtml(m, i, active) {
+    const inner = m.type === 'video'
+      ? '<span class="pm-thumb-media pm-thumb-video"><video muted playsinline preload="metadata" src="' + esc(m.src) + '"></video><span class="pm-play" aria-hidden="true">▶</span></span>'
+      : '<span class="pm-thumb-media"><img src="' + esc(m.src) + '" alt="" loading="lazy" /></span>';
+    return '<button class="pm-thumb" type="button" data-pm-view="' + i + '" aria-pressed="' + (active === i) + '" aria-label="' + esc(m.label) + '">' + inner + '<span>' + esc(m.label) + '</span></button>';
+  }
+
   function coverArt(p, view) {
     if (view === 1) return insidePreview(p);
     if (view === 2) return vibePreview(p);
@@ -260,9 +285,11 @@
           '<div class="b-card bc1"><small>Ebook</small><b>Playbook</b></div><div class="b-card bc2"><small>Course</small><b>Bootcamp</b></div>' +
           '<div class="b-card bc3"><small>Bundle</small><strong>' + p.art.count + '</strong><span>digital products</span></div>' +
           '<span class="art-tag">One download</span>');
-      case 'custom':
-        if (p.image) return wrap('art-custom', '<img class="custom-cover-img" src="' + esc(p.image) + '" alt="" loading="lazy" /><span class="art-tag">' + esc(p.format) + '</span>');
+      case 'custom': {
+        const coverImage = productImages(p)[0] || '';
+        if (coverImage) return wrap('art-custom', '<img class="custom-cover-img" src="' + esc(coverImage) + '" alt="" loading="lazy" /><span class="art-tag">' + esc(p.format) + '</span>');
         return wrap('art-custom art-custom-plain', '<div class="custom-art"><small>' + esc(p.category) + '</small><b>' + esc(p.code) + '</b><strong>' + esc(p.title) + '</strong></div><span class="art-tag">' + esc(p.format) + '</span>');
+      }
       default:
         return '';
     }
@@ -1172,15 +1199,32 @@
 
     const deliveryTrust = '<li>' + ICON.bolt + ' Download from your orders after the seller checks your payment</li>';
     const extraTrust = '<li>' + ICON.file + ' Works with ' + esc(p.tools) + '</li>';
+    const media = productMedia(p);
+    const mediaView = media.length ? Math.max(0, Math.min(media.length - 1, Number(state.modal.view) || 0)) : 0;
+    const galleryHtml = media.length
+      ? '<div class="pm-gallery">' +
+          '<div class="pm-stage">' +
+            '<div class="pm-main-art" id="pmMainArt">' + mediaMainHtml(p, media[mediaView], mediaView) + '</div>' +
+            (media.length > 1
+              ? '<button class="pm-nav pm-nav-prev" type="button" data-pm-nav="-1" aria-label="Previous media">&#8249;</button>' +
+                '<button class="pm-nav pm-nav-next" type="button" data-pm-nav="1" aria-label="Next media">&#8250;</button>' +
+                '<span class="pm-media-count" aria-live="polite">' + (mediaView + 1) + ' / ' + media.length + '</span>'
+              : '') +
+          '</div>' +
+          '<div class="pm-thumbs" role="group" aria-label="Product media">' +
+            media.map((m, i) => mediaThumbHtml(m, i, mediaView)).join('') +
+          '</div>' +
+        '</div>'
+      : '<div class="pm-gallery">' +
+          '<div class="pm-main-art" id="pmMainArt">' + coverArt(p, state.modal.view) + '</div>' +
+          '<div class="pm-thumbs" role="group" aria-label="Product previews">' +
+            ['Cover', 'Inside', 'Details'].map((label, i) =>
+              '<button class="pm-thumb" type="button" data-pm-view="' + i + '" aria-pressed="' + (state.modal.view === i) + '">' + coverArt(p, i) + '<span>' + label + '</span></button>'
+            ).join('') +
+          '</div>' +
+        '</div>';
     return (isPage ? '' : '<button class="icon-btn pm-close" type="button" data-close-dialog aria-label="Close product details">' + ICON.close + '</button>') +
-      '<div class="pm-gallery">' +
-        '<div class="pm-main-art" id="pmMainArt">' + coverArt(p, state.modal.view) + '</div>' +
-        '<div class="pm-thumbs" role="group" aria-label="Product previews">' +
-          ['Cover', 'Inside', 'Details'].map((label, i) =>
-            '<button class="pm-thumb" type="button" data-pm-view="' + i + '" aria-pressed="' + (state.modal.view === i) + '">' + coverArt(p, i) + '<span>' + label + '</span></button>'
-          ).join('') +
-        '</div>' +
-      '</div>' +
+      galleryHtml +
       '<div class="pm-info">' +
         '<' + titleTag + ' class="pm-title" id="pmTitle">' + esc(p.title) + '</' + titleTag + '>' +
         metaLine +
@@ -1379,11 +1423,22 @@
   function setModalView(view) {
     const p = byId(state.modal.id);
     if (!p) return;
-    state.modal.view = view;
-    const main = $('#pmMainArt');
-    if (main) main.innerHTML = coverArt(p, view);
     const root = PRODUCT_PAGE ? productPageBody : productModal;
-    if (root) $$('[data-pm-view]', root).forEach((btn) => btn.setAttribute('aria-pressed', String(Number(btn.dataset.pmView) === view)));
+    const media = productMedia(p);
+    if (media.length) {
+      const total = media.length;
+      const next = ((Number(view) || 0) % total + total) % total;
+      state.modal.view = next;
+      const main = $('#pmMainArt');
+      if (main) main.innerHTML = mediaMainHtml(p, media[next], next);
+      const count = root ? $('.pm-media-count', root) : null;
+      if (count) count.textContent = (next + 1) + ' / ' + total;
+    } else {
+      state.modal.view = view;
+      const main = $('#pmMainArt');
+      if (main) main.innerHTML = coverArt(p, view);
+    }
+    if (root) $$('[data-pm-view]', root).forEach((btn) => btn.setAttribute('aria-pressed', String(Number(btn.dataset.pmView) === state.modal.view)));
   }
 
   /* ---------- Checkout ---------- */
@@ -1822,6 +1877,13 @@
 
     const pmView = target.closest('[data-pm-view]');
     if (pmView) { setModalView(Number(pmView.dataset.pmView)); return; }
+
+    const pmNav = target.closest('[data-pm-nav]');
+    if (pmNav) {
+      const p = byId(state.modal.id);
+      if (p && productMedia(p).length) setModalView((Number(state.modal.view) || 0) + Number(pmNav.dataset.pmNav));
+      return;
+    }
 
     const pmQty = target.closest('[data-pm-qty]');
     if (pmQty) {

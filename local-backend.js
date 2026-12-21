@@ -40,8 +40,12 @@
   })();
   const THEME_NAMES = ['violet', 'lavender', 'blush', 'cloud', 'ink'];
   const ALLOWED_IMAGE = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+  const ALLOWED_VIDEO = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
   const ALLOWED_FILE_EXT = ['pdf', 'zip', 'rar', 'docx', 'xlsx', 'pptx', 'key', 'fig', 'psd', 'mp4', 'png', 'jpg', 'jpeg', 'webp'];
   const IMAGE_MAX = 2 * 1024 * 1024;
+  const VIDEO_MAX = 50 * 1024 * 1024;
+  const MAX_LISTING_IMAGES = 20;
+  const MAX_LISTING_VIDEOS = 5;
   const AVATAR_MAX = 400 * 1024;
   const FILE_MAX = 50 * 1024 * 1024;
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -410,6 +414,9 @@
     const includes = Array.isArray(d.includes) && d.includes.length ? d.includes.filter((x) => typeof x === 'string') : ['Digital download', d.format || 'File download'];
     const file = d.file && typeof d.file.name === 'string' ? { name: d.file.name, size: Number(d.file.size) || 0, type: d.file.type || '' } : null;
     const hasFile = !!(d.file && d.file.name && (d.filePath || d.fileUrl));
+    const images = (Array.isArray(d.images) ? d.images.filter((x) => typeof x === 'string' && x) : []);
+    if (!images.length && typeof d.image === 'string' && d.image) images.push(d.image);
+    const videos = (Array.isArray(d.videos) ? d.videos.filter((x) => typeof x === 'string' && x) : []);
     return {
       id: row.id, code: d.code || codeFromTitle(d.title), title: d.title, category: category,
       cover: 'custom', theme: d.theme || themeForCategory(category),
@@ -419,7 +426,7 @@
       audience: d.audience || 'creators and small teams',
       format: d.format || 'Digital download', tools: d.tools || 'any device',
       licenseIncluded: d.commercial === true, commercialExtra: 0,
-      image: typeof d.image === 'string' ? d.image : '',
+      image: images[0] || '', images: images, videos: videos,
       file: file, hasFile: hasFile, fileUrl: d.fileUrl || '', seller: true
     };
   }
@@ -456,11 +463,14 @@
   }
   function listingForClient(row) {
     const d = row.data || {};
+    const images = (Array.isArray(d.images) ? d.images.filter((x) => typeof x === 'string' && x) : []);
+    if (!images.length && typeof d.image === 'string' && d.image) images.push(d.image);
+    const videos = (Array.isArray(d.videos) ? d.videos.filter((x) => typeof x === 'string' && x) : []);
     return {
       id: row.id, status: row.status, title: d.title || '', category: normalizeCategory(d.category) || 'Templates', format: d.format || '',
       price: Number(d.price) || 0, tagline: d.tagline || '', description: d.description || '',
       includes: Array.isArray(d.includes) ? d.includes : [], commercial: d.commercial === true,
-      image: d.image || '', file: d.file || null,
+      image: images[0] || '', images: images, videos: videos, file: d.file || null,
       createdAt: row.created_at || row.createdAt || '', updatedAt: row.updated_at || row.updatedAt || ''
     };
   }
@@ -525,28 +535,93 @@
       else if (priceRaw !== '') price = Number(priceRaw);
     }
     const data = existing ? Object.assign({}, existing.data || {}) : {};
-    let pendingImage = null;
+    const pendingImages = [];
+    const pendingVideos = [];
     let pendingFile = null;
     let oldFilePath = existing && existing.data && existing.data.filePath ? existing.data.filePath : '';
     let removeOldFile = false;
-
-    const imageFile = form.get('imageFile');
-    const imageRef = String(form.get('imageUrl') || '');
-    if (imageFile && typeof imageFile !== 'string') {
-      if (ALLOWED_IMAGE[imageFile.type] === undefined || imageFile.size > IMAGE_MAX) {
-        fields.image = 'Use a PNG, JPG or WebP image up to 2 MB.';
-      } else {
-        pendingImage = { file: imageFile, ext: ALLOWED_IMAGE[imageFile.type] };
-      }
-    } else if (existing) {
-      if (imageRef && (imageRef === data.image || imageRef.indexOf(SB_URL) === 0 || imageRef.indexOf('data:image/') === 0 || imageRef.indexOf('uploads/') === 0 || imageRef.indexOf('/uploads/') === 0)) { data.image = imageRef; }
-      else { data.image = ''; }
-    } else if (imageRef && (imageRef.indexOf('data:image/') === 0 || imageRef.indexOf(SB_URL) === 0 || imageRef.indexOf('uploads/') === 0 || imageRef.indexOf('/uploads/') === 0)) {
-      data.image = imageRef;
-    } else {
-      data.image = '';
+    const oldImages = [];
+    if (existing && existing.data) {
+      if (Array.isArray(existing.data.images)) existing.data.images.forEach((u) => { if (typeof u === 'string' && u) oldImages.push(u); });
+      if (!oldImages.length && typeof existing.data.image === 'string' && existing.data.image) oldImages.push(existing.data.image);
     }
-    if (fields.image) return { fields: fields };
+    const oldVideos = existing && existing.data && Array.isArray(existing.data.videos) ? existing.data.videos.filter((u) => typeof u === 'string' && u) : [];
+    const allFiles = (name) => (typeof form.getAll === 'function' ? form.getAll(name) : []).filter((f) => f && typeof f !== 'string');
+    const keepableImage = (url) => oldImages.indexOf(url) >= 0 || url.indexOf(SB_URL + '/storage/v1/object/public/uploads/') === 0;
+    const keepableVideo = (url) => oldVideos.indexOf(url) >= 0 || url.indexOf(SB_URL + '/storage/v1/object/public/uploads/') === 0;
+
+    let nextImages = [];
+    const imagePlanRaw = get('imagePlan');
+    if (imagePlanRaw) {
+      let plan = null;
+      try { plan = JSON.parse(imagePlanRaw); } catch (err) { plan = null; }
+      if (!Array.isArray(plan)) fields.images = 'The photo list could not be read. Try again.';
+      else if (plan.length > MAX_LISTING_IMAGES) fields.images = 'Add up to 20 photos.';
+      else {
+        const files = allFiles('imageFile');
+        plan.forEach((entry) => {
+          if (fields.images) return;
+          if (typeof entry === 'string' && entry) {
+            if (!keepableImage(entry)) { fields.images = 'One photo could not be kept. Add it again.'; return; }
+            nextImages.push(entry);
+          } else if (entry && typeof entry === 'object' && Number.isInteger(entry.new)) {
+            const file = files[entry.new];
+            if (!file || ALLOWED_IMAGE[file.type] === undefined) { fields.images = 'Use PNG, JPG or WebP photos.'; return; }
+            if (file.size > IMAGE_MAX) { fields.images = 'Use photos up to 2 MB each.'; return; }
+            const token = '__pde_img_' + pendingImages.length;
+            pendingImages.push({ token: token, file: file, ext: ALLOWED_IMAGE[file.type] });
+            nextImages.push(token);
+          } else { fields.images = 'One photo could not be read. Try again.'; }
+        });
+      }
+    } else {
+      const imageFile = form.get('imageFile');
+      const imageRef = String(form.get('imageUrl') || '');
+      if (imageFile && typeof imageFile !== 'string') {
+        if (ALLOWED_IMAGE[imageFile.type] === undefined || imageFile.size > IMAGE_MAX) {
+          fields.image = 'Use a PNG, JPG or WebP image up to 2 MB.';
+        } else {
+          const token = '__pde_img_0';
+          pendingImages.push({ token: token, file: imageFile, ext: ALLOWED_IMAGE[imageFile.type] });
+          nextImages = [token];
+        }
+      } else if (existing) {
+        if (imageRef && (imageRef === data.image || imageRef.indexOf(SB_URL) === 0 || imageRef.indexOf('uploads/') === 0 || imageRef.indexOf('/uploads/') === 0)) nextImages = [imageRef];
+      } else if (imageRef && (imageRef.indexOf(SB_URL) === 0 || imageRef.indexOf('uploads/') === 0 || imageRef.indexOf('/uploads/') === 0)) {
+        nextImages = [imageRef];
+      }
+    }
+
+    let nextVideos = oldVideos.slice();
+    const videoPlanRaw = get('videoPlan');
+    if (videoPlanRaw) {
+      let vplan = null;
+      try { vplan = JSON.parse(videoPlanRaw); } catch (err) { vplan = null; }
+      if (!Array.isArray(vplan)) fields.videos = 'The video list could not be read. Try again.';
+      else if (vplan.length > MAX_LISTING_VIDEOS) fields.videos = 'Add up to 5 videos.';
+      else {
+        nextVideos = [];
+        const vfiles = allFiles('videoFile');
+        vplan.forEach((entry) => {
+          if (fields.videos) return;
+          if (typeof entry === 'string' && entry) {
+            if (!keepableVideo(entry)) { fields.videos = 'One video could not be kept. Add it again.'; return; }
+            nextVideos.push(entry);
+          } else if (entry && typeof entry === 'object' && Number.isInteger(entry.new)) {
+            const file = vfiles[entry.new];
+            if (!file || ALLOWED_VIDEO[file.type] === undefined) { fields.videos = 'Use MP4, WebM or MOV videos.'; return; }
+            if (file.size > VIDEO_MAX) { fields.videos = 'Use videos up to 50 MB each.'; return; }
+            const token = '__pde_vid_' + pendingVideos.length;
+            pendingVideos.push({ token: token, file: file, ext: ALLOWED_VIDEO[file.type] });
+            nextVideos.push(token);
+          } else { fields.videos = 'One video could not be read. Try again.'; }
+        });
+      }
+    }
+    if (fields.image || fields.images || fields.videos) return { fields: fields };
+    data.images = nextImages;
+    data.videos = nextVideos;
+    data.image = nextImages.find((u) => typeof u === 'string' && u && u.indexOf('__pde_') !== 0 && u.indexOf('data:') !== 0) || '';
 
     const fileInput = form.get('file');
     const keepFile = get('keepFile') === '1';
@@ -580,13 +655,55 @@
     }
     if (Object.keys(fields).length) return { fields: fields };
     Object.assign(data, { title: title, category: category, format: format || 'Digital download', price: price, tagline: tagline, description: description, includes: includes, commercial: commercial });
-    return { fields: null, data: data, pendingImage: pendingImage, pendingFile: pendingFile, oldFilePath: oldFilePath, removeOldFile: removeOldFile, status: status, uid: uid };
+    return { fields: null, data: data, pendingImages: pendingImages, pendingVideos: pendingVideos, pendingFile: pendingFile, oldFilePath: oldFilePath, removeOldFile: removeOldFile, status: status, uid: uid };
   }
-  async function uploadCover(uid, pendingImage, data) {
-    if (!pendingImage) return;
-    const name = 'covers/' + uid + '/' + Date.now().toString(36) + '-' + randomHex(4) + '.' + pendingImage.ext;
-    await storageUpload('uploads', name, pendingImage.file, pendingImage.file.type);
-    data.image = publicUrl('uploads', name);
+  function uploadPathFromUrl(url) {
+    const marker = '/storage/v1/object/public/uploads/';
+    return (typeof url === 'string' && url.indexOf(marker) > 0) ? url.split(marker)[1] : '';
+  }
+  async function cleanupUploadUrls(urls) {
+    for (const url of urls || []) {
+      const path = uploadPathFromUrl(url);
+      if (path) await storageDelete('uploads', path);
+    }
+  }
+  function productMediaUrls(data) {
+    const set = new Set();
+    const add = (u) => { if (typeof u === 'string' && u) set.add(u); };
+    if (data) {
+      add(data.image);
+      (Array.isArray(data.images) ? data.images : []).forEach(add);
+      (Array.isArray(data.videos) ? data.videos : []).forEach(add);
+    }
+    return Array.from(set);
+  }
+  async function uploadPendingMedia(uid, parsed) {
+    const uploaded = [];
+    try {
+      for (const item of parsed.pendingImages || []) {
+        const name = 'covers/' + uid + '/' + Date.now().toString(36) + '-' + randomHex(4) + '.' + item.ext;
+        await storageUpload('uploads', name, item.file, item.file.type);
+        const url = publicUrl('uploads', name);
+        uploaded.push(url);
+        const idx = parsed.data.images.indexOf(item.token);
+        if (idx >= 0) parsed.data.images[idx] = url;
+      }
+      for (const item of parsed.pendingVideos || []) {
+        const name = 'videos/' + uid + '/' + Date.now().toString(36) + '-' + randomHex(4) + '.' + item.ext;
+        await storageUpload('uploads', name, item.file, item.file.type);
+        const url = publicUrl('uploads', name);
+        uploaded.push(url);
+        const idx = parsed.data.videos.indexOf(item.token);
+        if (idx >= 0) parsed.data.videos[idx] = url;
+      }
+    } catch (err) {
+      await cleanupUploadUrls(uploaded);
+      throw err;
+    }
+    parsed.data.images = (parsed.data.images || []).filter((u) => typeof u === 'string' && u && u.indexOf('__pde_') !== 0);
+    parsed.data.videos = (parsed.data.videos || []).filter((u) => typeof u === 'string' && u && u.indexOf('__pde_') !== 0);
+    parsed.data.image = parsed.data.images[0] || '';
+    return uploaded;
   }
   function requireSeller(user) {
     if (!user) throw makeError(401, 'auth', 'Sign in to open the seller studio.');
@@ -1069,8 +1186,8 @@
     const rows = await rest('GET', 'products?owner_id=eq.' + encodeURIComponent(user.id) + '&select=*');
     for (const row of rows || []) {
       if (row.data && row.data.filePath) await storageDelete('product-files', row.data.filePath);
-      if (row.data && row.data.image && row.data.image.indexOf('/storage/v1/object/public/uploads/') > 0) {
-        const p = row.data.image.split('/storage/v1/object/public/uploads/')[1];
+      for (const url of productMediaUrls(row.data)) {
+        const p = uploadPathFromUrl(url);
         if (p) await storageDelete('uploads', p);
       }
     }
@@ -1103,9 +1220,13 @@
     const id = 'seller-' + Date.now().toString(36) + randomHex(4);
     const parsed = await parseListingForm(form, null, id, user.id);
     if (parsed.fields) throw makeError(422, 'invalid', 'Please check the marked fields.', parsed.fields);
-    if (parsed.pendingImage) {
-      try { await uploadCover(user.id, parsed.pendingImage, parsed.data); }
-      catch (err) { throw makeError(422, 'invalid', 'The cover image could not be uploaded. Try a smaller image.', { image: 'The cover image could not be uploaded. Try a smaller image.' }); }
+    let uploadedMedia = [];
+    try { uploadedMedia = await uploadPendingMedia(user.id, parsed); }
+    catch (err) {
+      const isVideo = !!(parsed.pendingVideos && parsed.pendingVideos.length);
+      const msg = isVideo ? 'The videos could not be uploaded. Use a smaller file or check your connection.' : 'The photos could not be uploaded. Use a smaller image or check your connection.';
+      const mfields = {}; mfields[isVideo ? 'videos' : 'images'] = msg;
+      throw makeError(422, 'invalid', 'Please check the marked fields.', mfields);
     }
     const now = new Date().toISOString();
     if (parsed.data.file && parsed.data.file.name) parsed.data.hasLocalFile = false;
@@ -1117,12 +1238,12 @@
         created_at: now, updated_at: now
       }, { prefer: 'return=representation' });
       row = rows && rows[0];
-    } catch (err) { throw listingError(err); }
+    } catch (err) { await cleanupUploadUrls(uploadedMedia); throw listingError(err); }
     if (parsed.pendingFile) {
       try { await storageUpload('product-files', parsed.data.filePath, parsed.pendingFile, parsed.data.file.type); }
       catch (err) {
         try { await rest('DELETE', 'products?id=eq.' + encodeURIComponent(id)); } catch (e2) { /* ignore */ }
-        if (parsed.data.image) { const ip = parsed.data.image.split('/storage/v1/object/public/uploads/')[1]; if (ip) storageDelete('uploads', ip); }
+        await cleanupUploadUrls(uploadedMedia);
         throw makeError(422, 'invalid', 'The file could not be uploaded. Try a smaller file or check your connection.', { file: 'The file could not be uploaded. Try a smaller file or check your connection.' });
       }
     }
@@ -1138,9 +1259,13 @@
     const status = String(form.get('status') || '') === 'published' ? 'published' : 'draft';
     const parsed = await parseListingForm(form, row, row.id, user.id);
     if (parsed.fields) throw makeError(422, 'invalid', 'Please check the marked fields.', parsed.fields);
-    if (parsed.pendingImage) {
-      try { await uploadCover(user.id, parsed.pendingImage, parsed.data); }
-      catch (err) { throw makeError(422, 'invalid', 'The cover image could not be uploaded. Try a smaller image.', { image: 'The cover image could not be uploaded. Try a smaller image.' }); }
+    let uploadedMedia = [];
+    try { uploadedMedia = await uploadPendingMedia(user.id, parsed); }
+    catch (err) {
+      const isVideo = !!(parsed.pendingVideos && parsed.pendingVideos.length);
+      const msg = isVideo ? 'The videos could not be uploaded. Use a smaller file or check your connection.' : 'The photos could not be uploaded. Use a smaller image or check your connection.';
+      const mfields = {}; mfields[isVideo ? 'videos' : 'images'] = msg;
+      throw makeError(422, 'invalid', 'Please check the marked fields.', mfields);
     }
     const now = new Date().toISOString();
     const rowData = Object.assign({}, parsed.data, { status: status, createdAt: (row.data && row.data.createdAt) || row.created_at, updatedAt: now });
@@ -1148,20 +1273,24 @@
     try {
       const res = await rest('PATCH', 'products?id=eq.' + encodeURIComponent(row.id), { status: status, data: rowData, updated_at: now }, { prefer: 'return=representation' });
       updated = res && res[0];
-    } catch (err) { throw listingError(err); }
+    } catch (err) { await cleanupUploadUrls(uploadedMedia); throw listingError(err); }
     if (parsed.pendingFile) {
       try { await storageUpload('product-files', parsed.data.filePath, parsed.pendingFile, parsed.data.file.type); }
       catch (err) {
         try { await rest('PATCH', 'products?id=eq.' + encodeURIComponent(row.id), { status: row.status, data: row.data, updated_at: now }); } catch (e2) { /* ignore */ }
+        await cleanupUploadUrls(uploadedMedia);
         throw makeError(422, 'invalid', 'The file could not be uploaded. Try a smaller file or check your connection.', { file: 'The file could not be uploaded. Try a smaller file or check your connection.' });
       }
       if (parsed.oldFilePath && parsed.oldFilePath !== parsed.data.filePath) await storageDelete('product-files', parsed.oldFilePath);
     } else if (parsed.removeOldFile && parsed.oldFilePath) {
       await storageDelete('product-files', parsed.oldFilePath);
     }
-    if (!parsed.pendingImage && row.data && row.data.image && row.data.image !== parsed.data.image && row.data.image.indexOf('/storage/v1/object/public/uploads/') > 0) {
-      const oldPath = row.data.image.split('/storage/v1/object/public/uploads/')[1];
-      if (oldPath && row.data.image !== updated?.data?.image) storageDelete('uploads', oldPath);
+    const keptMedia = new Set(productMediaUrls((updated && updated.data) || parsed.data));
+    for (const oldUrl of productMediaUrls(row.data)) {
+      if (!keptMedia.has(oldUrl)) {
+        const oldPath = uploadPathFromUrl(oldUrl);
+        if (oldPath) await storageDelete('uploads', oldPath);
+      }
     }
     return { listing: listingForClient(updated || Object.assign({}, row, { status: status, data: rowData, updated_at: now })) };
   });
@@ -1171,12 +1300,12 @@
     const rows = await rest('GET', 'products?id=eq.' + encodeURIComponent(params.id) + '&owner_id=eq.' + encodeURIComponent(user.id) + '&select=*');
     if (!rows || !rows.length) throw makeError(404, 'missing', 'Listing not found.');
     const row = rows[0];
-    await rest('DELETE', 'products?id=eq.' + encodeURIComponent(row.id));
     if (row.data && row.data.filePath) await storageDelete('product-files', row.data.filePath);
-    if (row.data && row.data.image && row.data.image.indexOf('/storage/v1/object/public/uploads/') > 0) {
-      const p = row.data.image.split('/storage/v1/object/public/uploads/')[1];
+    for (const url of productMediaUrls(row.data)) {
+      const p = uploadPathFromUrl(url);
       if (p) await storageDelete('uploads', p);
     }
+    await rest('DELETE', 'products?id=eq.' + encodeURIComponent(row.id));
     return { ok: true };
   });
 

@@ -78,7 +78,11 @@
     });
   }
   const ALLOWED_IMAGE = ['image/png', 'image/jpeg', 'image/webp'];
+  const ALLOWED_VIDEO = ['video/mp4', 'video/webm', 'video/quicktime'];
   const IMAGE_MAX = 2 * 1024 * 1024;
+  const VIDEO_MAX = 50 * 1024 * 1024;
+  const MAX_IMAGES = 20;
+  const MAX_VIDEOS = 5;
   const ALLOWED_FILE_EXT = ['pdf', 'zip', 'rar', 'docx', 'xlsx', 'pptx', 'key', 'fig', 'psd', 'mp4', 'png', 'jpg', 'jpeg', 'webp'];
   const FILE_MAX = 50 * 1024 * 1024;
   const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -128,7 +132,7 @@
     return v + ' B';
   }
 
-  const state = { user: null, listings: [], orders: [], buyers: [], editingId: null, editor: { image: '', file: null } };
+  const state = { user: null, listings: [], orders: [], buyers: [], editingId: null, editor: { images: [], videos: [], file: null } };
 
   function flattenOrders() {
     return Array.isArray(state.orders) ? state.orders : [];
@@ -324,7 +328,8 @@
   /* ---------- Listings ---------- */
   const listingForm = $('#listingForm');
   const listingPanel = $('#listings');
-  const imageInput = $('#listingImage');
+  const imageInput = $('#listingImages');
+  const videoInput = $('#listingVideos');
   const fileInput = $('#listingFile');
   const savePublishBtn = $('#listingSavePublish');
   const saveDraftBtn = $('#listingSaveDraft');
@@ -349,16 +354,42 @@
     }
   }
 
-  function renderImagePreview() {
-    const preview = $('#listingImagePreview');
-    const img = $('#listingImageImg');
-    if (!preview || !img) return;
-    if (state.editor.image) {
-      img.src = state.editor.image;
-      preview.hidden = false;
-    } else {
-      img.removeAttribute('src');
-      preview.hidden = true;
+  function renderMediaPreviews() {
+    const imagesHost = $('#listingImagesPreview');
+    const videosHost = $('#listingVideosPreview');
+    if (imagesHost) {
+      if (!state.editor.images.length) { imagesHost.innerHTML = ''; imagesHost.hidden = true; }
+      else {
+        imagesHost.hidden = false;
+        imagesHost.innerHTML = state.editor.images.map((item, i) =>
+          '<figure class="media-thumb">' +
+            '<img src="' + esc(item.data || item.url || '') + '" alt="Product photo ' + (i + 1) + '" />' +
+            '<figcaption>' + (i === 0 ? 'Cover' : 'Photo ' + (i + 1)) + '</figcaption>' +
+            '<div class="media-thumb-actions">' +
+              (i > 0 ? '<button class="media-thumb-btn" type="button" data-media-action="left" data-media-kind="images" data-media-index="' + i + '" aria-label="Move photo left">&#8249;</button>' : '') +
+              (i < state.editor.images.length - 1 ? '<button class="media-thumb-btn" type="button" data-media-action="right" data-media-kind="images" data-media-index="' + i + '" aria-label="Move photo right">&#8250;</button>' : '') +
+              '<button class="media-thumb-remove" type="button" data-media-action="remove" data-media-kind="images" data-media-index="' + i + '">Remove</button>' +
+            '</div>' +
+          '</figure>'
+        ).join('');
+      }
+    }
+    if (videosHost) {
+      if (!state.editor.videos.length) { videosHost.innerHTML = ''; videosHost.hidden = true; }
+      else {
+        videosHost.hidden = false;
+        videosHost.innerHTML = state.editor.videos.map((item, i) =>
+          '<figure class="media-thumb">' +
+            '<div class="media-thumb-video"><video muted playsinline preload="metadata" src="' + esc(item.previewUrl || item.url || '') + '"></video><span class="media-video-play" aria-hidden="true">▶</span></div>' +
+            '<figcaption>Video ' + (i + 1) + '</figcaption>' +
+            '<div class="media-thumb-actions">' +
+              (i > 0 ? '<button class="media-thumb-btn" type="button" data-media-action="left" data-media-kind="videos" data-media-index="' + i + '" aria-label="Move video left">&#8249;</button>' : '') +
+              (i < state.editor.videos.length - 1 ? '<button class="media-thumb-btn" type="button" data-media-action="right" data-media-kind="videos" data-media-index="' + i + '" aria-label="Move video right">&#8250;</button>' : '') +
+              '<button class="media-thumb-remove" type="button" data-media-action="remove" data-media-kind="videos" data-media-index="' + i + '">Remove</button>' +
+            '</div>' +
+          '</figure>'
+        ).join('');
+      }
     }
   }
 
@@ -381,7 +412,7 @@
       const img = new Image();
       img.onload = () => {
         try {
-          const maxW = 720;
+          const maxW = 1200;
           const ratio = Math.min(1, maxW / img.naturalWidth);
           const w = Math.max(1, Math.round(img.naturalWidth * ratio));
           const h = Math.max(1, Math.round(img.naturalHeight * ratio));
@@ -391,7 +422,7 @@
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
           URL.revokeObjectURL(url);
-          resolve(canvas.toDataURL('image/jpeg', 0.8));
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
         } catch (err) {
           URL.revokeObjectURL(url);
           reject(err);
@@ -405,13 +436,17 @@
   function openEditor(listing) {
     if (!listingForm) return;
     state.editingId = listing ? listing.id : null;
+    const initialImages = listing ? (Array.isArray(listing.images) && listing.images.length ? listing.images.slice() : (listing.image ? [listing.image] : [])) : [];
+    const initialVideos = listing && Array.isArray(listing.videos) ? listing.videos.slice() : [];
     state.editor = {
-      image: listing && typeof listing.image === 'string' ? listing.image : '',
+      images: initialImages.filter((u) => typeof u === 'string' && u).map((url) => ({ url: url })),
+      videos: initialVideos.filter((u) => typeof u === 'string' && u).map((url) => ({ url: url })),
       file: listing && listing.file && listing.file.name ? { name: listing.file.name, size: listing.file.size, type: listing.file.type || '' } : null
     };
     clearFormErrors();
     listingForm.reset();
     if (imageInput) imageInput.value = '';
+    if (videoInput) videoInput.value = '';
     if (fileInput) fileInput.value = '';
     const published = !!(listing && listing.status === 'published');
     setText('#listingFormTitle', listing ? 'Edit listing' : 'Upload a product');
@@ -426,7 +461,7 @@
     $('#listingCommercial').checked = !!(listing && listing.commercial);
     if (savePublishBtn) savePublishBtn.textContent = published ? 'Update listing' : 'Publish listing';
     if (saveDraftBtn) saveDraftBtn.textContent = published ? 'Move to draft' : 'Save draft';
-    renderImagePreview();
+    renderMediaPreviews();
     renderFilePreview();
     listingForm.hidden = false;
     observeReveals(listingForm);
@@ -438,9 +473,12 @@
   }
 
   function closeEditor() {
+    if (state.editor && Array.isArray(state.editor.videos)) {
+      state.editor.videos.forEach((v) => { if (v && v.previewUrl) URL.revokeObjectURL(v.previewUrl); });
+    }
     if (listingForm) listingForm.hidden = true;
     state.editingId = null;
-    state.editor = { image: '', file: null };
+    state.editor = { images: [], videos: [], file: null };
     clearFormErrors();
   }
 
@@ -479,13 +517,13 @@
     const price = priceRaw === '' ? 0 : Math.round(Number(priceRaw));
     return {
       title, category, format: format || 'Digital download', price, tagline, description,
-      includes, commercial, image: state.editor.image || '',
+      includes, commercial, images: state.editor.images.slice(), videos: state.editor.videos.slice(),
       file: state.editor.file ? { name: state.editor.file.name, size: state.editor.file.size, type: state.editor.file.type || '' } : null
     };
   }
 
   function setListingError(fields) {
-    const map = { title: ['listingTitle', 'listingTitleError'], category: ['listingCategory', 'listingCategoryError'], format: ['listingFormat', 'listingFormatError'], price: ['listingPrice', 'listingPriceError'], tagline: ['listingTagline', 'listingTaglineError'], description: ['listingDescription', 'listingDescriptionError'], image: ['listingImage', 'listingImageError'], file: ['listingFile', 'listingFileError'] };
+    const map = { title: ['listingTitle', 'listingTitleError'], category: ['listingCategory', 'listingCategoryError'], format: ['listingFormat', 'listingFormatError'], price: ['listingPrice', 'listingPriceError'], tagline: ['listingTagline', 'listingTaglineError'], description: ['listingDescription', 'listingDescriptionError'], image: ['listingImages', 'listingImagesError'], images: ['listingImages', 'listingImagesError'], videos: ['listingVideos', 'listingVideosError'], file: ['listingFile', 'listingFileError'] };
     let first = null;
     Object.keys(fields || {}).forEach((key) => {
       const pair = map[key];
@@ -510,19 +548,36 @@
     form.append('commercial', data.commercial ? 'true' : 'false');
     form.append('status', status);
     const editor = state.editor;
-    if (editor.image && editor.image.indexOf('data:') === 0) {
-      try {
-        const parts = editor.image.split(',');
-        const mime = (parts[0].match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
-        const bin = atob(parts[1] || '');
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
-        form.append('imageFile', new File([bytes], 'cover.' + ext, { type: mime }));
-      } catch (err) { form.append('imageUrl', ''); }
-    } else {
-      form.append('imageUrl', editor.image || '');
-    }
+    const imagePlan = [];
+    let newImageIndex = 0;
+    (editor.images || []).forEach((item, idx) => {
+      if (item && item.url) { imagePlan.push(item.url); return; }
+      if (item && item.data) {
+        try {
+          const parts = item.data.split(',');
+          const mime = (parts[0].match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
+          const bin = atob(parts[1] || '');
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+          form.append('imageFile', new File([bytes], 'photo-' + (idx + 1) + '.' + ext, { type: mime }));
+          imagePlan.push({ new: newImageIndex });
+          newImageIndex += 1;
+        } catch (err) { /* skip unreadable image */ }
+      }
+    });
+    form.append('imagePlan', JSON.stringify(imagePlan));
+    const videoPlan = [];
+    let newVideoIndex = 0;
+    (editor.videos || []).forEach((item) => {
+      if (item && item.url) { videoPlan.push(item.url); return; }
+      if (item && item.file) {
+        form.append('videoFile', item.file, item.name || ('video-' + (newVideoIndex + 1)));
+        videoPlan.push({ new: newVideoIndex });
+        newVideoIndex += 1;
+      }
+    });
+    form.append('videoPlan', JSON.stringify(videoPlan));
     if (editor.file && editor.file.raw) form.append('file', editor.file.raw, editor.file.name);
     else if (editor.file) form.append('keepFile', '1');
     const editing = !!state.editingId;
@@ -862,36 +917,82 @@
   }
   if (saveDraftBtn) saveDraftBtn.addEventListener('click', () => saveListing('draft'));
 
+  if (listingForm) {
+    listingForm.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-media-action]');
+      if (!btn) return;
+      const kind = btn.dataset.mediaKind === 'videos' ? 'videos' : 'images';
+      const list = state.editor[kind];
+      const idx = Number(btn.dataset.mediaIndex);
+      if (!Array.isArray(list) || !list[idx]) return;
+      const action = btn.dataset.mediaAction;
+      if (action === 'remove') {
+        if (kind === 'videos' && list[idx].previewUrl) URL.revokeObjectURL(list[idx].previewUrl);
+        list.splice(idx, 1);
+      } else if (action === 'left' && idx > 0) {
+        const tmp = list[idx - 1]; list[idx - 1] = list[idx]; list[idx] = tmp;
+      } else if (action === 'right' && idx < list.length - 1) {
+        const tmp = list[idx + 1]; list[idx + 1] = list[idx]; list[idx] = tmp;
+      }
+      renderMediaPreviews();
+    });
+  }
+
   if (imageInput) {
     imageInput.addEventListener('change', async () => {
-      setFieldError('listingImage', 'listingImageError', '');
-      const file = imageInput.files && imageInput.files[0];
-      if (!file) return;
-      if (ALLOWED_IMAGE.indexOf(file.type) < 0) {
-        setFieldError('listingImage', 'listingImageError', 'Use a PNG, JPG or WebP image.');
+      setFieldError('listingImages', 'listingImagesError', '');
+      const files = Array.from(imageInput.files || []);
+      if (!files.length) return;
+      const room = MAX_IMAGES - state.editor.images.length;
+      if (room <= 0) {
+        setFieldError('listingImages', 'listingImagesError', 'Add up to 20 photos. Remove one to add another.');
         imageInput.value = '';
         return;
       }
-      if (file.size > IMAGE_MAX) {
-        setFieldError('listingImage', 'listingImageError', 'Use an image up to 2 MB.');
-        imageInput.value = '';
-        return;
+      if (files.length > room) setFieldError('listingImages', 'listingImagesError', 'Add up to 20 photos. Remove one to add another.');
+      let added = 0;
+      for (const file of files.slice(0, room)) {
+        if (ALLOWED_IMAGE.indexOf(file.type) < 0) { setFieldError('listingImages', 'listingImagesError', 'Use PNG, JPG or WebP photos.'); continue; }
+        if (file.size > IMAGE_MAX) { setFieldError('listingImages', 'listingImagesError', 'Use photos up to 2 MB each.'); continue; }
+        try {
+          const data = await shrinkImage(file);
+          state.editor.images.push({ data: data });
+          added += 1;
+        } catch (err) {
+          setFieldError('listingImages', 'listingImagesError', 'One photo could not be read. Try another file.');
+        }
       }
-      try {
-        state.editor.image = await shrinkImage(file);
-        renderImagePreview();
-        toast('Cover added', 'This image will show on the product card in the shop.', 'success');
-      } catch (err) {
-        setFieldError('listingImage', 'listingImageError', 'That image could not be read. Try another file.');
+      imageInput.value = '';
+      if (added) {
+        renderMediaPreviews();
+        toast(added === 1 ? 'Photo added' : 'Photos added', added === 1 ? 'Photo ' + state.editor.images.length + ' added.' : added + ' photos added.', 'success');
       }
     });
   }
-  const imageRemove = $('#listingImageRemove');
-  if (imageRemove) {
-    imageRemove.addEventListener('click', () => {
-      state.editor.image = '';
-      if (imageInput) imageInput.value = '';
-      renderImagePreview();
+  if (videoInput) {
+    videoInput.addEventListener('change', () => {
+      setFieldError('listingVideos', 'listingVideosError', '');
+      const files = Array.from(videoInput.files || []);
+      if (!files.length) return;
+      const room = MAX_VIDEOS - state.editor.videos.length;
+      if (room <= 0) {
+        setFieldError('listingVideos', 'listingVideosError', 'Add up to 5 videos. Remove one to add another.');
+        videoInput.value = '';
+        return;
+      }
+      if (files.length > room) setFieldError('listingVideos', 'listingVideosError', 'Add up to 5 videos. Remove one to add another.');
+      let added = 0;
+      files.slice(0, room).forEach((file) => {
+        if (ALLOWED_VIDEO.indexOf(file.type) < 0) { setFieldError('listingVideos', 'listingVideosError', 'Use MP4, WebM or MOV videos.'); return; }
+        if (file.size > VIDEO_MAX) { setFieldError('listingVideos', 'listingVideosError', 'Use videos up to 50 MB each.'); return; }
+        state.editor.videos.push({ file: file, name: file.name, size: file.size, previewUrl: URL.createObjectURL(file) });
+        added += 1;
+      });
+      videoInput.value = '';
+      if (added) {
+        renderMediaPreviews();
+        toast(added === 1 ? 'Video added' : 'Videos added', added === 1 ? 'Video ' + state.editor.videos.length + ' added.' : added + ' videos added.', 'success');
+      }
     });
   }
 
