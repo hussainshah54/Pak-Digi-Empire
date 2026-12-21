@@ -23,7 +23,10 @@
   const CATEGORY_GROUPS = {
     'Art & Design': ['Digital Art', 'Graphics & Design', 'Photos & Videos'],
     'Books & Learning': ['Ebooks', 'Courses', 'Music & Audio'],
-    'Templates & Printables': ['Templates', 'Invitations & Cards', 'Wedding Invitations', 'Wallpapers', 'Browser Extensions', 'Landing Pages', 'Notion Templates', 'Resume Templates', 'Presentation Templates', 'Social Media Templates', 'Website Templates', 'Email Templates', 'Spreadsheets & Trackers', 'Planners & Journals', 'Calendars', 'Coloring Pages', 'Stickers & Clipart', 'UI Kits', 'Mockups'],
+    'Templates & Printables': ['Templates', 'Invitations & Cards', 'Wedding Invitations', 'Notion Templates', 'Resume Templates', 'Presentation Templates', 'Social Media Templates', 'Website Templates', 'Email Templates', 'Spreadsheets & Trackers', 'Planners & Journals', 'Calendars', 'Coloring Pages', 'Stickers & Clipart', 'UI Kits', 'Mockups'],
+    'Browser Extensions': [],
+    'Landing Pages': [],
+    'Wallpapers': [],
     'Software & Tools': ['Digital Tools', 'Apps', 'Websites', 'Fonts'],
     'Bundles & Gifts': ['Bundles', 'Gift Cards']
   };

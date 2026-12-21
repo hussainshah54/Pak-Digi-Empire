@@ -11,12 +11,14 @@
     ] },
     { name: 'Templates & Printables', digital: true, subcategories: [
       { name: 'Templates', digital: true }, { name: 'Invitations & Cards', digital: true }, { name: 'Wedding Invitations', digital: true },
-      { name: 'Wallpapers', digital: true }, { name: 'Browser Extensions', digital: true }, { name: 'Landing Pages', digital: true },
       { name: 'Notion Templates', digital: true }, { name: 'Resume Templates', digital: true }, { name: 'Presentation Templates', digital: true },
       { name: 'Social Media Templates', digital: true }, { name: 'Website Templates', digital: true }, { name: 'Email Templates', digital: true },
       { name: 'Spreadsheets & Trackers', digital: true }, { name: 'Planners & Journals', digital: true }, { name: 'Calendars', digital: true },
       { name: 'Coloring Pages', digital: true }, { name: 'Stickers & Clipart', digital: true }, { name: 'UI Kits', digital: true }, { name: 'Mockups', digital: true }
     ] },
+    { name: 'Browser Extensions', digital: true, subcategories: [] },
+    { name: 'Landing Pages', digital: true, subcategories: [] },
+    { name: 'Wallpapers', digital: true, subcategories: [] },
     { name: 'Software & Tools', digital: true, subcategories: [
       { name: 'Digital Tools', digital: true }, { name: 'Apps', digital: true }, { name: 'Websites', digital: true }, { name: 'Fonts', digital: true }
     ] },
@@ -67,6 +69,13 @@
     placeholder.selected = true;
     select.appendChild(placeholder);
     CATEGORY_TREE.forEach((group) => {
+      if (!group.subcategories.length) {
+        const opt = document.createElement('option');
+        opt.value = group.name;
+        opt.textContent = group.name;
+        select.appendChild(opt);
+        return;
+      }
       const optgroup = document.createElement('optgroup');
       optgroup.label = group.name;
       const general = document.createElement('option');

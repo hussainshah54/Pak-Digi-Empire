@@ -44,12 +44,14 @@
     ] },
     { name: 'Templates & Printables', digital: true, subcategories: [
       { name: 'Templates', digital: true }, { name: 'Invitations & Cards', digital: true }, { name: 'Wedding Invitations', digital: true },
-      { name: 'Wallpapers', digital: true }, { name: 'Browser Extensions', digital: true }, { name: 'Landing Pages', digital: true },
       { name: 'Notion Templates', digital: true }, { name: 'Resume Templates', digital: true }, { name: 'Presentation Templates', digital: true },
       { name: 'Social Media Templates', digital: true }, { name: 'Website Templates', digital: true }, { name: 'Email Templates', digital: true },
       { name: 'Spreadsheets & Trackers', digital: true }, { name: 'Planners & Journals', digital: true }, { name: 'Calendars', digital: true },
       { name: 'Coloring Pages', digital: true }, { name: 'Stickers & Clipart', digital: true }, { name: 'UI Kits', digital: true }, { name: 'Mockups', digital: true }
     ] },
+    { name: 'Browser Extensions', digital: true, subcategories: [] },
+    { name: 'Landing Pages', digital: true, subcategories: [] },
+    { name: 'Wallpapers', digital: true, subcategories: [] },
     { name: 'Software & Tools', digital: true, subcategories: [
       { name: 'Digital Tools', digital: true }, { name: 'Apps', digital: true }, { name: 'Websites', digital: true }, { name: 'Fonts', digital: true }
     ] },
@@ -496,9 +498,9 @@
   function renderChips() {
     if (!filterChips) return;
     const active = normalizeCategory(state.category);
-    const countFor = (cat) => cat === 'All' ? PRODUCTS.length : PRODUCTS.filter((p) => matchesCategory(p.category, cat)).length;
-    const chip = (cat, extraClass) => '<button class="chip' + (extraClass ? ' ' + extraClass : '') + '" type="button" data-category="' + esc(cat) + '" aria-pressed="' + (active === cat) + '">' + esc(cat) + ' <span>' + countFor(cat) + '</span></button>';
+    const chip = (cat, extraClass) => '<button class="chip' + (extraClass ? ' ' + extraClass : '') + '" type="button" data-category="' + esc(cat) + '" aria-pressed="' + (active === cat) + '">' + esc(cat) + '</button>';
     const groups = CATEGORY_TREE.map((group) => {
+      if (!group.subcategories.length) return chip(group.name, 'chip-parent');
       const isOpen = state.openGroup === group.name;
       const subs = group.subcategories.map((sub) => chip(sub.name, 'chip-sub')).join('');
       return '<div class="cat-group' + (isOpen ? ' is-open' : '') + '">' +
