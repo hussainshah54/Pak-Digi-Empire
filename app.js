@@ -484,8 +484,7 @@
   function ratingInner(p) {
     const count = Number(p.reviewsCount) || 0;
     const rating = Number(p.rating) || 0;
-    if (!count) return '<span>No reviews yet</span>';
-    return '<i>★</i> ' + rating.toFixed(1) + ' <span>(' + count + ')</span>';
+    return rating.toFixed(1) + '(' + count + ')';
   }
   function starsText(rating) {
     const full = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
@@ -1244,20 +1243,25 @@
       '<div class="pdp-rating-summary"><strong>' + (count ? avg.toFixed(1) : '0.0') + '</strong><span class="stars" aria-hidden="true">' + starsText(avg) + '</span><span>' + count + ' review' + (count === 1 ? '' : 's') + '</span></div></div>';
     if (data.canReview) {
       const mine = data.myReview;
+      const canWrite = data.canWrite === true;
       const current = mine ? Number(mine.rating) || 5 : 5;
       let options = '';
       for (let n = 5; n >= 1; n -= 1) options += '<option value="' + n + '"' + (n === current ? ' selected' : '') + '>' + n + ' star' + (n === 1 ? '' : 's') + '</option>';
+      const heading = mine ? (canWrite ? 'Update your review' : 'Update your rating') : (canWrite ? 'Write a review' : 'Rate this product');
+      const buttonLabel = mine ? (canWrite ? 'Update review' : 'Update rating') : (canWrite ? 'Submit review' : 'Submit rating');
       html += '<form class="review-form" id="reviewForm" data-product-id="' + esc(productId) + '" data-editing="' + (mine ? '1' : '0') + '" novalidate>' +
-        '<h4>' + (mine ? 'Update your review' : 'Write a review') + '</h4>' +
+        '<h4>' + heading + '</h4>' +
         '<div class="review-form-row"><div class="field"><label for="reviewRating">Rating</label><div class="select-shell review-select"><select id="reviewRating" name="rating">' + options + '</select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></div><span class="field-error" id="reviewRatingError" hidden></span></div></div>' +
-        '<div class="field"><label for="reviewBody">Your review <em>(optional)</em></label><textarea id="reviewBody" name="body" rows="3" maxlength="600" placeholder="Share what you liked about this product.">' + esc(mine && mine.body ? mine.body : '') + '</textarea><span class="field-error" id="reviewBodyError" hidden></span></div>' +
+        (canWrite
+          ? '<div class="field"><label for="reviewBody">Your review <em>(optional)</em></label><textarea id="reviewBody" name="body" rows="3" maxlength="600" placeholder="Share what you liked about this product.">' + esc(mine && mine.body ? mine.body : '') + '</textarea><span class="field-error" id="reviewBodyError" hidden></span></div>'
+          : '<p class="pdp-reviews-note">You can rate this product. Written reviews are open to buyers.</p>') +
         '<span class="field-error" id="reviewError" hidden></span>' +
-        '<div class="review-form-actions"><button class="btn btn-primary" type="submit">' + (mine ? 'Update review' : 'Submit review') + '</button></div>' +
+        '<div class="review-form-actions"><button class="btn btn-primary" type="submit">' + buttonLabel + '</button></div>' +
       '</form>';
     } else if (state.user) {
-      html += '<p class="pdp-reviews-note">Only buyers with a paid order can leave a review.</p>';
+      html += '<p class="pdp-reviews-note">You cannot rate this product from this account.</p>';
     } else {
-      html += '<p class="pdp-reviews-note">Sign in to review this product after you buy it.</p>';
+      html += '<p class="pdp-reviews-note">Sign in to rate this product.</p>';
     }
     if (!reviews.length) {
       html += '<p class="pdp-reviews-empty">No reviews yet.</p>';
@@ -1309,6 +1313,8 @@
     }
     const btn = form.querySelector('button[type="submit"]');
     const editing = form.dataset.editing === '1';
+    const canWrite = !!bodyEl;
+    const submitLabel = editing ? (canWrite ? 'Update review' : 'Update rating') : (canWrite ? 'Submit review' : 'Submit rating');
     if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
     try {
       const data = await api.post('/api/products/' + encodeURIComponent(productId) + '/reviews', { rating: rating, body: body });
@@ -1319,9 +1325,9 @@
         updateRatingBadges(p);
       }
       renderProductReviews(productId, data);
-      toast(editing ? 'Review updated' : 'Review posted', 'Thanks for sharing your rating and review.', 'success');
+      toast(editing ? (canWrite ? 'Review updated' : 'Rating updated') : (canWrite ? 'Review posted' : 'Rating posted'), canWrite ? 'Thanks for sharing your rating and review.' : 'Thanks for rating this product.', 'success');
     } catch (err) {
-      if (btn) { btn.disabled = false; btn.textContent = editing ? 'Update review' : 'Submit review'; }
+      if (btn) { btn.disabled = false; btn.textContent = submitLabel; }
       if (errEl) { errEl.textContent = err.message || 'Could not save your review. Try again.'; errEl.hidden = false; }
     }
   }

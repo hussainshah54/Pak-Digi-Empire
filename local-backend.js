@@ -626,18 +626,20 @@
     const count = reviews.length;
     const rating = count ? Math.round((reviews.reduce((sum, r) => sum + r.rating, 0) / count) * 10) / 10 : 0;
     let canReview = false;
+    let isBuyer = false;
     const myReview = reviews.find((r) => r.mine) || null;
     if (user) {
       try {
         const productRows = await rest('GET', 'products?id=eq.' + encodeURIComponent(productId) + '&select=id,owner_id,status');
         const product = productRows && productRows[0];
         if (product && product.status === 'published' && product.owner_id !== user.id) {
+          canReview = true;
           const orders = (await rest('GET', 'orders?user_id=eq.' + encodeURIComponent(user.id) + '&status=eq.paid&select=items')) || [];
-          canReview = orders.some((o) => Array.isArray(o.items) && o.items.some((it) => it && it.id === productId));
+          isBuyer = orders.some((o) => Array.isArray(o.items) && o.items.some((it) => it && it.id === productId));
         }
-      } catch (err) { canReview = false; }
+      } catch (err) { canReview = false; isBuyer = false; }
     }
-    return { reviews: reviews, count: count, rating: rating, canReview: canReview, myReview: myReview };
+    return { reviews: reviews, count: count, rating: rating, canReview: canReview, canWrite: canReview && isBuyer, isBuyer: isBuyer, myReview: myReview };
   }
   on('GET', '/api/products/:id/reviews', async (ctx, params, b, user) => {
     try { return await reviewsPayload(params.id, user); }
@@ -655,7 +657,7 @@
       const msg = sbMessage(err);
       if (/Sign in/i.test(msg)) throw makeError(401, 'auth', msg);
       if (/own product/i.test(msg)) throw makeError(403, 'forbidden', msg);
-      if (/paid order/i.test(msg)) throw makeError(403, 'paid', msg);
+      if (/cannot rate/i.test(msg)) throw makeError(403, 'forbidden', msg);
       if (/Product not found/i.test(msg)) throw makeError(404, 'missing', msg);
       if (/rating/i.test(msg)) throw makeError(422, 'invalid', msg, { rating: msg });
       throw makeError(400, 'error', msg);
