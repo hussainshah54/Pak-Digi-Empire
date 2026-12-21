@@ -1278,9 +1278,10 @@
     const pageUrl = new URL('product.html?id=' + encodeURIComponent(p.id), window.location.href).href;
     const logoUrl = new URL('Logo.jpeg', window.location.href).href;
     const image = (p.image && /^https?:\/\//i.test(p.image)) ? p.image : logoUrl;
-    const desc = (p.tagline || p.description || ('Buy ' + p.title + ' on Pak Digi Empire.')).slice(0, 155);
+    const rawDesc = String(p.tagline || p.description || ('Buy ' + p.title + ' on Pak Digi Empire.')).replace(/\s+/g, ' ').trim();
+    const desc = rawDesc.length > 155 ? rawDesc.slice(0, 152).trimEnd() + '...' : rawDesc;
     document.title = p.title + ': Pak Digi Empire';
-    setHeadTag('meta[name="description"]', 'meta', { name: 'description', content: p.title + ' from Pak Digi Empire. ' + (p.tagline || p.description || '') });
+    setHeadTag('meta[name="description"]', 'meta', { name: 'description', content: desc });
     setHeadTag('link[rel="canonical"]', 'link', { rel: 'canonical', href: pageUrl });
     setHeadTag('meta[property="og:type"]', 'meta', { property: 'og:type', content: 'product' });
     setHeadTag('meta[property="og:title"]', 'meta', { property: 'og:title', content: p.title + ': Pak Digi Empire' });
@@ -1292,16 +1293,25 @@
     setHeadTag('meta[name="twitter:image"]', 'meta', { name: 'twitter:image', content: image });
     const old = document.getElementById('productJsonLd');
     if (old) old.remove();
-    const data = {
-      '@context': 'https://schema.org', '@type': 'Product', name: p.title, sku: p.id,
+    const storeUrl = new URL('./', window.location.href).href;
+    const product = {
+      '@type': 'Product', name: p.title, sku: p.id, url: pageUrl, mainEntityOfPage: pageUrl,
       description: p.description || p.tagline || '', image: Array.isArray(p.images) && p.images.length ? p.images : [image],
       category: p.category || 'Digital products',
       brand: { '@type': 'Organization', name: 'Pak Digi Empire' },
       offers: { '@type': 'Offer', url: pageUrl, price: String(Number(p.price) || 0), priceCurrency: 'PKR', availability: 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition' }
     };
     if (Number(p.rating) > 0 && Number(p.reviewsCount) > 0) {
-      data.aggregateRating = { '@type': 'AggregateRating', ratingValue: String(p.rating), reviewCount: String(p.reviewsCount) };
+      product.aggregateRating = { '@type': 'AggregateRating', ratingValue: String(p.rating), reviewCount: String(p.reviewsCount) };
     }
+    const breadcrumb = {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Store', item: storeUrl },
+        { '@type': 'ListItem', position: 2, name: p.title, item: pageUrl }
+      ]
+    };
+    const data = { '@context': 'https://schema.org', '@graph': [product, breadcrumb] };
     const script = document.createElement('script');
     script.type = 'application/ld+json';
     script.id = 'productJsonLd';
