@@ -844,7 +844,7 @@
       const hasActiveCase = !!(order.case && (order.case.status === 'help' || order.case.status === 'open'));
       let action = '';
       if (status === 'pending') {
-        action = '<button class="btn btn-primary" type="button" data-verify-order="' + esc(order.id) + '">Verify payment</button>' +
+        action = '<span class="listing-meta">Waiting for Stripe to confirm payment</span>' +
           '<button class="btn btn-ghost" type="button" data-decline-order="' + esc(order.id) + '">Decline</button>';
       } else if (status === 'paid' && !hasActiveCase) {
         action = '<button class="btn btn-ghost" type="button" data-refund-order="' + esc(order.id) + '" data-order-email="' + esc(email) + '">Refund</button>';
@@ -871,15 +871,12 @@
     try {
       await api.patch('/api/seller/orders/' + encodeURIComponent(id) + '/status', { status });
       await loadOverview();
-      if (status === 'paid') toast('Payment verified', 'Order #' + id + ' is marked as paid. The buyer can now download the files.', 'success');
-      else if (status === 'refunded') toast('Order refunded', 'Order #' + id + ' is marked as refunded.', 'success');
+      if (status === 'refunded') toast('Order refunded', 'Order #' + id + ' is marked as refunded.', 'success');
       else toast('Order declined', 'Order #' + id + ' is cancelled.', 'info');
     } catch (err) {
       toast('Could not update order', err.message || 'Try again.', 'info');
     }
   }
-
-  function verifyOrder(id) { setOrderStatus(id, 'paid'); }
 
   function declineOrder(id) {
     const row = flattenOrders().find((x) => x.order.id === id);
@@ -997,9 +994,6 @@
 
     const deleteBtn = target.closest('[data-delete-listing]');
     if (deleteBtn) { deleteListing(deleteBtn.getAttribute('data-delete-listing')); return; }
-
-    const verifyBtn = target.closest('[data-verify-order]');
-    if (verifyBtn) { verifyOrder(verifyBtn.getAttribute('data-verify-order')); return; }
 
     const declineBtn = target.closest('[data-decline-order]');
     if (declineBtn) { declineOrder(declineBtn.getAttribute('data-decline-order')); return; }

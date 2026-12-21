@@ -122,7 +122,7 @@
             </div>
 
             <div class="pcard shop-side-card shop-help">
-              <p>Payment is checked by the seller before delivery.</p>
+              <p>Payment is confirmed by Stripe before delivery.</p>
               <a class="text-link" href="index.html#details">Read shop details</a>
             </div>
           </aside>
@@ -192,9 +192,9 @@
 
       <div class="footer-bottom">
         <p>© 2026 Pak Digi Empire.</p>
-        <p class="footer-note">Payment is checked by the seller before delivery.</p>
-        <div class="pay-badges" aria-label="Accepted payment methods">
-          <span>Visa</span><span>Mastercard</span><span>JazzCash</span><span>EasyPaisa</span>
+        <p class="footer-note">Payment is confirmed by Stripe before delivery.</p>
+        <div class="pay-badges" aria-label="Card payments by Stripe">
+          <span>Visa</span><span>Mastercard</span><span>Stripe Checkout</span>
         </div>
       </div>
     </div>
@@ -221,7 +221,7 @@
         </button>
         <p class="secure-line">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></svg>
-          Download links open after the seller checks your payment.
+          Download links open after Stripe confirms your payment.
         </p>
       </div>
     </div>
@@ -254,11 +254,11 @@
           <span class="brand-logo" aria-hidden="true"><img src="Logo.jpeg" alt="" /></span>
           <p class="eyebrow eyebrow-light"><span class="eyebrow-dot" aria-hidden="true"></span> Pak Digi Empire account</p>
           <h3>Your account.</h3>
-          <p class="auth-aside-lead">Keep your orders, downloads and payment methods in one place.</p>
+          <p class="auth-aside-lead">Keep your orders and downloads in one place.</p>
         </div>
         <ul class="auth-perks">
           <li><span class="list-check" aria-hidden="true">✓</span> See your orders and downloads</li>
-          <li><span class="list-check" aria-hidden="true">✓</span> Save your payment methods</li>
+          <li><span class="list-check" aria-hidden="true">✓</span> Track your orders and downloads</li>
           <li><span class="list-check" aria-hidden="true">✓</span> Manage two step verification</li>
         </ul>
         <p class="auth-aside-note">Your details are kept private in our secure cloud.</p>
@@ -269,7 +269,7 @@
           <button class="auth-tab" type="button" role="tab" id="signupTab" data-auth-tab="signup" aria-selected="false" aria-controls="signupForm">Create account</button>
         </div>
         <h2 class="auth-title" id="authTitle">Welcome back</h2>
-        <p class="auth-sub" id="authSub">Sign in to see your saved items, orders and payment methods.</p>
+        <p class="auth-sub" id="authSub">Sign in to see your saved items, orders and downloads.</p>
 
         <form class="auth-form" id="signinForm" role="tabpanel" aria-labelledby="signinTab" novalidate>
           <div class="field">
@@ -408,6 +408,7 @@
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
 
   <script src="local-backend.js"></script>
+  <script src="config.js"></script>
   <script src="api.js"></script>
   <script src="app.js"></script>
 </body>

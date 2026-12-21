@@ -138,27 +138,6 @@
   const normalizeLicense = (p, license) => p.licenseIncluded ? 'commercial' : (license === 'commercial' && p.commercialExtra > 0 ? 'commercial' : 'personal');
   const digitsOf = (value) => String(value == null ? '' : value).replace(/\D/g, '');
   const normalizeSearch = (value) => String(value == null ? '' : value).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2018\u2019`\u00b4]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  function luhnValid(digits) {
-    if (!digits || digits.length < 12) return false;
-    let sum = 0;
-    let double = false;
-    for (let i = digits.length - 1; i >= 0; i -= 1) {
-      let n = Number(digits.charAt(i));
-      if (double) { n *= 2; if (n > 9) n -= 9; }
-      sum += n;
-      double = !double;
-    }
-    return sum % 10 === 0;
-  }
-  function expiryIsFuture(value) {
-    const m = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(String(value == null ? '' : value).trim());
-    if (!m) return false;
-    const month = Number(m[1]);
-    const year = 2000 + Number(m[2]);
-    const now = new Date();
-    return year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth() + 1);
-  }
-
   function loadCart() {
     const raw = readStore(CART_KEY, []);
     if (!Array.isArray(raw)) return [];
@@ -764,7 +743,7 @@
     if (signupForm) { signupForm.hidden = !isSignup; clearErrors(signupForm); }
     if (isSignup) resetSignupWizard();
     if (authTitle) authTitle.textContent = isSignup ? 'Create your account' : 'Welcome back';
-    if (authSub) authSub.textContent = isSignup ? 'Step 1: enter your email, username and password. Step 2: add your name and country.' : 'Sign in to see your saved items, orders and payment methods.';
+    if (authSub) authSub.textContent = isSignup ? 'Step 1: enter your email, username and password. Step 2: add your name and country.' : 'Sign in to see your saved items, orders and downloads.';
     resetPasswordToggles();
   }
 
@@ -849,7 +828,7 @@
     if (kind === 'signup') {
       showMessage({
         tone: 'success', icon: ICON.user, title: 'Account created',
-        text: 'Welcome, ' + first + '. Your account is ready. Open your profile to see your details, orders and payment methods.',
+        text: 'Welcome, ' + first + '. Your account is ready. Open your profile to see your details, orders and downloads.',
         actions: [
           { label: 'Open your profile', href: 'profile.html', primary: true },
           { label: 'Continue shopping', primary: false }
@@ -859,7 +838,7 @@
     }
     showMessage({
       tone: 'success', icon: ICON.check, title: 'You’re signed in',
-      text: 'Welcome back, ' + first + '. Your orders and saved payment methods are ready on your profile page.',
+      text: 'Welcome back, ' + first + '. Your orders and downloads are ready on your profile page.',
       actions: [
         { label: 'Open your profile', href: 'profile.html', primary: true },
         { label: 'Continue shopping', primary: false }
@@ -1116,7 +1095,7 @@
       '<div class="summary-row"><span>Delivery</span><strong>Digital</strong></div>' +
       (pricing.freeGift ? '<div class="summary-row"><span>Free gift</span><span class="discount">Included</span></div>' : '') +
       '<div class="summary-row total"><span>Total</span><strong>' + formatPKR(pricing.total) + '</strong></div>' +
-      '<p class="summary-note">Your download links open after the seller checks your payment.</p>';
+      '<p class="summary-note">Your download links open after Stripe confirms your payment.</p>';
     if (checkoutBtn) checkoutBtn.innerHTML = 'Checkout · ' + formatPKR(pricing.total) + ' ' + ICON.arrow;
   }
 
@@ -1215,7 +1194,7 @@
           '</div></fieldset>'
         : '<div class="license-included"><span aria-hidden="true">✓</span><span><strong>Personal use license.</strong> Use it for your own projects.</span></div>');
 
-    const deliveryTrust = '<li>' + ICON.bolt + ' Download from your orders after the seller checks your payment</li>';
+    const deliveryTrust = '<li>' + ICON.bolt + ' Download from your orders after Stripe confirms your payment</li>';
     const extraTrust = '<li>' + ICON.file + ' Works with ' + esc(p.tools) + '</li>';
     const media = productMedia(p);
     const mediaView = media.length ? Math.max(0, Math.min(media.length - 1, Number(state.modal.view) || 0)) : 0;
@@ -1259,7 +1238,7 @@
         '</div>' +
         '<ul class="pm-trust">' +
           deliveryTrust +
-          '<li>' + ICON.shield + ' Pay by card, JazzCash or EasyPaisa. The seller checks each payment.</li>' +
+          '<li>' + ICON.shield + ' Pay by card on Stripe hosted checkout. Card details go straight to Stripe.</li>' +
           extraTrust +
         '</ul>' +
       '</div>' +
@@ -1507,21 +1486,15 @@
   const coGrid = $('#coGrid');
   const coMain = $('#coMain');
   const coSummary = $('#coSummary');
-  const freshCheckout = () => {
-    const methods = state.user && Array.isArray(state.user.paymentMethods) ? state.user.paymentMethods.filter((pm) => pm && typeof pm.id === 'string') : [];
-    const def = methods.find((pm) => pm.default) || methods[0] || null;
-    return {
-      step: 1,
-      data: {
-        email: state.user ? state.user.email : '',
-        name: state.user ? state.user.name : '',
-        phone: state.user && state.user.phone ? state.user.phone : '',
-        payment: def ? 'saved:' + def.id : 'card',
-        cardName: '', cardNumber: '', expiry: '', cvc: '', wallet: '', reference: '', saveMethod: true
-      },
-      order: null
-    };
-  };
+  const freshCheckout = () => ({
+    step: 1,
+    submitting: false,
+    data: {
+      email: state.user ? state.user.email : '',
+      name: state.user ? state.user.name : '',
+      phone: state.user && state.user.phone ? state.user.phone : ''
+    }
+  });
 
   function resetCheckout() { state.checkout = freshCheckout(); }
 
@@ -1537,7 +1510,7 @@
 
   function renderCoProgress(step) {
     if (!coProgress) return;
-    const labels = ['Details', 'Payment', 'Confirmed'];
+    const labels = ['Details', 'Secure payment', 'Done'];
     coProgress.innerHTML = labels.map((label, i) => {
       const n = i + 1;
       const cls = n < step ? 'done' : (n === step ? 'active' : '');
@@ -1561,7 +1534,7 @@
       '<div class="summary-row"><span>Subtotal</span><strong>' + formatPKR(pricing.subtotal) + '</strong></div>' +
       '<div class="summary-row"><span>Delivery</span><strong>Digital</strong></div>' +
       '<div class="summary-row total"><span>Total</span><strong>' + formatPKR(pricing.total) + '</strong></div></div>' +
-      '<p class="co-sum-note">' + ICON.shield + '<span>Secure checkout. Your download links stay in your account.</span></p>';
+      '<p class="co-sum-note">' + ICON.shield + '<span>Secure checkout by Stripe. Your card details go straight to Stripe.</span></p>';
     coSummary.innerHTML = html;
   }
 
@@ -1569,94 +1542,40 @@
     const d = state.checkout.data;
     coMain.innerHTML = '<form id="coDetailsForm" novalidate>' +
       '<h2 class="co-form-title" id="coTitle">Your details</h2>' +
-      '<p class="co-form-sub">' + (state.user ? 'Signed in as ' + esc(state.user.name) + '. Check your details, then continue to payment.' : 'Guest checkout: no account needed. We use your email only for this order and your download links.') + '</p>' +
-      '<div class="co-note">' + ICON.shield + '<span>Your details are protected and used only for this order and your account.</span></div>' +
+      '<p class="co-form-sub">' + (state.user ? 'Signed in as ' + esc(state.user.name) + '. Check your details, then continue to Stripe secure payment.' : 'Guest checkout: no account needed. We use your email only for this order and your download links.') + '</p>' +
+      '<div class="co-note">' + ICON.shield + '<span>Stripe handles your card number, expiry and security code. We keep only a payment reference and the card brand and last four digits after payment.</span></div>' +
       '<div class="field"><label for="coEmail">Email address</label><input id="coEmail" name="email" type="email" placeholder="you@example.com" value="' + esc(d.email) + '" autocomplete="email" /><span class="field-error" id="coEmailError" hidden></span></div>' +
       '<div class="field"><label for="coName">Full name</label><input id="coName" name="name" type="text" placeholder="Your name" value="' + esc(d.name) + '" autocomplete="name" /><span class="field-error" id="coNameError" hidden></span></div>' +
       '<div class="field"><label for="coPhone">Phone <em>(optional)</em></label><input id="coPhone" name="phone" type="tel" inputmode="tel" placeholder="03XX XXXXXXX" value="' + esc(d.phone) + '" autocomplete="tel" /></div>' +
-      '<div class="co-actions"><button class="btn btn-primary btn-lg" type="submit">Continue to payment ' + ICON.arrow + '</button></div>' +
+      '<div class="co-actions"><button class="btn btn-primary btn-lg" type="submit">Continue to secure payment ' + ICON.arrow + '</button></div>' +
     '</form>';
   }
 
   function renderStepTwo() {
-    const d = state.checkout.data;
     const pricing = buildPricing();
-    const methods = [['card', 'Card'], ['jazzcash', 'JazzCash'], ['easypaisa', 'EasyPaisa']];
-    const saved = state.user && Array.isArray(state.user.paymentMethods) ? state.user.paymentMethods.filter((pm) => pm && typeof pm.id === 'string') : [];
-    const payValue = d.payment || 'card';
-    const activeType = /^saved:/.test(payValue) ? 'saved' : payValue;
-    const savedOptions = saved.length
-      ? '<p class="pay-group-label">Saved methods</p><div class="saved-pay-list" role="radiogroup" aria-label="Saved payment methods">' +
-        saved.map((pm) => {
-          const value = 'saved:' + pm.id;
-          const name = pm.brand || (pm.type === 'card' ? 'Card' : pm.type === 'jazzcash' ? 'JazzCash' : 'EasyPaisa');
-          const line = pm.type === 'card' ? name + ' ending ' + pm.last4 : name + ' · ••• ' + pm.last4;
-          return '<label class="pay-option saved-pay-option"><input type="radio" name="payment" value="' + esc(value) + '"' + (payValue === value ? ' checked' : '') + ' /><span class="license-dot" aria-hidden="true"></span><span class="saved-pay-text"><strong>' + esc(line) + '</strong><small>' + (pm.type === 'card' && pm.expiry ? 'Expires ' + esc(pm.expiry) : 'Mobile wallet') + (pm.default ? ' · Default' : '') + '</small></span></label>';
-        }).join('') + '</div>'
-      : '';
-    let payFields = '';
-    if (activeType === 'card') {
-      payFields = '<div class="pay-fields">' +
-        '<div class="field"><label for="coCardName">Name on card</label><input id="coCardName" name="cardName" type="text" placeholder="As shown on your card" value="' + esc(d.cardName) + '" autocomplete="cc-name" /><span class="field-error" id="coCardNameError" hidden></span></div>' +
-        '<div class="field"><label for="coCardNumber">Card number</label><input id="coCardNumber" name="cardNumber" type="text" inputmode="numeric" placeholder="4242 4242 4242 4242" value="' + esc(d.cardNumber) + '" autocomplete="cc-number" maxlength="23" /><span class="field-error" id="coCardNumberError" hidden></span></div>' +
-        '<div class="field-row">' +
-          '<div class="field"><label for="coExpiry">Expiry</label><input id="coExpiry" name="expiry" type="text" inputmode="numeric" placeholder="MM/YY" value="' + esc(d.expiry) + '" autocomplete="cc-exp" maxlength="5" /><span class="field-error" id="coExpiryError" hidden></span></div>' +
-          '<div class="field"><label for="coCvc">CVC</label><input id="coCvc" name="cvc" type="text" inputmode="numeric" placeholder="123" value="' + esc(d.cvc) + '" autocomplete="cc-csc" maxlength="4" /><span class="field-error" id="coCvcError" hidden></span></div>' +
-        '</div>' +
-      '</div>';
-    } else if (activeType !== 'saved') {
-      const label = activeType === 'jazzcash' ? 'JazzCash' : 'EasyPaisa';
-      payFields = '<div class="pay-fields">' +
-        '<div class="field"><label for="coWallet">' + label + ' phone number</label><input id="coWallet" name="wallet" type="tel" inputmode="tel" placeholder="03XX XXXXXXX" value="' + esc(d.wallet) + '" autocomplete="tel" /><span class="field-error" id="coWalletError" hidden></span></div>' +
-        '<div class="field"><label for="coReference">Transaction ID</label><input id="coReference" name="reference" type="text" placeholder="e.g. 1234567890" value="' + esc(d.reference || '') + '" autocomplete="off" spellcheck="false" /><span class="field-hint">Send the payment first, then paste the transaction ID from your wallet app so the seller can verify it.</span><span class="field-error" id="coReferenceError" hidden></span></div>' +
-      '</div>';
-    }
-    const saveBox = state.user && activeType !== 'saved'
-      ? '<label class="pay-save-row"><input type="checkbox" id="coSaveMethod" name="saveMethod"' + (d.saveMethod ? ' checked' : '') + ' /><span>Save this method to my account</span></label>'
-      : '';
+    const d = state.checkout.data;
     coMain.innerHTML = '<form id="coPaymentForm" novalidate>' +
-      '<h2 class="co-form-title" id="coTitle">Payment</h2>' +
-      '<p class="co-form-sub">Choose how you would like to pay. ' + (state.user ? 'Your saved methods are ready below.' : 'Sign in next time to check out faster with saved methods.') + '</p>' +
-      '<div class="co-note">' + ICON.lock + '<span>Card numbers are checked and saved only as the last 4 digits. Security codes are never stored. The seller verifies each payment before the order is marked as paid.</span></div>' +
-      savedOptions +
-      '<p class="pay-group-label">' + (savedOptions ? 'Or use a new method' : 'Payment method') + '</p>' +
-      '<div class="pay-options" role="radiogroup" aria-label="Payment method">' +
-        methods.map(([value, label]) => '<label class="pay-option"><input type="radio" name="payment" value="' + value + '"' + (payValue === value ? ' checked' : '') + ' /><span class="license-dot" aria-hidden="true"></span>' + label + '</label>').join('') +
-      '</div>' + payFields + saveBox +
+      '<h2 class="co-form-title" id="coTitle">Secure payment</h2>' +
+      '<p class="co-form-sub">You will go to Stripe, our payment processor, to enter your card. Stripe handles your card details directly.</p>' +
+      '<div class="co-note">' + ICON.lock + '<span>Card numbers, expiry dates and security codes are entered only on Stripe hosted checkout. They never touch this site. We store only the payment reference, card brand and last four digits. Your order is marked paid after Stripe confirms the payment.</span></div>' +
+      '<div class="order-card">' +
+        '<div class="order-meta"><span>Order for <strong>' + esc(d.name) + '</strong></span><span>' + esc(d.email) + '</span></div>' +
+        '<div class="order-total"><span>Total to pay</span><strong>' + formatPKR(pricing.total) + '</strong></div>' +
+      '</div>' +
       '<div class="co-actions">' +
         '<button class="btn btn-ghost btn-lg" type="button" id="coBackBtn">Back</button>' +
-        '<button class="btn btn-primary btn-lg" type="submit" id="coPayBtn">Place order · ' + formatPKR(pricing.total) + '</button>' +
+        '<button class="btn btn-primary btn-lg" type="submit" id="coPayBtn">Pay securely with Stripe · ' + formatPKR(pricing.total) + '</button>' +
       '</div>' +
     '</form>';
-  }
-
-  function renderStepThree() {
-    const order = state.checkout.order;
-    if (!order) return;
-    const items = Array.isArray(order.items) ? order.items : [];
-    coMain.innerHTML = '<div class="co-success">' +
-      '<span class="success-mark" aria-hidden="true">' + ICON.check + '</span>' +
-      '<h2 id="coTitle">Order placed.</h2>' +
-      '<p>Thanks' + (order.name ? ', ' + esc(order.name.split(' ')[0]) : '') + '. Your order is saved. Payment is pending verification. The seller checks your payment, then your files unlock in your profile under Orders.</p>' +
-      '<div class="order-card">' +
-        '<div class="order-meta"><span>Order <strong>' + esc(order.id) + '</strong></span><span>' + esc(order.date) + '</span></div>' +
-        items.map((it) => '<div class="order-item"><span>' + esc(it.title) + '<small>' + esc(it.meta) + '</small></span><span>' + (it.price === 0 ? 'FREE' : formatPKR(it.price)) + '</span></div>').join('') +
-        (order.payment ? '<div class="order-payment"><span>Payment method</span><strong>' + esc(order.payment) + '</strong></div>' : '') +
-        '<div class="order-payment"><span>Payment status</span><strong>Pending verification</strong></div>' +
-        '<div class="order-total"><span>Total</span><strong>' + formatPKR(order.total) + '</strong></div>' +
-      '</div>' +
-      '<div class="order-actions">' + (state.user ? '<a class="btn btn-primary btn-lg" href="profile.html#orders">View my orders ' + ICON.arrow + '</a>' : '') + '<button class="btn btn-ghost btn-lg" type="button" data-close-dialog>Continue shopping</button></div>' +
-    '</div>';
   }
 
   function renderCheckout() {
     if (!state.checkout || !coMain) return;
     const step = state.checkout.step;
     renderCoProgress(step);
-    coGrid.classList.toggle('is-success', step === 3);
+    coGrid.classList.toggle('is-success', false);
     if (step === 1) renderStepOne();
-    else if (step === 2) renderStepTwo();
-    else renderStepThree();
+    else renderStepTwo();
     renderOrderSummary();
   }
 
@@ -1683,92 +1602,65 @@
     let firstInvalid = null;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) { setError('coEmail', 'coEmailError', 'Enter a valid email, like you@example.com.'); firstInvalid = firstInvalid || $('#coEmail'); }
     if (d.name.length < 2) { setError('coName', 'coNameError', 'Enter your full name.'); firstInvalid = firstInvalid || $('#coName'); }
+    if (d.phone && !/^[0-9+()\s-]{7,24}$/.test(d.phone)) { setError('coPhone', 'coPhoneError', 'Use numbers only, like 0300 1234567.'); firstInvalid = firstInvalid || $('#coPhone'); }
     if (firstInvalid) { firstInvalid.focus(); return; }
     state.checkout.step = 2;
     renderCheckout();
   }
 
-  function capturePaymentFields() {
-    const d = state.checkout && state.checkout.data;
-    if (!d) return;
-    const read = (id) => { const el = $('#' + id); return el ? el.value : null; };
-    const cardName = read('coCardName'); if (cardName !== null) d.cardName = cardName.trim();
-    const cardNumber = read('coCardNumber'); if (cardNumber !== null) d.cardNumber = cardNumber.trim();
-    const expiry = read('coExpiry'); if (expiry !== null) d.expiry = expiry.trim();
-    const cvc = read('coCvc'); if (cvc !== null) d.cvc = cvc.trim();
-    const wallet = read('coWallet'); if (wallet !== null) d.wallet = wallet.trim();
-    const reference = read('coReference'); if (reference !== null) d.reference = reference.trim();
-    const saveEl = $('#coSaveMethod'); if (saveEl) d.saveMethod = saveEl.checked;
-  }
-
-  function submitPayment() {
-    const form = $('#coPaymentForm');
-    if (!form) return;
-    clearErrors(form);
-    capturePaymentFields();
-    const d = state.checkout.data;
-    let firstInvalid = null;
-    if (/^saved:/.test(d.payment)) {
-      const id = d.payment.slice(6);
-      const methods = state.user && Array.isArray(state.user.paymentMethods) ? state.user.paymentMethods : [];
-      const pm = methods.find((m) => m.id === id);
-      if (!pm) { state.checkout.data.payment = 'card'; renderCheckout(); toast('Pick a payment method', 'The saved method is no longer available. Add a new method instead.', 'info'); return; }
-    } else if (d.payment === 'card') {
-      if (d.cardName.length < 2) { setError('coCardName', 'coCardNameError', 'Enter the name on the card.'); firstInvalid = firstInvalid || $('#coCardName'); }
-      const digits = digitsOf(d.cardNumber);
-      if (digits.length < 13 || digits.length > 19 || !luhnValid(digits)) { setError('coCardNumber', 'coCardNumberError', 'Enter a valid card number.'); firstInvalid = firstInvalid || $('#coCardNumber'); }
-      if (!expiryIsFuture(d.expiry)) { setError('coExpiry', 'coExpiryError', 'Use MM/YY with a date in the future.'); firstInvalid = firstInvalid || $('#coExpiry'); }
-      if (!/^\d{3,4}$/.test(d.cvc)) { setError('coCvc', 'coCvcError', 'Enter 3 or 4 digits.'); firstInvalid = firstInvalid || $('#coCvc'); }
-    } else {
-      const digits = digitsOf(d.wallet);
-      if (digits.length < 10 || digits.length > 13) { setError('coWallet', 'coWalletError', 'Enter a valid mobile number, like 0300 1234567.'); firstInvalid = firstInvalid || $('#coWallet'); }
-      if ((d.reference || '').trim().length < 4) { setError('coReference', 'coReferenceError', 'Enter the transaction ID from your wallet app.'); firstInvalid = firstInvalid || $('#coReference'); }
-    }
-    if (firstInvalid) { firstInvalid.focus(); return; }
-    const btn = $('#coPayBtn');
-    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="processing"><span class="spinner" aria-hidden="true"></span> Processing…</span>'; }
-    const back = $('#coBackBtn');
-    if (back) back.disabled = true;
-    window.setTimeout(completeOrder, 500);
-  }
-
-  async function completeOrder() {
-    if (!checkoutModal.open || !state.checkout || state.checkout.step !== 2) return;
+  async function submitPayment() {
+    if (!state.checkout || state.checkout.step !== 2 || state.checkout.submitting) return;
     const pricing = buildPricing();
     if (!pricing.lines.length) { resetCheckout(); renderCheckout(); return; }
     const d = state.checkout.data;
-    const isSaved = /^saved:/.test(d.payment);
-    const payload = {
-      email: d.email, name: d.name, phone: d.phone,
-      items: state.cart.map((entry) => ({ id: entry.id, license: entry.license, qty: entry.qty })),
-      payment: isSaved ? 'saved' : d.payment,
-      savedMethodId: isSaved ? d.payment.slice(6) : undefined,
-      cardName: d.cardName, cardNumber: d.cardNumber, expiry: d.expiry, cvc: d.cvc,
-      wallet: d.wallet, reference: d.reference, saveMethod: !!d.saveMethod
-    };
+    state.checkout.submitting = true;
+    const btn = $('#coPayBtn');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="processing"><span class="spinner" aria-hidden="true"></span> Opening Stripe…</span>'; }
+    const back = $('#coBackBtn');
+    if (back) back.disabled = true;
     try {
-      const data = await api.post('/api/orders', payload);
-      if (data.user) applyUser(data.user);
+      const data = await api.post('/api/create-checkout-session', {
+        email: d.email, name: d.name, phone: d.phone,
+        items: state.cart.map((entry) => ({ id: entry.id, license: entry.license, qty: entry.qty }))
+      });
+      let url = null;
+      try { url = new URL(String(data && data.checkout_url || '')); } catch (err) { url = null; }
+      if (!url || url.protocol !== 'https:' || url.hostname !== 'checkout.stripe.com') throw new Error('Secure payment did not return a valid Stripe checkout page. Try again.');
+      try { if (data.order_id) sessionStorage.setItem('pde_checkout_order', String(data.order_id)); } catch (err) { /* ignore */ }
+      window.location.assign(url.toString());
+    } catch (err) {
+      state.checkout.submitting = false;
+      if (btn) { btn.disabled = false; btn.innerHTML = 'Pay securely with Stripe · ' + formatPKR(pricing.total); }
+      if (back) back.disabled = false;
+      const fields = (err && err.fields) || {};
+      if (fields.name || fields.email || fields.phone) {
+        state.checkout.step = 1;
+        renderCheckout();
+        const map = { name: ['coName', 'coNameError'], email: ['coEmail', 'coEmailError'], phone: ['coPhone', 'coPhoneError'] };
+        Object.keys(fields).forEach((key) => { if (map[key]) setError(map[key][0], map[key][1], fields[key]); });
+        return;
+      }
+      toast('Could not start payment', (err && err.message) || 'Try again.', 'info');
+    }
+  }
+
+  function handleCheckoutReturn() {
+    let params;
+    try { params = new URLSearchParams(window.location.search); } catch (err) { return; }
+    const stateParam = params.get('checkout');
+    if (!stateParam) return;
+    const orderId = params.get('order_id') || '';
+    if (stateParam === 'success') {
       state.cart = [];
       saveCart();
       renderCart();
-      state.checkout.order = data.order;
-      state.checkout.step = 3;
-      renderCheckout();
-      toast('Order placed', 'Your order is saved. Payment is pending verification by the seller.', 'success');
-    } catch (err) {
-      const btn = $('#coPayBtn');
-      if (btn) { btn.disabled = false; btn.innerHTML = 'Place order · ' + formatPKR(pricing.total); }
-      const back = $('#coBackBtn');
-      if (back) back.disabled = false;
-      const map = { cardName: 'coCardName', cardNumber: 'coCardNumber', expiry: 'coExpiry', cvc: 'coCvc', wallet: 'coWallet', reference: 'coReference' };
-      let shown = false;
-      Object.keys(err.fields || {}).forEach((key) => {
-        const id = map[key] || (key === 'email' ? 'coEmail' : key === 'name' ? 'coName' : '');
-        if (id) { setError(id, id + 'Error', err.fields[key]); shown = true; }
-      });
-      if (!shown) toast('Order not placed', err.message || 'Try again.', 'info');
+      toast('Payment submitted', 'Your order unlocks after Stripe confirms the payment' + (orderId ? ' for order ' + orderId : '') + '. Check Orders in your profile.');
+    } else if (stateParam === 'cancel') {
+      toast('Payment cancelled', 'No payment was taken. Your cart is still here when you are ready.');
+    } else {
+      return;
     }
+    try { window.history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (err) { /* ignore */ }
   }
 
   /* ---------- Global events ---------- */
@@ -2033,30 +1925,12 @@
       if (event.target.id === 'coDetailsForm') submitDetails();
       else if (event.target.id === 'coPaymentForm') submitPayment();
     });
-    coMain.addEventListener('change', (event) => {
-      const t = event.target;
-      if (!(t instanceof HTMLInputElement) || !state.checkout) return;
-      if (t.name === 'payment') {
-        capturePaymentFields();
-        state.checkout.data.payment = t.value;
+    coMain.addEventListener('click', (event) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest('#coBackBtn') && state.checkout) {
+        state.checkout.step = 1;
+        state.checkout.submitting = false;
         renderCheckout();
-      } else if (t.id === 'coSaveMethod') {
-        state.checkout.data.saveMethod = t.checked;
-      }
-    });
-    coMain.addEventListener('input', (event) => {
-      const t = event.target;
-      if (!(t instanceof HTMLInputElement)) return;
-      if (t.id === 'coCardNumber') {
-        const digits = t.value.replace(/\D/g, '').slice(0, 19);
-        t.value = digits.replace(/(.{4})/g, '$1 ').trim();
-      } else if (t.id === 'coExpiry') {
-        const digits = t.value.replace(/\D/g, '').slice(0, 4);
-        t.value = digits.length > 2 ? digits.slice(0, 2) + '/' + digits.slice(2) : digits;
-      } else if (t.id === 'coCvc') {
-        t.value = t.value.replace(/\D/g, '').slice(0, 4);
-      } else if (t.id === 'coWallet') {
-        t.value = digitsOf(t.value).slice(0, 13);
       }
     });
   }
@@ -2200,6 +2074,7 @@
     renderAccountButton();
     onScroll();
     observeReveals(document);
+    handleCheckoutReturn();
 
     const params = new URLSearchParams(window.location.search);
     const authParam = params.get('auth');

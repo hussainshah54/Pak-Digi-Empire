@@ -81,35 +81,6 @@
   }
 
   const digitsOf = (value) => String(value || '').replace(/\D/g, '');
-  function luhnValid(value) {
-    const digits = digitsOf(value);
-    if (digits.length < 12) return false;
-    let sum = 0;
-    let alt = false;
-    for (let i = digits.length - 1; i >= 0; i--) {
-      let n = Number(digits[i]);
-      if (alt) { n *= 2; if (n > 9) n -= 9; }
-      sum += n;
-      alt = !alt;
-    }
-    return sum % 10 === 0;
-  }
-  function cardBrandOf(value) {
-    const d = digitsOf(value);
-    if (/^4/.test(d)) return 'Visa';
-    if (/^(5[1-5]|2[2-7])/.test(d)) return 'Mastercard';
-    if (/^3[47]/.test(d)) return 'Amex';
-    if (/^6/.test(d)) return 'UnionPay';
-    return 'Card';
-  }
-  function expiryIsFuture(value) {
-    const m = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(String(value || '').trim());
-    if (!m) return false;
-    const month = Number(m[1]);
-    const year = 2000 + Number(m[2]);
-    const now = new Date();
-    return year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth() + 1);
-  }
   function dateLabel(iso) {
     const d = new Date(iso || '');
     return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -124,7 +95,6 @@
   function applyMe(user) {
     state.user = user ? Object.assign({}, user, {
       role: user.role === 'seller' ? 'seller' : 'buyer',
-      paymentMethods: Array.isArray(user.paymentMethods) ? user.paymentMethods : [],
       payoutAccount: user.payoutAccount || null
     }) : null;
     if (state.user) state.signedOut = false;
@@ -593,29 +563,7 @@
     });
   }
 
-  /* ---------- Payment methods ---------- */
-  const METHOD_NAMES = { card: 'Card', jazzcash: 'JazzCash', easypaisa: 'EasyPaisa' };
-  function methodLabel(pm) {
-    const name = pm.brand || METHOD_NAMES[pm.type] || 'Payment';
-    return name + (pm.last4 ? ' ending ' + pm.last4 : '');
-  }
-  function paymentCardHtml(pm) {
-    const type = pm.type === 'jazzcash' || pm.type === 'easypaisa' ? pm.type : 'card';
-    const brand = pm.brand || METHOD_NAMES[type];
-    const numberLine = type === 'card' ? '•••• •••• •••• ' + esc(pm.last4 || '0000') : '•••• ' + esc(pm.last4 || '0000');
-    const meta = [];
-    if (pm.holder) meta.push('<span>' + esc(pm.holder) + '</span>');
-    if (type === 'card' && pm.expiry) meta.push('<span>Expires ' + esc(pm.expiry) + '</span>');
-    return '<article class="payment-card' + (pm.default ? ' is-default' : '') + '">' +
-      '<div class="payment-card-top"><span class="payment-brand brand-' + type + '">' + esc(brand) + '</span>' + (pm.default ? '<span class="payment-default">Default</span>' : '') + '</div>' +
-      '<div class="payment-card-number">' + numberLine + '</div>' +
-      '<div class="payment-card-meta">' + meta.join('') + '</div>' +
-      '<div class="payment-card-actions">' +
-        (pm.default ? '' : '<button class="text-btn" type="button" data-method-default="' + esc(pm.id) + '">Set as default</button>') +
-        '<button class="text-btn text-danger" type="button" data-method-remove="' + esc(pm.id) + '">Remove</button>' +
-      '</div>' +
-    '</article>';
-  }
+  /* ---------- Receiving account ---------- */
   const PAYOUT_METHOD_LABEL = { bank: 'Bank account', jazzcash: 'JazzCash account', easypaisa: 'EasyPaisa account', other: 'Other account' };
   function isWalletPayout(method) {
     return method === 'jazzcash' || method === 'easypaisa';
@@ -674,15 +622,9 @@
     }
   }
   function renderPayments() {
-    const list = $('#paymentList');
-    if (!list) return;
     const u = accountRecord();
-    const methods = u && Array.isArray(u.paymentMethods) ? u.paymentMethods.filter((pm) => pm && typeof pm.id === 'string') : [];
-    setText('#statMethods', String(methods.length));
-    setText('#menuPayCount', String(methods.length));
-    list.innerHTML = methods.length
-      ? methods.map(paymentCardHtml).join('')
-      : '<div class="profile-empty"><span class="profile-empty-icon" aria-hidden="true">' + ICON.card + '</span><div><strong>No checkout methods saved</strong><p>Add a card or mobile wallet here to pay faster when you buy a product.</p></div><button class="btn btn-ghost btn-small" type="button" data-open-payment-form>Add method</button></div>';
+    const payout = u && u.payoutAccount;
+    setText('#statPayout', payout && payout.method ? 'Ready' : 'Not set');
   }
   function openPayoutForm() {
     const form = $('#payoutForm');
@@ -875,113 +817,6 @@
     if (error) { error.textContent = message; error.hidden = false; }
     return input;
   }
-  function syncPaymentType() {
-    const form = $('#paymentForm');
-    const inputs = form ? $$('input[name="pmType"]', form) : [];
-    const checked = inputs.find((i) => i.checked);
-    const type = checked ? checked.value : 'card';
-    const cardFields = $('#pmCardFields');
-    const walletFields = $('#pmWalletFields');
-    if (cardFields) cardFields.hidden = type !== 'card';
-    if (walletFields) walletFields.hidden = type === 'card';
-  }
-  function openPaymentForm() {
-    const form = $('#paymentForm');
-    if (!form) return;
-    form.hidden = false;
-    const btn = $('#addPaymentToggle');
-    if (btn) btn.textContent = 'Close form';
-    syncPaymentType();
-    window.setTimeout(() => {
-      const field = $('#pmCardName');
-      if (field && !form.hidden) field.focus({ preventScroll: true });
-    }, 60);
-    if (form.scrollIntoView) form.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'nearest' });
-  }
-  function closePaymentForm() {
-    const form = $('#paymentForm');
-    if (form) { form.hidden = true; form.reset(); clearFormErrors(form); syncPaymentType(); }
-    const btn = $('#addPaymentToggle');
-    if (btn) btn.textContent = 'Add method';
-  }
-  async function handlePaymentSave(event) {
-    event.preventDefault();
-    const form = $('#paymentForm');
-    if (!form || !state.user) return;
-    clearFormErrors(form);
-    const inputs = $$('input[name="pmType"]', form);
-    const checked = inputs.find((i) => i.checked);
-    const type = checked ? checked.value : 'card';
-    let firstInvalid = null;
-    let payload = null;
-    let label = '';
-    if (type === 'card') {
-      const holder = ($('#pmCardName').value || '').trim();
-      const digits = digitsOf($('#pmCardNumber').value);
-      const expiry = ($('#pmExpiry').value || '').trim();
-      const cvc = digitsOf($('#pmCvc').value);
-      if (holder.length < 2) firstInvalid = firstInvalid || failField('pmCardName', 'pmCardNameError', 'Enter the name on the card.');
-      if (digits.length < 13 || digits.length > 19 || !luhnValid(digits)) firstInvalid = firstInvalid || failField('pmCardNumber', 'pmCardNumberError', 'Enter a valid card number.');
-      if (!expiryIsFuture(expiry)) firstInvalid = firstInvalid || failField('pmExpiry', 'pmExpiryError', 'Use MM/YY with a date in the future.');
-      if (!/^\d{3,4}$/.test(cvc)) firstInvalid = firstInvalid || failField('pmCvc', 'pmCvcError', 'Enter 3 or 4 digits.');
-      payload = { type: 'card', holder, number: digits, expiry, cvc };
-      label = cardBrandOf(digits) + ' ending ' + digits.slice(-4);
-    } else {
-      const digits = digitsOf($('#pmWallet').value);
-      if (digits.length < 10 || digits.length > 13) firstInvalid = firstInvalid || failField('pmWallet', 'pmWalletError', 'Enter a valid mobile number, like 0300 1234567.');
-      payload = { type, wallet: digits };
-      label = METHOD_NAMES[type] + ' ending ' + digits.slice(-4);
-    }
-    if (firstInvalid) { firstInvalid.focus(); return; }
-    const submitBtn = form.querySelector('button[type="submit"]');
-    if (submitBtn) submitBtn.disabled = true;
-    try {
-      const data = await api.post('/api/me/payment-methods', payload);
-      applyMe(data.user);
-      closePaymentForm();
-      renderProfile();
-      toast('Payment method saved', label + ' is ready for checkout.', 'success');
-    } catch (err) {
-      const map = { holder: ['pmCardName', 'pmCardNameError'], number: ['pmCardNumber', 'pmCardNumberError'], expiry: ['pmExpiry', 'pmExpiryError'], cvc: ['pmCvc', 'pmCvcError'], wallet: ['pmWallet', 'pmWalletError'] };
-      let first = null;
-      Object.keys(err.fields || {}).forEach((key) => {
-        const pair = map[key];
-        if (!pair) return;
-        failField(pair[0], pair[1], err.fields[key]);
-        if (!first) first = $('#' + pair[0]);
-      });
-      if (first) first.focus();
-      else toast('Could not save method', err.message || 'Try again.', 'info');
-    } finally {
-      if (submitBtn) submitBtn.disabled = false;
-    }
-  }
-  async function setDefaultMethod(id) {
-    try {
-      const data = await api.post('/api/me/payment-methods/' + encodeURIComponent(id) + '/default');
-      applyMe(data.user);
-      renderProfile();
-      toast('Default updated', 'This method will be selected first at checkout.', 'success');
-    } catch (err) {
-      toast('Could not update default', err.message || 'Try again.', 'info');
-    }
-  }
-  async function removeMethod(id) {
-    const u = accountRecord();
-    if (!u) return;
-    const current = Array.isArray(u.paymentMethods) ? u.paymentMethods : [];
-    const removed = current.find((pm) => pm.id === id);
-    if (!removed) return;
-    try {
-      const data = await api.del('/api/me/payment-methods/' + encodeURIComponent(id));
-      applyMe(data.user);
-      renderProfile();
-      toast('Payment method removed', methodLabel(removed) + ' was removed from your account.', 'info');
-    } catch (err) {
-      toast('Could not remove method', err.message || 'Try again.', 'info');
-    }
-  }
-
   function renderPwMeter() {
     const meter = $('#pwMeter');
     const input = $('#pwNew');
@@ -1279,7 +1114,7 @@
       tone: 'info',
       icon: ICON.trash,
       title: 'Delete your account?',
-      text: 'This removes your profile, photo, saved payment methods, listings and order history from the site. This cannot be undone.',
+      text: 'This removes your profile, photo, receiving account, listings and order history from the site. This cannot be undone.',
       actions: [
         {
           label: 'Delete account', primary: true, onClick: async () => {
@@ -1545,18 +1380,6 @@
       return;
     }
     if (target.closest('#payoutFormCancel')) { closePayoutForm(); return; }
-    if (target.closest('[data-open-payment-form]')) { openPaymentForm(); return; }
-    const defaultBtn = target.closest('[data-method-default]');
-    if (defaultBtn) { setDefaultMethod(defaultBtn.getAttribute('data-method-default')); return; }
-    const removeBtn = target.closest('[data-method-remove]');
-    if (removeBtn) { removeMethod(removeBtn.getAttribute('data-method-remove')); return; }
-    if (target.closest('#addPaymentToggle')) {
-      const form = $('#paymentForm');
-      if (form && form.hidden) openPaymentForm(); else closePaymentForm();
-      return;
-    }
-    if (target.closest('#paymentFormCancel')) { closePaymentForm(); return; }
-
     if (target.closest('#changePasswordToggle')) {
       const form = $('#passwordForm');
       if (!form) return;
@@ -1716,27 +1539,6 @@
       if (err) { err.textContent = ''; err.hidden = true; }
     }));
     syncPayoutType();
-  }
-
-  // Payment method form events
-  const paymentForm = $('#paymentForm');
-  if (paymentForm) {
-    paymentForm.addEventListener('submit', handlePaymentSave);
-    $$('input[name="pmType"]', paymentForm).forEach((input) => input.addEventListener('change', () => {
-      syncPaymentType();
-      clearFormErrors(paymentForm);
-    }));
-    paymentForm.addEventListener('input', (event) => {
-      const t = event.target;
-      if (!(t instanceof HTMLInputElement)) return;
-      if (t.id === 'pmCardNumber') { const d = digitsOf(t.value).slice(0, 19); t.value = d.replace(/(.{4})/g, '$1 ').trim(); }
-      else if (t.id === 'pmExpiry') { const d = digitsOf(t.value).slice(0, 4); t.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; }
-      else if (t.id === 'pmCvc') t.value = digitsOf(t.value).slice(0, 4);
-      else if (t.id === 'pmWallet') t.value = digitsOf(t.value).slice(0, 13);
-      t.removeAttribute('aria-invalid');
-      const err = $('#' + t.id + 'Error');
-      if (err) { err.textContent = ''; err.hidden = true; }
-    });
   }
 
   // Password form and two step PIN

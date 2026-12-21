@@ -1,6 +1,7 @@
 /* Pak Digi Empire: hosted Supabase backend for the static site.
-   Accounts, profiles, products, orders, payment methods and files are stored
-   in the hosted Supabase project. The browser uses only the public key. */
+   Accounts, profiles, products, orders, receiving accounts and files are stored
+   in the hosted Supabase project. The browser uses only the public key.
+   Card data is never accepted or stored here; checkout uses Stripe hosted payment. */
 (function () {
   'use strict';
 
@@ -76,35 +77,6 @@
   function digitsOf(value) { return String(value || '').replace(/\D/g, ''); }
   function codeFromTitle(title) {
     return String(title || '').replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'DG';
-  }
-  function luhnValid(value) {
-    const digits = digitsOf(value);
-    if (digits.length < 12) return false;
-    let sum = 0;
-    let alt = false;
-    for (let i = digits.length - 1; i >= 0; i--) {
-      let n = Number(digits[i]);
-      if (alt) { n *= 2; if (n > 9) n -= 9; }
-      sum += n;
-      alt = !alt;
-    }
-    return sum % 10 === 0;
-  }
-  function cardBrandOf(value) {
-    const d = digitsOf(value);
-    if (/^4/.test(d)) return 'Visa';
-    if (/^(5[1-5]|2[2-7])/.test(d)) return 'Mastercard';
-    if (/^3[47]/.test(d)) return 'Amex';
-    if (/^6/.test(d)) return 'UnionPay';
-    return 'Card';
-  }
-  function expiryIsFuture(value) {
-    const m = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(String(value || '').trim());
-    if (!m) return false;
-    const month = Number(m[1]);
-    const year = 2000 + Number(m[2]);
-    const now = new Date();
-    return year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth() + 1);
   }
   function makeError(status, code, message, fields) {
     const e = new Error(message || 'Something went wrong.');
@@ -352,12 +324,7 @@
     const rows = await rest('GET', 'profiles?id=eq.' + encodeURIComponent(uid) + '&select=' + PROFILE_COLS);
     return (rows && rows[0]) || null;
   }
-  async function fetchPayments(uid) {
-    if (!uid) return [];
-    const rows = await rest('GET', 'payment_methods?user_id=eq.' + encodeURIComponent(uid) + '&select=*&order=is_default.desc,added_at.asc');
-    return (rows || []).map((r) => ({ id: r.id, type: r.type, brand: r.brand, holder: r.holder, last4: r.last4, expiry: r.expiry || '', default: !!r.is_default }));
-  }
-  function userPayload(profile, payments, payoutAccount) {
+  function userPayload(profile, payoutAccount) {
     if (!profile) return null;
     return {
       id: profile.id, name: profile.name, email: profile.email, username: profile.username,
@@ -367,7 +334,7 @@
       currency: profile.currency || currencyForCountry(profile.country || ''), bio: profile.bio || '',
       website: profile.website || '', instagram: profile.instagram || '', x: profile.x || '', avatar: profile.avatar || '',
       twoStep: !!profile.two_step, hasAuthenticator: !!profile.two_step,
-      paymentMethods: payments || [], payoutAccount: payoutAccount || null
+      payoutAccount: payoutAccount || null
     };
   }
   async function fetchPayoutAccount() {
@@ -379,8 +346,11 @@
   }
   async function mePayload(profile) {
     if (!profile) return null;
-    const results = await Promise.all([fetchPayments(profile.id), fetchPayoutAccount()]);
-    return userPayload(profile, results[0], results[1]);
+    return userPayload(profile, await fetchPayoutAccount());
+  }
+  async function getAccessToken() {
+    const s = await ensureSession();
+    return s && s.access_token ? s.access_token : '';
   }
   async function currentUser() {
     const s = await ensureSession();
@@ -1183,69 +1153,6 @@
     return { ok: true, user: await mePayload(user) };
   });
 
-  async function addPaymentMethod(user, holderName, method, makeDefault) {
-    const existing = await fetchPayments(user.id);
-    if (existing.some((p) => p.type === method.type && p.brand === method.brand && p.last4 === method.last4)) return null;
-    const isDefault = makeDefault || existing.length === 0;
-    if (isDefault) await rest('PATCH', 'payment_methods?user_id=eq.' + encodeURIComponent(user.id), { is_default: false });
-    const id = 'pm-' + randomHex(5);
-    await rest('POST', 'payment_methods', {
-      id: id, user_id: user.id, user_email: user.email, type: method.type, brand: method.brand,
-      holder: holderName, last4: method.last4, expiry: method.expiry || '', is_default: isDefault, added_at: new Date().toISOString()
-    }, { prefer: 'return=minimal' });
-    return id;
-  }
-  on('POST', '/api/me/payment-methods', async (ctx, params, b, user) => {
-    if (!user) throw makeError(401, 'auth', 'Sign in first.');
-    if (!b) throw makeError(400, 'bad_json', 'Invalid request.');
-    const type = b.type === 'jazzcash' || b.type === 'easypaisa' ? b.type : 'card';
-    const fields = {};
-    let method;
-    if (type === 'card') {
-      const holder = clean(b.holder, 80);
-      const digits = digitsOf(b.number);
-      const expiry = clean(b.expiry, 5);
-      const cvc = digitsOf(b.cvc);
-      if (holder.length < 2) fields.holder = 'Enter the name on the card.';
-      if (digits.length < 13 || digits.length > 19 || !luhnValid(digits)) fields.number = 'Enter a valid card number.';
-      if (!expiryIsFuture(expiry)) fields.expiry = 'Use MM/YY with a date in the future.';
-      if (!/^\d{3,4}$/.test(cvc)) fields.cvc = 'Enter 3 or 4 digits.';
-      if (Object.keys(fields).length) throw makeError(422, 'invalid', 'Please check the marked fields.', fields);
-      method = { type: 'card', brand: cardBrandOf(digits), holder: holder, last4: digits.slice(-4), expiry: expiry };
-    } else {
-      const digits = digitsOf(b.wallet || b.number);
-      if (digits.length < 10 || digits.length > 13) throw makeError(422, 'invalid', 'Enter a valid mobile number, like 0300 1234567.', { wallet: 'Enter a valid mobile number, like 0300 1234567.' });
-      method = { type: type, brand: type === 'jazzcash' ? 'JazzCash' : 'EasyPaisa', holder: user.name, last4: digits.slice(-4), expiry: '' };
-    }
-    const existing = await fetchPayments(user.id);
-    if (existing.some((p) => p.type === method.type && p.brand === method.brand && p.last4 === method.last4)) throw makeError(409, 'exists', 'This payment method is already in your account.');
-    try { await addPaymentMethod(user, method.holder, method, false); } catch (err) { throw listingError(err); }
-    user = await fetchProfile(user.id);
-    return { user: await mePayload(user) };
-  });
-  on('POST', '/api/me/payment-methods/:id/default', async (ctx, params, b, user) => {
-    if (!user) throw makeError(401, 'auth', 'Sign in first.');
-    const rows = await rest('GET', 'payment_methods?id=eq.' + encodeURIComponent(params.id) + '&user_id=eq.' + encodeURIComponent(user.id) + '&select=*');
-    if (!rows || !rows.length) throw makeError(404, 'missing', 'Payment method not found.');
-    await rest('PATCH', 'payment_methods?user_id=eq.' + encodeURIComponent(user.id), { is_default: false });
-    await rest('PATCH', 'payment_methods?id=eq.' + encodeURIComponent(params.id), { is_default: true });
-    user = await fetchProfile(user.id);
-    return { user: await mePayload(user) };
-  });
-  on('DELETE', '/api/me/payment-methods/:id', async (ctx, params, b, user) => {
-    if (!user) throw makeError(401, 'auth', 'Sign in first.');
-    const rows = await rest('GET', 'payment_methods?id=eq.' + encodeURIComponent(params.id) + '&user_id=eq.' + encodeURIComponent(user.id) + '&select=*');
-    if (!rows || !rows.length) throw makeError(404, 'missing', 'Payment method not found.');
-    const row = rows[0];
-    await rest('DELETE', 'payment_methods?id=eq.' + encodeURIComponent(row.id));
-    if (row.is_default) {
-      const next = (await fetchPayments(user.id)).sort((a, b2) => String(a.addedAt || '').localeCompare(String(b2.addedAt || '')))[0];
-      if (next) await rest('PATCH', 'payment_methods?id=eq.' + encodeURIComponent(next.id), { is_default: true });
-    }
-    user = await fetchProfile(user.id);
-    return { user: await mePayload(user) };
-  });
-
   on('POST', '/api/me/become-seller', async (ctx, params, b, user) => {
     if (!user) throw makeError(401, 'auth', 'Sign in first.');
     if (user.status === 'suspended') throw makeError(403, 'suspended', 'This account is suspended.');
@@ -1414,7 +1321,8 @@
   on('PATCH', '/api/seller/orders/:id/status', async (ctx, params, b, user) => {
     requireSeller(user);
     const next = b && b.status;
-    if (next !== 'paid' && next !== 'refunded' && next !== 'cancelled') throw makeError(422, 'invalid', 'Unknown order status.');
+    if (next === 'paid') throw makeError(422, 'invalid', 'Payment status is set only by Stripe after a signed payment check.');
+    if (next !== 'refunded' && next !== 'cancelled') throw makeError(422, 'invalid', 'Unknown order status.');
     try {
       const order = await rpc('pde_seller_order_status', { p_id: params.id, p_status: next });
       return { order: orderPayload(order) };
@@ -1424,82 +1332,6 @@
       if (/Only pending|Only paid/i.test(msg)) throw makeError(409, 'state', msg);
       throw listingError(err);
     }
-  });
-
-  on('POST', '/api/orders', async (ctx, params, b, user) => {
-    if (!b) throw makeError(400, 'bad_json', 'Invalid request.');
-    const name = clean(b.name, 80);
-    const email = clean(b.email, 120).toLowerCase();
-    const phone = clean(b.phone, 24);
-    const fields = {};
-    if (name.length < 2) fields.name = 'Enter your full name.';
-    if (!EMAIL_RE.test(email)) fields.email = 'Enter a valid email, like you@example.com.';
-    const rawItems = Array.isArray(b.items) ? b.items.slice(0, 30) : [];
-    if (!rawItems.length) throw makeError(422, 'empty', 'Your cart is empty.');
-    if (Object.keys(fields).length) throw makeError(422, 'invalid', 'Please check the marked fields.', fields);
-    const orderItems = [];
-    rawItems.forEach((entry) => {
-      if (!entry || typeof entry.id !== 'string' || !entry.id) return;
-      const qty = Math.min(9, Math.max(1, Math.round(Number(entry.qty) || 1)));
-      orderItems.push({ id: entry.id.slice(0, 80), license: entry.license === 'commercial' ? 'commercial' : 'personal', qty: qty });
-    });
-    if (!orderItems.length) throw makeError(422, 'empty', 'Your cart is empty.');
-    let payType = 'card';
-    let payLabel = '';
-    const payRef = clean(b.reference, 60);
-    let newMethod = null;
-    const payValue = String(b.payment || 'card');
-    if (payValue === 'saved' || payValue.indexOf('saved:') === 0) {
-      if (!user) throw makeError(401, 'auth', 'Sign in to use a saved payment method.');
-      const id = payValue.indexOf('saved:') === 0 ? payValue.slice(6) : String(b.savedMethodId || '');
-      const rows = await rest('GET', 'payment_methods?id=eq.' + encodeURIComponent(id) + '&user_id=eq.' + encodeURIComponent(user.id) + '&select=*');
-      const pm = rows && rows[0];
-      if (!pm) throw makeError(422, 'invalid', 'That saved payment method is no longer available. Choose another method.');
-      payType = pm.type;
-      payLabel = pm.brand + ' ending ' + pm.last4;
-    } else if (payValue === 'jazzcash' || payValue === 'easypaisa') {
-      const digits = digitsOf(b.wallet);
-      if (digits.length < 10 || digits.length > 13) throw makeError(422, 'invalid', 'Enter a valid mobile number, like 0300 1234567.', { wallet: 'Enter a valid mobile number, like 0300 1234567.' });
-      if (payRef.length < 4) throw makeError(422, 'invalid', 'Enter the transaction ID from your wallet app.', { reference: 'Enter the transaction ID from your wallet app.' });
-      payType = payValue;
-      const brand = payType === 'jazzcash' ? 'JazzCash' : 'EasyPaisa';
-      payLabel = brand + ' ending ' + digits.slice(-4);
-      if (user && b.saveMethod) newMethod = { type: payType, brand: brand, holder: user.name, last4: digits.slice(-4), expiry: '' };
-    } else {
-      const holder = clean(b.cardName, 80);
-      const digits = digitsOf(b.cardNumber);
-      const expiry = clean(b.expiry, 5);
-      const cvc = digitsOf(b.cvc);
-      if (holder.length < 2) fields.cardName = 'Enter the name on the card.';
-      if (digits.length < 13 || digits.length > 19 || !luhnValid(digits)) fields.cardNumber = 'Enter a valid card number.';
-      if (!expiryIsFuture(expiry)) fields.expiry = 'Use MM/YY with a date in the future.';
-      if (!/^\d{3,4}$/.test(cvc)) fields.cvc = 'Enter 3 or 4 digits.';
-      if (Object.keys(fields).length) throw makeError(422, 'invalid', 'Please check the marked fields.', fields);
-      payType = 'card';
-      const brand = cardBrandOf(digits);
-      payLabel = brand + ' ending ' + digits.slice(-4);
-      if (user && b.saveMethod) newMethod = { type: 'card', brand: brand, holder: holder, last4: digits.slice(-4), expiry: expiry };
-    }
-    let row = null;
-    try {
-      row = await rpc('pde_place_order', {
-        p_order: {
-          name: name, email: email, phone: phone, items: orderItems,
-          payment_type: payType, payment_label: payLabel.slice(0, 80), payment_ref: payRef
-        }
-      });
-    } catch (err) {
-      const msg = sbMessage(err);
-      if (/cart|product|quantity|available/i.test(msg)) throw makeError(422, 'empty', msg);
-      throw makeError(400, 'error', msg);
-    }
-    if (!row || !row.id) throw makeError(500, 'server', 'Could not create an order number. Try again.');
-    let freshUser = user;
-    if (user && b.saveMethod && newMethod && row.user_id) {
-      try { await addPaymentMethod(user, newMethod.holder || user.name, newMethod, false); } catch (err) { /* order is saved */ }
-      try { freshUser = await fetchProfile(user.id); } catch (err) { freshUser = user; }
-    }
-    return { order: orderPayload(row), user: freshUser ? await mePayload(freshUser) : null };
   });
 
   on('GET', '/api/orders', async (ctx, params, b, user) => {
@@ -1698,7 +1530,7 @@
     catch (err) { notify('The order could not be loaded. Check your connection and try again.'); return; }
     const order = orders && orders[0];
     if (!order) { notify('Order not found.'); return; }
-    if (order.status !== 'paid') { notify('This file unlocks after the seller verifies your payment.'); return; }
+    if (order.status !== 'paid') { notify('This file unlocks after Stripe confirms your payment.'); return; }
     const item = (Array.isArray(order.items) ? order.items : []).find((it) => it && it.id === itemId && it.hasFile);
     if (!item) { notify('This item has no downloadable file.'); return; }
     let rows;
@@ -1729,7 +1561,6 @@
     const user = await currentUser();
     if (!user) { notify('Sign in first.'); return; }
     const account = await mePayload(user);
-    delete account.paymentMethods;
     delete account.payoutAccount;
     let rows = [];
     try { rows = await rest('GET', 'orders?user_id=eq.' + encodeURIComponent(user.id) + '&select=*&order=created_at.desc'); } catch (err) { rows = []; }
@@ -1771,6 +1602,6 @@
     }
   }
 
-  window.PDELocalBackend = { handle: handle, activate: activate };
+  window.PDELocalBackend = { handle: handle, activate: activate, getAccessToken: getAccessToken };
   activate();
 })();

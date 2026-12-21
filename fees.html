@@ -97,7 +97,7 @@
                 <tr><td>Set up fee</td><td>None</td><td>Opening a seller account.</td></tr>
                 <tr><td>Listing fee</td><td>None</td><td>Publishing a listing. Editing a listing is free.</td></tr>
                 <tr><td>Platform fee</td><td><span data-fee-percent>5%</span> of the order total</td><td>Each paid order. Deducted from seller earnings.</td></tr>
-                <tr><td>Payment processing fee</td><td>None added by Pak Digi Empire</td><td>Your bank or wallet provider may charge its own fee.</td></tr>
+                <tr><td>Payment processing fee</td><td>None added by Pak Digi Empire</td><td>Your bank or card provider may charge its own fee.</td></tr>
                 <tr><td>Advertising fee</td><td>None</td><td>No paid ads are offered.</td></tr>
                 <tr><td>Subscription fee</td><td>None</td><td>No paid seller plan is offered.</td></tr>
               </tbody>
@@ -110,11 +110,11 @@
             <p>There is no listing fee at this time. You can publish, edit, pause and delete listings in Seller studio. A listing stays live until you move it to draft, delete it or we remove it under our Terms of Use. We do not charge a fee to edit a listing and we do not auto renew listings.</p>
 
             <h3>Platform fee</h3>
-            <p>We charge a platform fee of <span data-fee-percent>5%</span> of the order total on each paid order. The fee rate and the fee amount are saved with the order. When the seller marks the order as paid, the fee is deducted from the seller earning for that order. A partial refund reduces the fee and the seller earning in line with the amount that is kept. A refunded or cancelled order has no platform fee and no seller earning.</p>
+            <p>We charge a platform fee of <span data-fee-percent>5%</span> of the order total on each paid order. The fee rate and the fee amount are saved with the order. When Stripe confirms the order as paid, the fee is deducted from the seller earning for that order. A partial refund reduces the fee and the seller earning in line with the amount that is kept. A refunded or cancelled order has no platform fee and no seller earning.</p>
             <p>We may change the platform fee rate in the future. This page shows the current rate. A new rate applies to new orders only. Orders placed before the change keep the rate saved on the order.</p>
 
             <h3>Payment processing fees</h3>
-            <p>We do not add a separate payment processing fee at checkout. Your bank, card provider or mobile wallet provider may charge its own fee under its own terms. Those charges are between you and your provider.</p>
+            <p>We do not add a separate payment processing fee at checkout. Your bank or card provider may charge its own fee under its own terms. Those charges are between you and your provider.</p>
 
             <h3>Advertising and promotional fees</h3>
             <p>We do not offer paid ads or offsite ads at this time, so we do not charge advertising fees. We do not use your sales to charge an ad fee without your agreement.</p>
@@ -126,10 +126,10 @@
             <p>We do not charge shipping, instant transfer, in person selling or regulatory operating fees at this time. Our fees, if we add any later, do not include value added tax or similar taxes that may apply. See the Taxes section below.</p>
 
             <h2 id="buyers">3. Buyer payments</h2>
-            <p>A buyer can pay with a card, JazzCash or EasyPaisa at checkout. The buyer enters the payment details at checkout and places the order. The order record stores the products, quantities, amounts, payment method label and payment reference.</p>
-            <p>The seller checks each payment before a download opens. During this check, the order stays open and the files stay locked. When the seller marks the order as paid, the download links open in the buyer's profile under Orders. A buyer can see the state of each order in their profile.</p>
-            <p>Card details and wallet details are entered at checkout. We use them to check the payment method and save only limited details, such as the method name and the last four digits. Never send a full card number, PIN or password by email or message.</p>
-            <p>The full amount shown at checkout must be paid. We may refuse or cancel an order if the payment cannot be checked, if the listing contains a clear error, if file access is not available or if we suspect fraud or abuse. If we cancel a paid order, we will contact the buyer about a refund. If a seller does not mark an order as paid or cancel it within 7 days of the order date, the buyer can ask for help and open a case.</p>
+            <p>A buyer pays by card on the Stripe hosted checkout page. Stripe handles the card details and sends the payment result to our server. The order record stores the products, quantities, amounts, payment label and payment reference.</p>
+            <p>Stripe confirms each payment before a download opens. During this check, the order stays open and the files stay locked. When Stripe confirms the order as paid, the download links open in the buyer's profile under Orders. A buyer can see the state of each order in their profile.</p>
+            <p>You enter your card details only on the Stripe hosted payment page. Stripe sends only limited payment references to our server, such as the card brand and the last four digits. We do not store your full card number, card security code or PIN. Never send a full card number, PIN or password by email or message.</p>
+            <p>The full amount shown at checkout must be paid. We may refuse or cancel an order if the payment cannot be checked, if the listing contains a clear error, if file access is not available or if we suspect fraud or abuse. If we cancel a paid order, we will contact the buyer about a refund. If Stripe does not confirm an order as paid or the order is not cancelled within 7 days of the order date, the buyer can ask for help and open a case.</p>
 
             <h2 id="seller-payments">4. Seller payments and fees</h2>
             <p>You must save a receiving account in your profile before you upload or submit a product. For JazzCash and EasyPaisa, the receiving account stores only the mobile phone number. For a bank account or other account, it stores the account type, account holder name, bank or wallet name, account number or IBAN and optional branch details. We use this account to send your earnings. We do not send earnings to an account that is not saved on your seller account. Keep your receiving account current.</p>
@@ -141,7 +141,7 @@
             <p>You can ask for help and open a case within 30 days of the delivery date, which is the date the order is marked as paid. For a pending order where the file is not delivered within 7 days of the order date, you can ask for help and open a case after the seller has had 48 hours to reply. Refunds can take place within 180 days of the order date. A seller must respond to a case within 2 calendar days.</p>
             <p>Purchase Protection: for eligible paid orders, the shop can give a full refund through the case system when the file never arrives, the file is damaged or will not open, the file is delivered more than 7 days late, or the product is significantly different from the listing. Cover is limited to the order amount and to a maximum of Rs 70,000 per order. A full refund marks the order as refunded and locks the download links. A partial refund is saved on the order and the fee and seller earning adjust to the amount that is kept.</p>
             <p>A case about a change of mind, a product that matches its description but does not meet the buyer's expectations, misuse or sharing of a file, or a chargeback does not qualify under these rules. These rules do not limit any right a buyer has under the consumer law of their country.</p>
-            <p>A chargeback is a dispute of a charge made to a bank, card company or wallet provider. If a buyer starts a chargeback, the bank or provider makes the final decision. A chargeback can delay the order and lock the files while the payment provider checks the dispute. We will send the provider the order and payment records we hold. Contact us first at <a href="mailto:hello@pakdigiempire.pk">hello@pakdigiempire.pk</a> so that we can try to fix the problem before a chargeback is opened.</p>
+            <p>A chargeback is a dispute of a charge made to a bank or card company. If a buyer starts a chargeback, the bank or provider makes the final decision. A chargeback can delay the order and lock the files while the payment provider checks the dispute. We will send the provider the order and payment records we hold. Contact us first at <a href="mailto:hello@pakdigiempire.pk">hello@pakdigiempire.pk</a> so that we can try to fix the problem before a chargeback is opened.</p>
 
             <h2 id="taxes">6. Taxes</h2>
             <p>Sellers are responsible for the taxes that apply to their own sales, including any fines, penalties or interest charged by a tax authority. Buyers are responsible for any tax, bank fee or currency conversion cost charged by their bank or payment provider.</p>
@@ -149,15 +149,15 @@
             <p>If the law requires us to collect a tax on a sale, we will show it at checkout. If the law requires us to report seller details or sales to a tax authority, we will do so.</p>
 
             <h2 id="currency">7. Currency conversion</h2>
-            <p>Currency rates change over time, so the amount in your local currency is an estimate for display. The base price set by the seller is stored in the order record. The amount your bank or wallet provider charges may differ because of its own rate and fees.</p>
+            <p>Currency rates change over time, so the amount in your local currency is an estimate for display. The base price set by the seller is stored in the order record. The amount your bank or card provider charges may differ because of its own rate and fees.</p>
             <p>We do not charge a currency conversion fee at this time. If we add one later, we will list the rate on this page and tell sellers before it starts.</p>
 
             <h2 id="off-platform">8. Off platform transactions</h2>
-            <p>Keep orders, payments and payment checks on Pak Digi Empire. Do not ask a buyer or seller to pay or receive money outside the shop, and do not share full card or wallet details by email or message.</p>
+            <p>Keep orders, payments and payment checks on Pak Digi Empire. Do not ask a buyer or seller to pay or receive money outside the shop, and do not share full card details by email or message.</p>
             <p>An off platform transaction is not protected by our payment checks or our policies. It is also a fraud risk for both sides. Any action to move a transaction off Pak Digi Empire is a breach of our Terms of Use.</p>
 
             <h2 id="data">9. Payment data and security</h2>
-            <p>We save only limited payment details with your saved checkout payment method and order, such as the method name, a label you choose, the last four digits, the expiry date and whether the method is your default. We do not store your full card number, card security code or wallet PIN. Seller receiving account details are stored separately for payouts.</p>
+            <p>Our server stores only limited payment references with the order, such as the card brand, the last four digits, a payment reference and the payment status. Stripe collects and handles your card details on its hosted payment page. We do not store your full card number, card security code or PIN. Seller receiving account details are stored separately for payouts.</p>
             <p>Your bank or payment provider handles the actual payment. Their own privacy policy and terms apply to the data they collect. Our <a href="privacy.html">Privacy Policy</a> explains how we collect, use and protect your data.</p>
 
             <h2 id="changes">10. Changes to this policy</h2>
@@ -216,9 +216,9 @@
 
       <div class="footer-bottom">
         <p>© 2026 Pak Digi Empire.</p>
-        <p class="footer-note">Payment is checked by the seller before delivery.</p>
-        <div class="pay-badges" aria-label="Accepted payment methods">
-          <span>Visa</span><span>Mastercard</span><span>JazzCash</span><span>EasyPaisa</span>
+        <p class="footer-note">Payment is confirmed by Stripe before delivery.</p>
+        <div class="pay-badges" aria-label="Card payments by Stripe">
+          <span>Visa</span><span>Mastercard</span><span>Stripe Checkout</span>
         </div>
       </div>
     </div>

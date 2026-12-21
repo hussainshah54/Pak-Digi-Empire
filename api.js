@@ -10,8 +10,45 @@
     return err;
   }
 
+  /* Secure checkout calls always go to the payment server, never to the browser Supabase proxy. */
+  const SECURE_PATHS = ['/api/create-checkout-session', '/api/checkout-status'];
+  function apiBase() { return String(window.PDE_API_BASE || '').replace(/\/+$/, ''); }
+  async function secureRequest(method, path, body) {
+    const base = apiBase();
+    const headers = {};
+    let token = '';
+    if (window.PDELocalBackend && typeof window.PDELocalBackend.getAccessToken === 'function') {
+      try { token = await window.PDELocalBackend.getAccessToken(); } catch (err) { token = ''; }
+    }
+    if (token) headers.Authorization = 'Bearer ' + token;
+    const opts = { method: method, credentials: base ? 'omit' : 'same-origin', headers: headers };
+    if (body !== undefined && body !== null) {
+      headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body);
+    }
+    let res;
+    try {
+      res = await fetch(base + path, opts);
+    } catch (err) {
+      throw ApiError('Secure checkout is not connected. Check your connection, then try again.', 'network', {}, 0);
+    }
+    const type = res.headers.get('content-type') || '';
+    let data = null;
+    try { data = await res.json(); } catch (err) { data = null; }
+    if (res.status === 404 && type.indexOf('application/json') < 0) {
+      throw ApiError('Secure checkout is not connected yet. The payment server needs to be deployed.', 'backend_unavailable', {}, 0);
+    }
+    if (!res.ok) {
+      const message = data && typeof data.message === 'string' ? data.message : 'Secure payment could not start. Try again.';
+      throw ApiError(message, data && data.error, data && data.fields, res.status);
+    }
+    if (!data) throw ApiError('The payment server sent an invalid answer. Try again.', 'bad_response', {}, 0);
+    return data;
+  }
+
   /* The site uses the hosted Supabase backend on every page. */
   async function request(method, path, body, options) {
+    if (SECURE_PATHS.indexOf(path) === 0) return await secureRequest(method, path, body);
     if (window.PDELocalBackend) {
       try {
         return await window.PDELocalBackend.handle(method, path, body);
