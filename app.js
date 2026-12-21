@@ -119,6 +119,7 @@
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const byId = (id) => PRODUCTS.find((p) => p.id === id);
+  const findGiftProduct = () => PRODUCTS.find((p) => p.id === GIFT_ID || /content calendar 2027/i.test(String(p.title || ''))) || null;
   const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const formatPKR = (n) => {
     if (!window.PDECurrency) return 'Select country';
@@ -341,8 +342,8 @@
       lines.push({ key: p.id + '::' + license, id: p.id, license, qty, product: p, unit, line: unit * qty });
     });
     const subtotal = lines.reduce((sum, l) => sum + l.unit * l.qty, 0);
-    const giftProduct = byId(GIFT_ID);
-    const hasCalendar = lines.some((l) => l.id === GIFT_ID);
+    const giftProduct = findGiftProduct();
+    const hasCalendar = lines.some((l) => l.id === GIFT_ID || (giftProduct && l.id === giftProduct.id));
     const freeGift = !!giftProduct && subtotal >= GIFT_THRESHOLD && !hasCalendar && lines.length > 0;
     return {
       lines, subtotal, total: subtotal,
@@ -1644,7 +1645,7 @@
         '<div class="order-payment"><span>Payment status</span><strong>Pending verification</strong></div>' +
         '<div class="order-total"><span>Total</span><strong>' + formatPKR(order.total) + '</strong></div>' +
       '</div>' +
-      '<div class="order-actions">' + (state.user ? '<a class="btn btn-primary btn-lg" href="profile.html">View my orders ' + ICON.arrow + '</a>' : '') + '<button class="btn btn-ghost btn-lg" type="button" data-close-dialog>Continue shopping</button></div>' +
+      '<div class="order-actions">' + (state.user ? '<a class="btn btn-primary btn-lg" href="profile.html#orders">View my orders ' + ICON.arrow + '</a>' : '') + '<button class="btn btn-ghost btn-lg" type="button" data-close-dialog>Continue shopping</button></div>' +
     '</div>';
   }
 

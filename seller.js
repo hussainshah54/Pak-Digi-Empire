@@ -943,7 +943,7 @@
     el.innerHTML = users.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).map((u) => {
       const mine = state.user && state.user.email === u.email;
       const their = orders.filter((o) => o.email === u.email);
-      const spent = their.filter((o) => o.order.status !== 'refunded').reduce((sum, o) => sum + (Number(o.order.total) || 0), 0);
+      const spent = their.filter((o) => o.order.status === 'paid').reduce((sum, o) => sum + Math.max(0, (Number(o.order.total) || 0) - (Number(o.order.refundAmount) || 0)), 0);
       return '<article class="seller-row">' +
         '<span class="buyer-avatar" aria-hidden="true">' + esc(initialsOf(u.name)) + '</span>' +
         '<div class="seller-row-main">' +
